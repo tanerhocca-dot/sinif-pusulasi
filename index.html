@@ -1742,7 +1742,7 @@ function vClasses(v){
 function vClass(v){
   var c=cls(UI.cls);
   var h='<div class="card"><button class="back" data-a="backC">‹ Sınıflar</button><div class="row"><p class="big">👥 '+esc(c.name)+'</p><span class="tag">'+c.students.length+' öğrenci</span></div>'+
-  '<div class="acts xa2"><label class="btn y grow" for="fin" role="button">📥 Liste aktar</label><button class="btn g grow" data-a="paste">📋 Yapıştır</button><button class="btn g ib" data-a="renC" aria-label="Adı değiştir" title="Adı değiştir">✎</button><button class="btn del ib" data-a="delC" aria-label="Sınıfı sil" title="Sınıfı sil">🗑</button></div></div>';
+  '<div class="acts xa2">'+(c.club?'<button class="btn y grow" data-a="kPick">👥 Sınıflardan seç</button>':'')+'<label class="btn '+(c.club?'g':'y')+' grow" for="fin" role="button">📥 Liste aktar</label><button class="btn g grow" data-a="paste">📋 Yapıştır</button><button class="btn g ib" data-a="renC" aria-label="Adı değiştir" title="Adı değiştir">✎</button><button class="btn del ib" data-a="delC" aria-label="Sınıfı sil" title="Sınıfı sil">🗑</button></div></div>';
   h+='<div class="card"><div class="g2"><div><label>📚 Sınıf okuma hedefi (kitap)</label><input type="number" inputmode="numeric" min="0" data-cf="goal" value="'+esc(c.goal||'')+'" placeholder="ör. 200"></div><div><label>Şu ana kadar okunan</label><p class="big" style="padding-top:8px">'+classBooks(c)+(c.goal?' / '+c.goal:'')+'</p></div></div></div>';
   h+='<div class="card"><div class="srow h"><span>Foto</span><span>No</span><span>Öğrenci</span><span>Veli adı</span><span>Veli tel.</span><span></span></div>';
   c.students.slice().sort(byNo).forEach(function(s){
@@ -7241,6 +7241,37 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a="s
  '@media(max-width:560px){.hubkh small{display:none}}'+
  '.yokw{overflow:auto;-webkit-overflow-scrolling:touch}.yokt table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:520px}.yokt th,.yokt td{padding:6px 6px;text-align:center;border-bottom:1px solid var(--bd);white-space:nowrap}.yokt th{font-size:12px;color:var(--mut);font-weight:900;position:sticky;top:0;background:var(--card)}.yokt th button{border:0;background:#EEF5FD;border-radius:8px;padding:3px 6px;font:inherit;font-weight:800;color:var(--tx);cursor:pointer}'+
  '.yokt .yn{text-align:left;position:sticky;left:0;background:var(--card);max-width:200px;overflow:hidden;text-overflow:ellipsis}.yokt .ys{font-weight:900}.yokt .sy{color:#2E8B6A}.yokt .se{color:#B9741F}.yokt .sn{color:#C4503F;background:#FDECEA}.yokt .sp{color:#B8C6DA}.yokt td.lo{color:#C4503F}.yokt td.mi{color:#B9741F}.yokt td.hi{color:#2E8B6A}';document.head.appendChild(c)})();
+
+/* ---- Kulüp/DYK: öğrencileri sınıflardan seç ---- */
+var KP=null;
+function kpIn(k,st){return k.students.some(function(x){return x.src===st.id||(x.no&&st.no&&String(x.no)===String(st.no)&&x.name.toLocaleLowerCase('tr-TR')===st.name.toLocaleLowerCase('tr-TR'))})}
+function kpOpen(){var k=cls(UI.hc);if(!k||!k.club)return;var C=S.classes.filter(function(c){return !c.club&&!c.demo&&c.students.length});if(!C.length){toast('Önce Sınıflar sekmesinde öğrencisi olan bir sınıf olmalı');return}
+  KP={k:k.id,sel:{},q:'',c:KP&&KP.k===k.id?KP.c:C[0].id};kpDraw(true)}
+function kpDraw(first){var k=cls(KP.k),C=S.classes.filter(function(c){return !c.club&&!c.demo&&c.students.length}),c=cls(KP.c)||C[0],q=KP.q.toLocaleLowerCase('tr-TR'),n=Object.keys(KP.sel).length;
+  var L=c.students.slice().sort(byNo).filter(function(st){return !q||(st.name+' '+(st.no||'')).toLocaleLowerCase('tr-TR').indexOf(q)>=0});
+  var all=L.filter(function(st){return !kpIn(k,st)}),allOn=all.length&&all.every(function(st){return KP.sel[st.id]});
+  var h='<div id="kpM"><h3>👥 Sınıflardan öğrenci seç</h3><p class="mut">'+esc(k.name)+' için öğrencileri işaretleyin; birden fazla sınıftan seçebilirsiniz. Ad, numara, veli ve telefon bilgileri kopyalanır.</p>'+
+   '<div class="chips kpc">'+C.map(function(x){var m=x.students.filter(function(st){return KP.sel[st.id]}).length;return '<button class="chip'+(x.id===c.id?' on':'')+'" data-a="kpC" data-id="'+x.id+'">'+esc(x.name)+(m?' <b class="kpn">'+m+'</b>':'')+'</button>'}).join('')+'</div>'+
+   '<div class="kpbar"><input id="kpQ" placeholder="Ad ya da numara ara" value="'+esc(KP.q)+'"><button class="btn s g" data-a="kpAll">'+(allOn?'Seçimi kaldır':'Tümünü seç')+'</button></div>'+
+   '<div class="kpl">'+L.map(function(st){var inn=kpIn(k,st),on=!!KP.sel[st.id];return '<button class="kpr'+(on?' on':'')+(inn?' dis':'')+'" data-a="kpT" data-id="'+st.id+'"'+(inn?' disabled':'')+'><i class="kpx">'+(inn?'✓':on?'✓':'')+'</i><span class="kpno">'+esc(st.no||'')+'</span><b>'+esc(st.name)+'</b><small>'+(inn?'zaten kursta':esc(st.parent||''))+'</small></button>'}).join('')+(L.length?'':'<p class="mut" style="padding:10px">Sonuç yok</p>')+'</div>'+
+   '<div class="acts"><button class="btn y" data-a="kpAdd" style="flex:1"'+(n?'':' disabled')+'>＋ '+(n?n+' öğrenciyi ekle':'Öğrenci seçin')+'</button><button class="btn g" data-a="close">Vazgeç</button></div></div>';
+  if(first||!document.getElementById('kpM'))openM(h);else{var sc=(document.querySelector('#kpM .kpl')||{}).scrollTop||0,foc=document.activeElement&&document.activeElement.id==='kpQ';$('mb').innerHTML=h;var l=document.querySelector('#kpM .kpl');if(l)l.scrollTop=sc;if(foc){var i=$('kpQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)}}}
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='kpQ'&&KP){KP.q=e.target.value;kpDraw()}});
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a="kPick"],[data-a="kpC"],[data-a="kpT"],[data-a="kpAll"],[data-a="kpAdd"]');if(!b)return;e.preventDefault();e.stopPropagation();var a=b.dataset.a;
+  if(a==='kPick')return kpOpen();if(!KP)return;var k=cls(KP.k);
+  if(a==='kpC'){KP.c=b.dataset.id;KP.q='';kpDraw();return}
+  if(a==='kpT'){var id=b.dataset.id;if(KP.sel[id])delete KP.sel[id];else KP.sel[id]=1;kpDraw();return}
+  if(a==='kpAll'){var c=cls(KP.c),q=KP.q.toLocaleLowerCase('tr-TR'),L=c.students.filter(function(st){return !kpIn(k,st)&&(!q||(st.name+' '+(st.no||'')).toLocaleLowerCase('tr-TR').indexOf(q)>=0)}),on=L.every(function(st){return KP.sel[st.id]});L.forEach(function(st){if(on)delete KP.sel[st.id];else KP.sel[st.id]=1});kpDraw();return}
+  if(a==='kpAdd'){var n=0;Object.keys(KP.sel).forEach(function(id){var o=stuById(id);if(!o||o.c.club||kpIn(k,o.st))return;var st=o.st,nw={id:uid(),no:st.no||'',name:st.name,parent:st.parent||'',phone:st.phone||'',src:st.id,scls:o.c.name};if(st.rel)nw.rel=st.rel;k.students.push(nw);if(S.av&&S.av[st.id])S.av[nw.id]=S.av[st.id];n++});
+    KP=null;save();closeM();render();toast(n?'👥 '+n+' öğrenci '+k.name+' kursuna eklendi':'Yeni öğrenci eklenmedi')}},true);
+(function(){var c=document.createElement('style');c.textContent=
+ '#kpM .kpc{flex-wrap:wrap;margin:8px 0}#kpM .kpn{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#2E8B6A;color:#fff;font-size:11px;margin-left:4px;padding:0 4px}'+
+ '#kpM .kpbar{display:flex;gap:6px;align-items:center;margin-bottom:8px}#kpM .kpbar input{flex:1;margin:0}'+
+ '#kpM .kpl{max-height:46vh;overflow:auto;border:1.5px solid var(--bd);border-radius:14px}'+
+ '#kpM .kpr{display:grid;grid-template-columns:26px 44px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 10px;border:0;border-bottom:1px solid var(--bd);background:var(--card);font:inherit;color:var(--tx);cursor:pointer}'+
+ '#kpM .kpr:last-child{border-bottom:0}#kpM .kpr.on{background:#E9F7F0}#kpM .kpr.dis{opacity:.5;cursor:default}'+
+ '#kpM .kpx{width:22px;height:22px;border-radius:7px;border:2px solid #9CCBF2;display:grid;place-items:center;font-style:normal;font-weight:900;color:#fff;font-size:13px}#kpM .kpr.on .kpx{background:#2E8B6A;border-color:#2E8B6A}#kpM .kpr.dis .kpx{background:#B8C6DA;border-color:#B8C6DA}'+
+ '#kpM .kpno{font-weight:900;color:#3D7CC9;font-size:13px}#kpM .kpr b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kpM .kpr small{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}';document.head.appendChild(c)})();
 load().then(function(){window.SPIntroDone&&SPIntroDone();setTimeout(welcomeMaybe,500);setTimeout(avPull,4000)},function(){window.SPIntroDone&&SPIntroDone();setTimeout(welcomeMaybe,500)});
 })();
 
