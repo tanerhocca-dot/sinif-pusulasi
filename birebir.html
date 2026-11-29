@@ -144,6 +144,7 @@ details.card>summary{cursor:pointer;list-style:none;display:flex;align-items:cen
 @media(max-width:899px){.ls-o .bbcolR,.ls-r .bbcolL{display:none!important}}@media(min-width:900px){.lsg{display:none!important}}
 @media(max-width:560px){.hd .t b{font-size:17px}.vw .kp{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.vw .kp>div{padding:8px 2px;border-radius:14px}.vw .kp b{font-size:17px}.vw .kp small{display:block;font-size:10.5px;line-height:1.15}}
 @media(max-width:380px){nav button{font-size:10.5px}}
+.bbg{background:linear-gradient(160deg,#FFD84D,#F29A1A);-webkit-background-clip:text;background-clip:text;color:transparent}
 .bbwm{white-space:nowrap}.bbB{display:inline}</style>
 </head>
 <body>
@@ -594,7 +595,7 @@ function phFmt(s){var d=bbPhN(s);return d.length===10?'0'+d.slice(0,3)+' '+d.sli
 function money(v){return '₺'+Math.round(+v||0).toLocaleString('tr-TR')}
 function lgShell(h){document.body.style.background='';app.innerHTML='<div id="lg"><div class="bx">'+h+'</div></div>';return app.querySelector('.bx')}
 function setDoc(x){var d=JSON.parse(x.d||'{}');window.BB_SIM=d.simd||null;INV=d.inv||null;if(d.par){PDOC=d;var K=d.kids||[];if(KI>=K.length)KI=0;DOC=Object.assign({},K[KI]||{})}else{PDOC=null;DOC=d}DAT=x.at}
-function login(msg){var v=LROLE==='v',bx=lgShell('<img src="icons/birebir-512.png" alt="Birebir"><h1><span class="bbwm"><span class="bbB">B</span>ireBir</span></h1><p class="mut">Birebir koçluk sayfan</p>'+
+function login(msg){var v=LROLE==='v',bx=lgShell('<img src="icons/birebir-512.png" alt="BireBir logosu"><h1><span class="bbwm"><span class="bbB">B</span>ire<span class="bbg">Bir</span></span></h1><p class="mut">Birebir koçluk sayfan</p>'+
   '<div class="seg" role="tablist" aria-label="Kim giriş yapıyor"><button type="button" role="tab" data-l="o" aria-selected="'+!v+'" class="'+(v?'':'on')+'">Öğrenciyim</button><button type="button" role="tab" data-l="v" aria-selected="'+v+'" class="'+(v?'on':'')+'">Veliyim</button></div>'+
   '<form autocomplete="on"><label class="lb" for="u">'+(v?'Telefon numaranız':'Kullanıcı adın')+'</label><input id="u" '+(v?'inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx"':'autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ör. defne.bb"')+' required>'+
   '<label class="lb" for="w">Şifre</label><input id="w" type="password" autocomplete="current-password" autocapitalize="off" placeholder="Şifre" required><div class="lgr"><button type="button" class="lk" id="fg">Şifremi unuttum</button></div><div class="er" id="er">'+esc(msg||'')+'</div><button class="btn" id="go">Giriş yap</button></form>'+
