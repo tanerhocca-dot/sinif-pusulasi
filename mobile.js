@@ -94,6 +94,43 @@
     var w = document.querySelector('.bbwgw'), now = w && w.querySelector('.bbcol.now');
     if (w && now && !w._spc) { w._spc = 1; w.scrollLeft = Math.max(0, now.offsetLeft - 12); }
   }
+  /* Birebir: menüyü öğrenci seçimiyle aynı satıra al, açılır yap */
+  var bbHome = false, bbProg = false;
+  function bbArrange() {
+    if (!mq.matches) return;
+    var main = document.querySelector('#view .bbmain'), side = document.querySelector('#view .bbside');
+    if (!main || !side || side.closest('.bbmrow')) return;
+    var row = document.createElement('div'); row.className = 'bbmrow';
+    row.appendChild(side);
+    var stc = main.querySelector('.bbstc');
+    if (stc && !stc.closest('.bbmsg,.bbch')) {
+      var par = stc.parentElement; row.appendChild(stc);
+      if (par && par.classList.contains('bbstb') && !par.children.length) par.remove();
+    } else row.classList.add('solo');
+    main.insertBefore(row, main.firstChild);
+  }
+  function bbClose() { var o = document.querySelector('.bbmrow .bbside.bbopen'); if (o) o.classList.remove('bbopen'); }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.closest && t.closest('[data-a="tab"][data-t="bb"]')) bbHome = true;
+    if (!mq.matches || bbProg) return;
+    var side = t.closest && t.closest('.bbmrow .bbside');
+    if (side) {
+      var on = t.closest('.bbsi.on');
+      if (on) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); side.classList.toggle('bbopen'); return; }
+      if (!side.classList.contains('bbopen')) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); side.classList.add('bbopen'); return; }
+      setTimeout(bbClose, 0); // seçilen sekme / eylem uygulamaya gider, menü kapanır
+      return;
+    }
+    bbClose();
+  }, true);
+  function bbDefault() {
+    if (!bbHome) return;
+    var dash = document.querySelector('#view .bbside [data-bb="tab"][data-v="dash"]');
+    if (!dash) return;
+    bbHome = false;
+    if (!dash.classList.contains('on')) { bbProg = true; try { dash.click(); } finally { bbProg = false; } }
+  }
   function start() {
     if (!nav()) { setTimeout(start, 120); return; }
     apply();
@@ -101,7 +138,7 @@
     new MutationObserver(function () { apply(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMore(); });
     var v = document.getElementById('view');
-    if (v) new MutationObserver(function () { requestAnimationFrame(centerBB); }).observe(v, { childList: true });
+    if (v) new MutationObserver(function () { bbDefault(); bbArrange(); requestAnimationFrame(centerBB); }).observe(v, { childList: true });
   }
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
 })();
