@@ -1676,7 +1676,7 @@ function renderTop(){
   document.body.classList.toggle('nothome',UI.tab!=='home');document.body.classList.toggle('ishome',UI.tab==='home');document.body.classList.toggle('isset',UI.tab==='settings');document.body.classList.toggle('isex',UI.tab==='exams');document.body.classList.toggle('ishub',UI.tab==='classes'||UI.tab==='exams'||UI.tab==='report');
 }
 function renderNav(){
-  var T=[['home','🏠','Ana Sayfa','Ana'],['classes','👥','Sınıflar','Sınıf'],['kulup','🎯','Kulüp/DYK','Kulüp'],['lists','📋','Görevler','Görev'],['guide','🫶','Rehberlik','Rehber'],['bb','<img class="bbni" src="icons/birebir-128.png" alt="">','Birebir','Birebir'],['settings','⚙️','Ayarlar','Ayar']],at=navOf(UI.tab);
+  var T=[['home','🏠','Ana Sayfa','Ana'],['classes','👥','Sınıflar','Sınıf'],['kulup','🎯','Kulüp/DYK','Kulüp'],['lists','📋','Görevler','Görev'],['guide','🫶','Rehberlik','Rehber'],['bb','<img class="bbni" src="icons/birebir-128.png" alt="">','<span class="bbwm"><span class="bbB">B</span>ireBir</span>','<span class="bbwm"><span class="bbB">B</span>ireBir</span>'],['settings','⚙️','Ayarlar','Ayar']],at=navOf(UI.tab);
   setH($('nav'),T.map(function(t){return '<button data-a="tab" data-t="'+t[0]+'" class="'+(at===t[0]?'on':'')+'"><span class="ni">'+t[1]+'</span><span class="nl">'+t[2]+'</span><span class="ns">'+t[3]+'</span>'+(t[0]==='bb'?''+bbNavBadge():'')+'</button>'}).join(''));
 }
 var LASTV='';var VDIR=0,RM=false;try{RM=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
@@ -4902,7 +4902,7 @@ function bbAlerts(st){var sid=st.id,o=[],wk=bbW0(st),ws=bbWkStat(sid,wk),last=bb
 
 /* ---------- ana görünüm ---------- */
 function bbLogo(n){return '<img class="bblg" src="icons/birebir-128.png" alt="" width="'+n+'" height="'+n+'">'}
-function bbHead(sub){return '<div class="bbhd">'+bbLogo(40)+'<div class="bbht0"><div class="bbtt">Birebir</div><small>'+(sub||'Birebir koçluk')+'</small></div></div>'}
+function bbHead(sub){return '<div class="bbhd">'+bbLogo(40)+'<div class="bbht0"><div class="bbtt"><span class="bbwm"><span class="bbB">B</span>ireBir</span></div><small>'+(sub||'Birebir koçluk')+'</small></div></div>'}
 function vBB(v){bbCss();var b=bbS(),h,foc=document.activeElement&&document.activeElement.id==='bbMt';v.className='bbv';
   if(BBU.sid&&!bbStu(BBU.sid))BBU.sid=null;if(!BBU.sid&&b.st.length)BBU.sid=b.st[0].id;if(!BBU.tab||(!BBU.sid&&BBU.tab!=='msg'&&BBU.tab!=='mh'&&BBU.tab!=='lig'&&BBU.tab!=='vid'))BBU.tab='dash';
   var st=BBU.sid&&bbStu(BBU.sid),c;
@@ -4916,7 +4916,7 @@ function bbSideOpen(){var v=null;try{v=localStorage.getItem('bb-side')}catch(e){
 function bbSide(b,st){var u=bbUnreadAll(),has=b.st.length>0;
   var it=function(k,ic,lab,extra,dis){return '<button class="bbsi'+(BBU.tab===k?' on':'')+'" data-bb="tab" data-v="'+k+'"'+(dis?' disabled':'')+' title="'+lab+'"><span class="bbsic">'+ic+'</span><span class="bbsl3">'+lab+'</span>'+(extra||'')+'</button>'};
   var act=function(a,ic,lab){return '<button class="bbsi" data-bb="'+a+'" title="'+lab+'"><span class="bbsic">'+ic+'</span><span class="bbsl3">'+lab+'</span></button>'},sep='<div class="bbsep"></div>';
-  var h='<aside class="bbside">'+(bbSimOn()?'<button class="bbsimb" data-bb="simTog" title="Sanal öğrenci modundan çık"><b>SANAL</b><span class="bbsl3">6 Mayıs 2027 · çık</span></button>':'')+'<div class="bbsh">'+bbLogo(28)+'<span class="bbsl3"><b>Birebir</b></span></div><button class="bbsi bbtog" data-bb="side" title="'+(bbSideOpen()?'Menüyü daralt':'Menüyü genişlet')+'"><span class="bbsic">'+(bbSideOpen()?'«':'»')+'</span><span class="bbsl3">Daralt</span></button>';
+  var h='<aside class="bbside">'+(bbSimOn()?'<button class="bbsimb" data-bb="simTog" title="Sanal öğrenci modundan çık"><b>SANAL</b><span class="bbsl3">6 Mayıs 2027 · çık</span></button>':'')+'<div class="bbsh">'+bbLogo(28)+'<span class="bbsl3"><b><span class="bbwm"><span class="bbB">B</span>ireBir</span></b></span></div><button class="bbsi bbtog" data-bb="side" title="'+(bbSideOpen()?'Menüyü daralt':'Menüyü genişlet')+'"><span class="bbsic">'+(bbSideOpen()?'«':'»')+'</span><span class="bbsl3">Daralt</span></button>';
   /* genel görünüm */
   h+=it('dash','📊','Özet')+it('lig','🏆','Lig')+it('msg','💬','Mesajlar',u?'<span class="bbnc">'+(u>9?'9+':u)+'</span>':'');
   /* takip ve analiz */
@@ -7217,7 +7217,7 @@ function hbbItems(){var B;try{B=bbS()}catch(e){return []}if(!B||!B.st||!B.st.len
     L.sort(function(a,b){return b.sc-a.sc});L.slice(0,8).forEach(function(x){var top=x.BD[0];o.push({sid:x.p.st.id,nm:x.p.st.name,tag:'🎖 Rozet sahibi',big:BBLEG_TN[top.lv]+' '+top.b[2],sub:x.BD.length+' rozet · '+x.sc+' seviye',col:BBLEG_TC[top.lv],meds:x.BD.slice(0,4).map(function(b){return '<b style="--mc:'+BBLEG_TC[b.lv]+'" title="'+esc(BBLEG_TN[b.lv]+' '+b.b[2])+'">'+b.b[1]+'</b>'}).join('')})})}catch(e){}
   return o}
 function hbbSlide(x){return '<div class="hbbs"><span class="hbbav" style="--c:'+x.col+'">'+esc(ini(x.nm))+'<i class="hbbmd">'+x.meds+'</i></span><span class="hbbt"><small>'+x.tag+'</small><b>'+esc(x.nm)+'</b><em style="color:'+x.col+'">'+esc(x.big)+'</em>'+(x.sub?'<small class="hbbsub">'+x.sub+'</small>':'')+'</span></div>'}
-function hbbCard(){HBB=hbbItems();if(!HBB.length)return '';return '<div class="card hc hbb" data-a="hbbGo" role="button" tabindex="0"><div class="row"><span class="ft"><img class="hbbl" src="icons/birebir-128.png" alt="">Birebir</span><span class="hbbdots">'+HBB.map(function(_,i){return '<i'+(i===0?' class="on"':'')+'></i>'}).join('')+'</span></div><div class="hbbw" id="hbbw">'+hbbSlide(HBB[0])+'</div></div>'}
+function hbbCard(){HBB=hbbItems();if(!HBB.length)return '';return '<div class="card hc hbb" data-a="hbbGo" role="button" tabindex="0"><div class="row"><span class="ft"><img class="hbbl" src="icons/birebir-128.png" alt=""><span class="bbwm"><span class="bbB">B</span>ireBir</span></span><span class="hbbdots">'+HBB.map(function(_,i){return '<i'+(i===0?' class="on"':'')+'></i>'}).join('')+'</span></div><div class="hbbw" id="hbbw">'+hbbSlide(HBB[0])+'</div></div>'}
 function hbbRun(){clearInterval(HBBT);UI.hbi=0;if(HBB.length<2)return;HBBT=setInterval(function(){var el=$('hbbw');if(!el||UI.tab!=='home'){clearInterval(HBBT);return}UI.hbi=(UI.hbi+1)%HBB.length;el.classList.remove('hbbin');void el.offsetWidth;el.innerHTML=hbbSlide(HBB[UI.hbi]);el.classList.add('hbbin');var d=el.parentNode.querySelectorAll('.hbbdots i');d.forEach(function(x,i){x.classList.toggle('on',i===UI.hbi)})},3800)}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a="hbbGo"]');if(!b)return;e.preventDefault();e.stopPropagation();try{BBU.tab='lig';BBU.sid=null}catch(x){}goTab('bb')},true);
 (function(){var c=document.createElement('style');c.textContent=
@@ -7320,6 +7320,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a="k
  '#kpM .kpr:last-child{border-bottom:0}#kpM .kpr.on{background:#E9F7F0}#kpM .kpr.dis{opacity:.5;cursor:default}'+
  '#kpM .kpx{width:22px;height:22px;border-radius:7px;border:2px solid #9CCBF2;display:grid;place-items:center;font-style:normal;font-weight:900;color:#fff;font-size:13px}#kpM .kpr.on .kpx{background:#2E8B6A;border-color:#2E8B6A}#kpM .kpr.dis .kpx{background:#B8C6DA;border-color:#B8C6DA}'+
  '#kpM .kpno{font-weight:900;color:#3D7CC9;font-size:13px}#kpM .kpr b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#kpM .kpr small{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}';document.head.appendChild(c)})();
+(function(){var c=document.createElement('style');c.textContent='.bbwm{white-space:nowrap}.bbB{display:inline-block;transform:scaleX(-1)}';document.head.appendChild(c)})();
 load().then(function(){window.SPIntroDone&&SPIntroDone();setTimeout(welcomeMaybe,500);setTimeout(avPull,4000)},function(){window.SPIntroDone&&SPIntroDone();setTimeout(welcomeMaybe,500)});
 })();
 
