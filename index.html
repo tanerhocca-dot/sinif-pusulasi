@@ -2074,7 +2074,7 @@ async function doImport(files){
 }
 function pasteBox(val,msg,keepPh){if(!keepPh)PENDPH=null;
   var th=PENDPH?'<div class="phstrip">'+PENDPH.list.slice(0,60).map(function(e){return '<span title="'+esc((e.no?e.no+' ':'')+e.name)+'"><img src="'+e.img+'" alt=""><small>'+esc(e.no||'')+'</small></span>'}).join('')+'</div>':'';
-  openM('<h3>👥 Öğrencileri ekle</h3><p class="mut">'+esc(msg||'Her satıra bir öğrenci yazın.')+'</p>'+th+'<p class="mut">Biçim: <b>No ; Ad Soyad ; Veli ; Telefon</b> (veli ve telefon isteğe bağlı). “123 Ali Yılmaz” gibi satırlar da olur.</p><textarea id="px" rows="12" placeholder="101 ; Ayşe Yılmaz ; Fatma Yılmaz ; 0532 000 00 00&#10;102 Mehmet Kaya">'+esc(val)+'</textarea><label class="tgl"><input type="checkbox" id="pRep"> Mevcut listeyi silip bununla değiştir</label><div class="acts"><button class="btn y" data-a="pAdd">Ekle</button><button class="btn g" data-a="close">Vazgeç</button></div>');
+  openM('<h3>👥 Öğrencileri ekle</h3><p class="mut">'+esc(msg||'Her satıra bir öğrenci yazın.')+'</p>'+th+'<p class="mut">Biçim: <b>No ; Ad Soyad ; Veli ; Telefon ; Yakınlık</b> (veli, telefon ve yakınlık isteğe bağlı). “123 Ali Yılmaz” gibi satırlar da olur.</p><textarea id="px" rows="12" placeholder="101 ; Ayşe Yılmaz ; Fatma Yılmaz ; 0532 000 00 00&#10;102 Mehmet Kaya">'+esc(val)+'</textarea><label class="tgl"><input type="checkbox" id="pRep"> Mevcut listeyi silip bununla değiştir</label><div class="acts"><button class="btn y" data-a="pAdd">Ekle</button><button class="btn g" data-a="close">Vazgeç</button></div>');
 }
 function parseLines(t){
   return t.split(/\n/).map(function(l){return l.trim()}).filter(Boolean).map(function(l){
@@ -2082,7 +2082,7 @@ function parseLines(t){
     else{var m=l.match(/^(\d+)[\s.\-)]+(.+)$/);p=m?[m[1],m[2]]:['',l]}
     if(p.length===1)p=['',p[0]];
     var nm=(p[1]||'').replace(/\s+/g,' ').trim();
-    return {id:uid(),no:p[0]||'',name:nm,parent:p[2]||'',phone:p[3]||''};
+    var o={id:uid(),no:p[0]||'',name:nm,parent:p[2]||'',phone:p[3]||''};if(p[4])o.rel=p[4];return o;
   }).filter(function(s){return s.name});
 }
 
@@ -3913,7 +3913,7 @@ document.addEventListener('click',function(e){
     if($('pRep').checked)C.students=[];
     var lc=function(x){return (x||'').toLocaleLowerCase('tr-TR').replace(/\s+/g,' ').trim()},upd=0,add=[];
     arr.forEach(function(s){var ex=C.students.find(function(o){return (s.no&&o.no===s.no)||lc(o.name)===lc(s.name)});
-      if(ex){var ch=false;['parent','phone'].forEach(function(k){if(s[k]&&!ex[k]){ex[k]=s[k];ch=true}});if(!ex.no&&s.no){ex.no=s.no;ch=true}if(ch)upd++}else add.push(s)});
+      if(ex){var ch=false;['parent','phone','rel'].forEach(function(k){if(s[k]&&!ex[k]){ex[k]=s[k];ch=true}});if(!ex.no&&s.no){ex.no=s.no;ch=true}if(ch)upd++}else add.push(s)});
     C.students=C.students.concat(add);var npH=0;
     if(PENDPH){var pk={};PENDPH.list.forEach(function(e){if(e.no)pk['n'+e.no]=e.img;pk['a'+lc(e.name)]=e.img});
       arr.forEach(function(s){var img=(s.no&&pk['n'+s.no])||pk['a'+lc(s.name)];if(!img)return;var tg=C.students.find(function(o){return (s.no&&o.no===s.no)||lc(o.name)===lc(s.name)});if(tg){PH[tg.id]=img;npH++}});
