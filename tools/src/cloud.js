@@ -9,7 +9,7 @@ import {
   initializeFirestore, persistentLocalCache, persistentSingleTabManager,
   doc, getDoc, setDoc, deleteDoc, collection, getDocs, waitForPendingWrites
 } from 'firebase/firestore';
-import { PKEY, PCACHE, portalId, portalSession, portalLogin, renderPortal } from './portal_view.js';
+import { PKEY, PCACHE, portalId, portalSession, portalLogin, renderPortal, I } from './portal_view.js';
 
 const CFG = window.SP_FIREBASE && window.SP_FIREBASE.apiKey ? window.SP_FIREBASE : null;
 // Site yöneticisi (üyelik onaylarını veren hesap) — firestore.rules içindeki adresle aynı olmalı
@@ -239,51 +239,102 @@ const ERR = {
   'auth/network-request-failed': 'İnternet bağlantısı yok gibi görünüyor.'
 };
 const css = `
-#spL{position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#BFE0FA,#FFF7D9);display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));font-family:Nunito,system-ui,sans-serif;color:#25406B;overflow:auto}
-#spL .sptabs{display:flex;gap:4px;background:#EEF4FC;border-radius:14px;padding:4px;margin:12px 0 14px}#spL .sptabs button{flex:1;margin:0;padding:9px 2px;border:0;border-radius:11px;background:none;color:#4F6A95;font-size:13.5px;white-space:nowrap}#spL .sptabs button.on{background:#fff;color:#25406B;box-shadow:0 1px 0 #25406B,0 0 0 2px #25406B}
+#spL{position:fixed;inset:0;z-index:9999;overflow:auto;color-scheme:light;font-family:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;color:#25406B;letter-spacing:-.005em;-webkit-font-smoothing:antialiased;
+ background:radial-gradient(1100px 700px at -10% -15%,#BFE0FA 0%,transparent 60%),radial-gradient(900px 640px at 115% 0%,#FFE9A8 0%,transparent 58%),radial-gradient(900px 700px at 50% 125%,#D6E8FF 0%,transparent 60%),linear-gradient(180deg,#F3F8FF,#FFFBEC)}
+#spL *{box-sizing:border-box}
+#spL .spbg{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#spL .spbg i{position:absolute;border-radius:50%;filter:blur(40px);opacity:.55;animation:spFl 18s ease-in-out infinite}
+#spL .spbg i:nth-child(1){width:420px;height:420px;left:-120px;top:10%;background:#9CCBF2}
+#spL .spbg i:nth-child(2){width:360px;height:360px;right:-90px;top:-60px;background:#FFD866;animation-delay:-6s}
+#spL .spbg i:nth-child(3){width:300px;height:300px;right:12%;bottom:-120px;background:#C7B5F5;opacity:.35;animation-delay:-11s}
+#spL .spbg svg{position:absolute;right:-140px;bottom:-140px;width:560px;height:560px;opacity:.07;color:#1E3A66;animation:spRot 120s linear infinite}
+@keyframes spFl{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,-24px) scale(1.08)}}
+@keyframes spRot{to{transform:rotate(360deg)}}
+#spL .spwrap{position:relative;min-height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(30px,6vw,90px);padding:calc(24px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px))}
+#spL .sphero{display:none;max-width:460px;animation:spUp .7s cubic-bezier(.2,.9,.3,1) both}
+#spL .sphero .splogo{width:76px;height:76px}
+#spL .sphero h1{margin:18px 0 0;font-size:clamp(38px,4.2vw,52px);font-weight:900;letter-spacing:-.035em;line-height:1.02}
+#spL .sphero h1 span{position:relative;display:inline-block;background:linear-gradient(90deg,#1E3A66,#3D7CC9 60%,#5AA9F0);-webkit-background-clip:text;background-clip:text;color:transparent}#spL .sphero h1 span::after{content:"";position:absolute;left:2px;right:-6px;bottom:-2px;height:10px;border-radius:99px;background:linear-gradient(90deg,#FFE08A,#F5C640);z-index:-1;opacity:.85;transform:rotate(-1.5deg)}
+#spL .spsl{font-family:Kalam,cursive;font-weight:700;font-size:24px;color:#4F6A95;margin:8px 0 22px;transform:rotate(-1.5deg);transform-origin:left}
+#spL .spft{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#spL .spft div{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:10px 12px;font-weight:800;font-size:14px;box-shadow:0 8px 22px -14px rgba(37,64,107,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#spL .spft b{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;color:#fff;background:var(--c)}
+#spL .spft svg{width:18px;height:18px}
+#spL .splogo{position:relative;display:inline-grid;place-items:center;border-radius:24px;animation:spBob 5s ease-in-out infinite}
+#spL .splogo img{width:100%;height:100%;border-radius:inherit;box-shadow:0 14px 30px -10px rgba(30,58,102,.55),0 0 0 4px rgba(255,255,255,.85)}
+#spL .splogo::after{content:"";position:absolute;inset:-14px;border-radius:32px;background:radial-gradient(circle,rgba(255,216,102,.55),transparent 70%);z-index:-1}
+@keyframes spBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes spUp{from{opacity:0;transform:translateY(16px)}}
+#spL .spbx{position:relative;width:100%;max-width:420px;border-radius:30px;padding:28px 24px 22px;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.78));border:1px solid rgba(255,255,255,.95);box-shadow:0 30px 70px -28px rgba(30,58,102,.45),0 2px 6px rgba(37,64,107,.06),inset 0 1px 0 #fff;-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);animation:spUp .6s .05s cubic-bezier(.2,.9,.3,1) both}
+#spL .sphd{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+#spL .sphd .splogo{width:52px;height:52px;border-radius:16px;animation:none}#spL .sphd .splogo::after{inset:-8px;border-radius:22px}
+#spL .sphd h2{margin:0;font-size:21px;font-weight:900;letter-spacing:-.02em;line-height:1.1}#spL .sphd small{display:block;font-size:13px;font-weight:700;color:#62789B;margin-top:2px}
+#spL .sptabs{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(213,229,248,.55);border-radius:16px;padding:4px;margin:0 0 16px}
+#spL .sptabs .spind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/4);border-radius:12px;background:linear-gradient(180deg,#FFF6CF,#FFE08A);box-shadow:0 4px 12px rgba(233,176,74,.4),inset 0 1px 0 rgba(255,255,255,.9);transform:translateX(calc(var(--i,0)*100%));transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+#spL .sptabs button{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;padding:8px 2px 7px;border-radius:12px;font:inherit;font-weight:800;font-size:12.5px;color:#62789B;cursor:pointer;white-space:nowrap;min-width:0;transition:color .25s}
+#spL .sptabs button svg{width:19px;height:19px}#spL .sptabs button.on{color:#25406B}
 #spL form[hidden]{display:none}
-#spL .spbx{position:relative;inset:auto;margin:auto;transform:none;background:#fff;border:3px solid #25406B;border-radius:26px;box-shadow:0 6px 0 #25406B;padding:26px 22px;width:100%;max-width:380px;text-align:center}
-#spL img{width:84px;height:84px;border-radius:22px;box-shadow:0 4px 12px rgba(37,64,107,.25)}
-#spL h2{margin:12px 0 2px;font-size:22px;font-weight:900}
-#spL p{margin:0 0 16px;color:#62789B;font-weight:600;font-size:14px}
-#spL{color-scheme:light}
-#spL input{width:100%;box-sizing:border-box;font:inherit;font-size:17px;font-weight:700;color:#25406B!important;-webkit-text-fill-color:#25406B!important;caret-color:#25406B;border:2px solid #B9CDE8!important;border-radius:14px!important;padding:13px 14px;margin:0 0 10px;background:#FFFFFF!important;box-shadow:none!important;outline:none;opacity:1}
-#spL input::placeholder{color:#7D90AE!important;-webkit-text-fill-color:#7D90AE!important;opacity:1;font-weight:700}
+#spL p{margin:0 0 14px;color:#62789B;font-weight:700;font-size:13.5px;line-height:1.45}
+#spL .spf{position:relative;margin:0 0 10px}
+#spL .spf>svg{position:absolute;left:15px;top:50%;width:19px;height:19px;transform:translateY(-50%);color:#7D90AE;pointer-events:none;transition:color .2s}
+#spL input{width:100%;font:inherit;font-size:16.5px;font-weight:700;color:#25406B!important;-webkit-text-fill-color:#25406B!important;caret-color:#3D7CC9;border:1.5px solid #CFDDF0!important;border-radius:16px!important;padding:14px 46px 14px 46px;margin:0;background:rgba(255,255,255,.95)!important;box-shadow:inset 0 1px 2px rgba(37,64,107,.06)!important;outline:none;opacity:1;transition:border-color .2s,box-shadow .2s}
+#spL input::placeholder{color:#8EA0BC!important;-webkit-text-fill-color:#8EA0BC!important;opacity:1;font-weight:700}
 #spL input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #fff inset!important;-webkit-text-fill-color:#25406B!important}
-#spL input:focus{border-color:#25406B!important;box-shadow:0 0 0 3px #FFE08A!important}
-#spL button{font:inherit;font-weight:900;font-size:16px;border-radius:14px;padding:12px;width:100%;cursor:pointer;margin-top:4px}
-#spL .spy{background:#FFE08A;color:#25406B;border:2px solid #25406B;box-shadow:0 3px 0 #25406B}
-#spL .spg{background:#fff;color:#25406B;border:2px solid #D5E5F8}
-#spL .spln{background:none;border:0;color:#4F6A95;font-size:14px;font-weight:800;text-decoration:underline;padding:8px;width:auto}
-#spL .sper{min-height:20px;color:#C0392B;font-weight:800;font-size:14px;margin:4px 0 6px}
+#spL input:focus{border-color:#3D7CC9!important;box-shadow:0 0 0 4px rgba(255,224,138,.75)!important}
+#spL .spf:focus-within>svg{color:#3D7CC9}
+#spL .speye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:12px;background:none;color:#7D90AE;display:grid;place-items:center;cursor:pointer}#spL .speye svg{width:19px;height:19px}#spL .speye.on{color:#3D7CC9;background:rgba(213,229,248,.6)}
+#spL .spy,#spL .spg{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font:inherit;font-weight:900;font-size:16px;border-radius:16px;padding:14px;cursor:pointer;margin-top:4px;transition:transform .12s,box-shadow .2s,filter .2s}
+#spL .spy{border:0;color:#25406B;background:linear-gradient(180deg,#FFF1B8,#FFD866 55%,#F5C640);box-shadow:0 12px 24px -10px rgba(224,168,0,.7),inset 0 1px 0 rgba(255,255,255,.9)}#spL .spy svg{width:18px;height:18px;transition:transform .2s}#spL .spy:hover svg{transform:translateX(3px)}
+#spL .spy:active,#spL .spg:active{transform:scale(.98)}#spL .spy:disabled,#spL .spg:disabled{filter:grayscale(.4);opacity:.7}
+#spL .spg{background:rgba(255,255,255,.75);color:#25406B;border:1.5px solid #CFDDF0}#spL .spg:hover{background:#fff}
+#spL .sprow{display:flex;justify-content:flex-end;margin:-2px 0 2px}
+#spL .spln{border:0;background:none;color:#3D7CC9;font:inherit;font-size:13.5px;font-weight:800;padding:6px 2px;cursor:pointer}#spL .spln:hover{text-decoration:underline}
+#spL .spor{display:flex;align-items:center;gap:10px;margin:16px 0 12px;color:#8EA0BC;font-size:12px;font-weight:800}#spL .spor::before,#spL .spor::after{content:"";flex:1;height:1px;background:rgba(160,190,225,.6)}
+#spL .spdemo{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px dashed #E7C35A;background:linear-gradient(135deg,rgba(255,246,207,.85),rgba(255,255,255,.7));border-radius:16px;padding:11px 12px;font:inherit;color:#25406B;cursor:pointer;transition:transform .15s,box-shadow .2s}#spL .spdemo:hover{box-shadow:0 10px 22px -12px rgba(224,168,0,.6)}
+#spL .spdemo b{width:36px;height:36px;flex:none;border-radius:12px;display:grid;place-items:center;background:#FFE08A;color:#8A5A00}#spL .spdemo b svg{width:19px;height:19px}
+#spL .spdemo span{flex:1;min-width:0;font-weight:900;font-size:14.5px}#spL .spdemo small{display:block;font-weight:700;font-size:12.5px;color:#62789B}#spL .spdemo em{font-style:normal;font-weight:900;color:#8A5A00;font-size:18px}
+#spL .sper{min-height:20px;color:#C4503F;font-weight:800;font-size:13.5px;margin:2px 0 6px;text-align:center}
 #spL .spok{color:#1E8E5A}
+#spL .spfoot{text-align:center;margin:16px 0 0;font-size:12px;font-weight:700;color:#8EA0BC}
+@media(min-width:900px){#spL .sphero{display:block}#spL .sphd .splogo{display:none}#spL .sphd{margin-bottom:16px}}
+@media(max-width:899px){#spL .spwrap{flex-direction:column;align-items:center}}@media(max-width:599px){#spL .spbx{margin:auto 0}}@media(min-width:600px) and (max-width:899px){#spL .spwrap{gap:28px}#spL .sphero{display:block;text-align:center;max-width:540px}#spL .sphero h1{font-size:46px}#spL .sphero h1 br{display:none}#spL .spsl{transform:none;margin-bottom:18px}#spL .spft{text-align:left}#spL .sphd .splogo{display:none}}
+@media(max-width:420px){#spL .spbx{padding:22px 16px 18px;border-radius:26px}#spL .sptabs button{font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){#spL .spbg i,#spL .spbg svg,#spL .splogo,#spL .spbx,#spL .sphero{animation:none}}
 `;
 function showLogin() {
   if (document.getElementById('spL')) return;
   if (!document.getElementById('spLcss')) { const s = document.createElement('style'); s.id = 'spLcss'; s.textContent = css; document.head.appendChild(s); }
   const ic = (document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '';
   const d = document.createElement('div'); d.id = 'spL';
-  d.innerHTML = `<div class="spbx">
-    ${ic ? `<img src="${ic}" alt="">` : ''}
-    <h2>Sınıf Pusulası</h2>
-    <div class="sptabs" role="tablist"><button type="button" data-tab="t" class="on">Öğretmen</button><button type="button" data-tab="v">Veli</button><button type="button" data-tab="o">Öğrenci</button><button type="button" data-tab="k">Kulüp/DYK</button></div>
+  const lg = ic ? `<span class="splogo"><img src="${ic}" alt=""></span>` : '';
+  const rose = '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width=".6"><circle cx="50" cy="50" r="48"/><circle cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="6"/><path d="M50 2v96M2 50h96M16 16l68 68M84 16 16 84"/><path d="M50 8 56 44 50 50 44 44zM50 92 44 56 50 50 56 56zM8 50 44 44 50 50 44 56zM92 50 56 56 50 50 56 44z" fill="currentColor" fill-opacity=".35"/></svg>';
+  const eye = id => `<button type="button" class="speye" data-eye="${id}" aria-label="Şifreyi göster">${I('eye')}</button>`;
+  d.innerHTML = `<div class="spbg"><i></i><i></i><i></i>${rose}</div><div class="spwrap">
+    <div class="sphero">${lg}<h1>Sınıf <br><span>Pusulası</span></h1><div class="spsl">Sınıf Yönetimine Dair Her Şey…</div>
+      <div class="spft"><div><b style="--c:linear-gradient(135deg,#34C38F,#2E8B6A)">${I('clip')}</b>Ödev ve kitap takibi</div><div><b style="--c:linear-gradient(135deg,#FFA65C,#E07A2E)">${I('trophy')}</b>Sınıf ligi ve rozetler</div><div><b style="--c:linear-gradient(135deg,#5AA9F0,#3D7CC9)">${I('chart')}</b>Deneme ve not analizi</div><div><b style="--c:linear-gradient(135deg,#A27BF0,#7B5CC9)">${I('users')}</b>Veli ve öğrenci girişi</div></div></div>
+    <div class="spbx">
+    <div class="sphd">${lg}<div><h2 id="spRT">Hoş geldiniz</h2><small id="spRS">Öğretmen hesabınızla giriş yapın</small></div></div>
+    <div class="sptabs" role="tablist"><i class="spind"></i><button type="button" data-tab="t" class="on">${I('user')}Öğretmen</button><button type="button" data-tab="v">${I('heart')}Veli</button><button type="button" data-tab="o">${I('school')}Öğrenci</button><button type="button" data-tab="k">${I('target')}Kulüp/DYK</button></div>
     <form id="spPF" hidden autocomplete="on">
     <p id="spPT">Öğretmeninizin verdiği kullanıcı adı ve şifreyle girin.</p>
-    <input id="spU" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Kullanıcı adı" required>
-    <input id="spW" type="password" autocomplete="current-password" autocapitalize="off" placeholder="Şifre" required>
+    <div class="spf">${I('user')}<input id="spU" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Kullanıcı adı" required></div>
+    <div class="spf">${I('lock')}<input id="spW" type="password" autocomplete="current-password" autocapitalize="off" placeholder="Şifre" required>${eye('spW')}</div>
     <div class="sper" id="spPEr"></div>
-    <button type="submit" class="spy" id="spPIn">Giriş yap</button>
+    <button type="submit" class="spy" id="spPIn">Giriş yap <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </form>
     <form id="spTF" autocomplete="on">
-    <p>Verileriniz bütün cihazlarınızda aynı olsun diye hesabınızla giriş yapın.</p>
-    <input id="spE" type="email" inputmode="email" autocomplete="username" placeholder="E-posta" required>
-    <input id="spP" type="password" autocomplete="current-password" placeholder="Şifre (en az 6 karakter)" required>
+    <p>Verileriniz bütün cihazlarınızda aynı olsun diye hesabınızla girin.</p>
+    <div class="spf">${I('mail')}<input id="spE" type="email" inputmode="email" autocomplete="username" placeholder="E-posta" required></div>
+    <div class="spf">${I('lock')}<input id="spP" type="password" autocomplete="current-password" placeholder="Şifre (en az 6 karakter)" required>${eye('spP')}</div>
+    <div class="sprow"><button type="button" class="spln" id="spFg">Şifremi unuttum</button></div>
     <div class="sper" id="spEr"></div>
-    <button type="submit" class="spy" id="spIn">Giriş yap</button>
-    <button type="button" class="spg" id="spUp">Hesap oluştur</button>
-    <button type="button" class="spln" id="spFg">Şifremi unuttum</button><br>
-    <button type="button" class="spln" id="spSk">Giriş yapmadan dene (tanıtım sınıfıyla)</button>
-  </form></div>`;
+    <button type="submit" class="spy" id="spIn">Giriş yap <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <button type="button" class="spg" id="spUp">Yeni hesap oluştur</button>
+    <div class="spor">ya da</div>
+    <button type="button" class="spdemo" id="spSk"><b>${I('sparkle')}</b><span>Giriş yapmadan dene<small>Hazır tanıtım sınıfıyla 3 dakikada keşfedin</small></span><em>›</em></button>
+    </form>
+    <div class="spfoot">sinifpusulasi.com.tr · Ücretsiz</div>
+  </div></div>`;
   document.body.appendChild(d);
   const $ = id => document.getElementById(id), er = (m, ok) => { $('spEr').textContent = m; $('spEr').className = 'sper' + (ok ? ' spok' : ''); };
   const busy = b => { ['spIn', 'spUp'].forEach(i => ($(i).disabled = b)); };
@@ -302,6 +353,9 @@ function showLogin() {
     const t = b.dataset.tab; $('spTF').hidden = t !== 't'; $('spPF').hidden = t === 't';
     if (t !== 't') { prole = t; $('spPT').textContent = t === 'v' ? 'Öğretmenin verdiği veli kullanıcı adı ve şifresiyle girin.' : t === 'k' ? 'Kulüp ya da DYK kursu için verilen öğrenci veya veli kullanıcı adı ve şifresiyle girin.' : 'Öğretmeninin verdiği öğrenci kullanıcı adı ve şifresiyle gir.'; setTimeout(() => $('spU').focus(), 30); }
   });
+  const RT = { t: ['Hoş geldiniz', 'Öğretmen hesabınızla giriş yapın'], v: ['Veli girişi', 'Çocuğunuzun ödev, not ve gelişimi'], o: ['Öğrenci girişi', 'Rozetlerin, ligin ve kitaplığın'], k: ['Kulüp / DYK girişi', 'Kulüp ve kurs öğrencisi ya da velisi'] };
+  d.querySelectorAll('[data-tab]').forEach((b, i) => b.addEventListener('click', () => { d.querySelector('.sptabs').style.setProperty('--i', i); const r = RT[b.dataset.tab]; $('spRT').textContent = r[0]; $('spRS').textContent = r[1]; }));
+  d.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => { const i = $(b.dataset.eye), sh = i.type === 'password'; i.type = sh ? 'text' : 'password'; b.classList.toggle('on', sh); b.setAttribute('aria-label', sh ? 'Şifreyi gizle' : 'Şifreyi göster'); i.focus(); });
   $('spPF').addEventListener('submit', async ev => {
     ev.preventDefault(); const u = $('spU').value.trim(), p = $('spW').value.trim(), pe = m => { $('spPEr').textContent = m; };
     if (!u || !p) return pe('Kullanıcı adı ve şifreyi yazın.');
