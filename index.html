@@ -4875,15 +4875,17 @@ function vBB(v){bbCss();var b=bbS(),h,foc=document.activeElement&&document.activ
 function bbSideFit(){var sd=document.querySelector('.bbside');if(!sd)return;var r=sd.getBoundingClientRect(),cs=getComputedStyle(sd),st=parseFloat(cs.top)||78,t=Math.max(r.top,st),h=Math.round(innerHeight-t-12);if(h<360){sd.classList.remove('fit');sd.style.height='';return}sd.classList.add('fit');sd.style.height=h+'px'}
 (function(){var q=0,f=function(){if(q)return;q=requestAnimationFrame(function(){q=0;if(UI.tab==='bb')bbSideFit()})};addEventListener('scroll',f,{passive:true});addEventListener('resize',f)})();
 function bbSideOpen(){var v=null;try{v=localStorage.getItem('bb-side')}catch(e){}return v?v==='o':innerWidth>=1100}
-function bbSide(b,st){var u=bbUnreadAll(),T=[['prog','📅','Program'],['lib','📚','Kitaplık'],['log','📋','Kayıtlar'],['dn','📝','Denemeler'],['an','📈','Analiz'],['kn','🧭','Konular'],['lg','🔒','Üyelik'],['inf','⚙️','Bilgiler']];
+function bbSide(b,st){var u=bbUnreadAll(),has=b.st.length>0;
   var it=function(k,ic,lab,extra,dis){return '<button class="bbsi'+(BBU.tab===k?' on':'')+'" data-bb="tab" data-v="'+k+'"'+(dis?' disabled':'')+' title="'+lab+'"><span class="bbsic">'+ic+'</span><span class="bbsl3">'+lab+'</span>'+(extra||'')+'</button>'};
-  var h='<aside class="bbside">'+(bbSimOn()?'<button class="bbsimb" data-bb="simTog" title="Sanal öğrenci modundan çık"><b>SANAL</b><span class="bbsl3">6 Mayıs 2027 · çık</span></button>':'')+'<div class="bbsh">'+bbLogo(28)+'<span class="bbsl3"><b>Birebir</b></span></div><button class="bbsi bbtog" data-bb="side" title="'+(bbSideOpen()?'Menüyü daralt':'Menüyü genişlet')+'"><span class="bbsic">'+(bbSideOpen()?'«':'»')+'</span><span class="bbsl3">Daralt</span></button>'+
-   it('dash','📊','Özet')+it('lig','🏆','Lig')+it('msg','💬','Mesajlar',u?'<span class="bbnc">'+(u>9?'9+':u)+'</span>':'')+it('mh',dtIcon(),'Muhasebe')+'<div class="bbsep"></div>';
-  if(b.st.length){
-    T.forEach(function(t){h+=it(t[0],t[1],t[2])})}
-  h+='<div class="bbsep"></div>'+'<button class="bbsi" data-bb="stuNew" title="Öğrenci ekle"><span class="bbsic">➕</span><span class="bbsl3">Öğrenci ekle</span></button><button class="bbsi" data-bb="pull" title="Girişleri al"><span class="bbsic">📥</span><span class="bbsl3">Girişleri al</span></button>'+
-   (st?'<button class="bbsi" data-bb="pdf" title="Program PDF"><span class="bbsic">📄</span><span class="bbsl3">Program PDF</span></button><button class="bbsi" data-bb="bbrPdf" title="PDF raporlar"><span class="bbsic">📑</span><span class="bbsl3">PDF raporlar</span></button><button class="bbsi" data-bb="waRep" title="Veliye rapor"><span class="bbsic">📤</span><span class="bbsl3">Veliye rapor</span></button>':'')+
-   (b.st.some(function(s){return s.demo})?'':'<button class="bbsi" data-bb="demo" title="Örnek öğrenci"><span class="bbsic">✨</span><span class="bbsl3">Örnek öğrenci</span></button>')+'</aside>';
+  var act=function(a,ic,lab){return '<button class="bbsi" data-bb="'+a+'" title="'+lab+'"><span class="bbsic">'+ic+'</span><span class="bbsl3">'+lab+'</span></button>'},sep='<div class="bbsep"></div>';
+  var h='<aside class="bbside">'+(bbSimOn()?'<button class="bbsimb" data-bb="simTog" title="Sanal öğrenci modundan çık"><b>SANAL</b><span class="bbsl3">6 Mayıs 2027 · çık</span></button>':'')+'<div class="bbsh">'+bbLogo(28)+'<span class="bbsl3"><b>Birebir</b></span></div><button class="bbsi bbtog" data-bb="side" title="'+(bbSideOpen()?'Menüyü daralt':'Menüyü genişlet')+'"><span class="bbsic">'+(bbSideOpen()?'«':'»')+'</span><span class="bbsl3">Daralt</span></button>';
+  /* genel görünüm */
+  h+=it('dash','📊','Özet')+it('lig','🏆','Lig')+it('msg','💬','Mesajlar',u?'<span class="bbnc">'+(u>9?'9+':u)+'</span>':'');
+  /* takip ve analiz */
+  if(has){h+=sep+it('prog','📅','Program')+it('log','📋','Kayıtlar')+it('dn','📝','Denemeler')+it('an','📈','Analiz')+it('kn','🧭','Konular')+it('lib','📚','Kitaplık');
+    if(st)h+=act('pdf','📄','Program PDF')+act('bbrPdf','📑','PDF raporlar')+act('waRep','📤','Veliye rapor')}
+  /* yönetim */
+  h+=sep+(has?it('lg','🔒','Üyelik')+it('inf','⚙️','Bilgiler'):'')+it('mh',dtIcon(),'Muhasebe')+act('stuNew','➕','Öğrenci ekle')+act('pull','📥','Girişleri al')+(b.st.some(function(s){return s.demo})?'':act('demo','✨','Örnek öğrenci'))+'</aside>';
   return h}
 function bbMsgPage(b){var L=b.st;if(!L.length)return '<div class="card bbempty"><p class="mut">Önce bir öğrenci ekleyin.</p></div>';
   var R=L.map(function(st){var M=bbMsgs(st.id);return {st:st,m:M[M.length-1],u:bbUnread(st.id)+bbUnreadV(st.id)}}).sort(function(a,b){return (b.u?1:0)-(a.u?1:0)||((b.m?b.m.at:0)-(a.m?a.m.at:0))});
