@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Telefon önizleme · Sınıf Pusulası</title>
+<link rel="icon" type="image/png" href="icons/favicon-32.png">
+<style>
+  :root{--tx:#25406B;--mut:#62789B;--bd:#D5E5F8;--yl:#FFE08A}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font:15px/1.4 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tx);
+    background:radial-gradient(900px 600px at 0% 0%,#CFE6FF 0%,transparent 60%),radial-gradient(800px 600px at 100% 0%,#FFF1BF 0%,transparent 55%),linear-gradient(180deg,#F3F8FF,#FFFBEC);
+    display:flex;flex-direction:column;align-items:center;overflow:hidden}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:12px 12px 8px;width:100%}
+  .bar b{font-size:16px;margin-right:6px;display:flex;align-items:center;gap:8px}
+  .bar b img{width:28px;height:28px;border-radius:8px}
+  .seg{display:flex;gap:4px;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:3px}
+  .seg button,.btn{font:inherit;font-size:13px;font-weight:800;color:var(--mut);background:none;border:0;border-radius:12px;padding:7px 11px;cursor:pointer;white-space:nowrap}
+  .seg button.on{background:var(--yl);color:var(--tx)}
+  .btn{background:#fff;border:1px solid var(--bd);color:var(--tx);border-radius:14px}
+  .btn:active{transform:translateY(1px)}
+  .stage{flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0;padding:6px 10px 14px}
+  .phone{position:relative;flex:none;border-radius:44px;padding:12px;background:linear-gradient(160deg,#2B3B57,#151E30);box-shadow:0 20px 50px rgba(20,40,80,.28),inset 0 0 0 2px rgba(255,255,255,.08);transform-origin:center center}
+  .screen{position:relative;overflow:hidden;border-radius:34px;background:#FFF7D9}
+  .screen iframe{border:0;display:block;width:100%;height:100%;background:#FFF7D9}
+  .sbar{position:absolute;left:0;right:0;top:0;height:28px;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font:700 12px system-ui;color:#25406B;pointer-events:none}
+  .sbar i{position:absolute;left:50%;top:8px;width:12px;height:12px;border-radius:50%;background:#111;transform:translateX(-50%)}
+  .nbar{position:absolute;left:50%;bottom:6px;width:110px;height:4px;border-radius:2px;background:rgba(37,64,107,.45);transform:translateX(-50%);z-index:2;pointer-events:none}
+  .info{font-size:12px;color:var(--mut);text-align:center;padding:0 12px 10px}
+  .info a{color:var(--tx)}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b><img src="icons/icon-192.png" alt="">Telefon önizleme</b>
+  <div class="seg" id="dev">
+    <button data-w="360" data-h="800" class="on">Küçük · 360</button>
+    <button data-w="393" data-h="852">Orta · 393</button>
+    <button data-w="412" data-h="915">Büyük · 412</button>
+  </div>
+  <button class="btn" id="rot" title="Yatay / dikey">⟲ Döndür</button>
+  <button class="btn" id="rel" title="Uygulamayı yeniden yükle">↻ Yenile</button>
+</div>
+<div class="stage" id="stage">
+  <div class="phone" id="phone">
+    <div class="screen" id="screen">
+      <div class="sbar"><span id="clk">9:41</span><i></i><span>▮▮▮ 100%</span></div>
+      <iframe id="app" title="Sınıf Pusulası" allow="clipboard-write; fullscreen"></iframe>
+      <div class="nbar"></div>
+    </div>
+  </div>
+</div>
+<div class="info">Uygulamanın APK'daki telefon görünümü · her güncellemeden sonra <b>Yenile</b>'ye dokunman yeter · <a href="./" target="_blank">uygulamayı ayrı sekmede aç</a></div>
+<script>
+(function(){
+  var SB = 28, NB = 16; // benzetilen durum çubuğu ve alt hareket çubuğu yüksekliği
+  var dev = document.getElementById('dev'), phone = document.getElementById('phone'), screen = document.getElementById('screen'),
+      app = document.getElementById('app'), stage = document.getElementById('stage');
+  var W = 360, H = 800, land = false;
+  try { var s = JSON.parse(localStorage.getItem('sp-onizleme') || '{}'); if (s.w) { W = s.w; H = s.h; land = !!s.l; } } catch (e) {}
+  [].forEach.call(dev.children, function (b) { b.classList.toggle('on', +b.dataset.w === W); });
+  function save() { try { localStorage.setItem('sp-onizleme', JSON.stringify({ w: W, h: H, l: land })); } catch (e) {} }
+  function fit() {
+    var w = land ? H : W, h = land ? W : H;
+    screen.style.width = w + 'px'; screen.style.height = h + 'px';
+    var pw = w + 24, ph = h + 24, r = stage.getBoundingClientRect();
+    var k = Math.min(1, (r.width - 20) / pw, (r.height - 20) / ph);
+    phone.style.transform = 'scale(' + k + ')';
+    phone.style.margin = (-(ph * (1 - k)) / 2) + 'px ' + (-(pw * (1 - k)) / 2) + 'px';
+  }
+  function inject() {
+    // uygulamaya telefon içinde olduğunu söyle: durum çubuğu ve alt hareket çubuğu kadar güvenli alan
+    try {
+      var d = app.contentDocument; if (!d) return;
+      var st = d.getElementById('spOnz') || d.createElement('style'); st.id = 'spOnz';
+      st.textContent = ':root{padding-top:' + SB + 'px!important}#mnav{bottom:' + (8 + NB) + 'px!important}html.mbar{padding-bottom:calc(54px + 28px + ' + NB + 'px)!important}';
+      (d.head || d.documentElement).appendChild(st);
+    } catch (e) {}
+  }
+  function load() { app.src = './?onizleme=' + Date.now(); }
+  app.addEventListener('load', function () { inject(); setTimeout(inject, 800); });
+  dev.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    W = +b.dataset.w; H = +b.dataset.h;
+    [].forEach.call(dev.children, function (x) { x.classList.toggle('on', x === b); });
+    save(); fit();
+  });
+  document.getElementById('rot').onclick = function () { land = !land; save(); fit(); };
+  document.getElementById('rel').onclick = load;
+  addEventListener('resize', fit);
+  function clock() { var d = new Date(); document.getElementById('clk').textContent = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  clock(); setInterval(clock, 30000);
+  fit(); load();
+})();
+</script>
+</body>
+</html>

@@ -20,6 +20,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      APPETIZE_TOKEN: ${{ secrets.APPETIZE_TOKEN }}
+      APPETIZE_KEY: ${{ secrets.APPETIZE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -47,3 +50,12 @@ jobs:
         run: |
           gh release view test-apk >/dev/null 2>&1 || gh release create test-apk --prerelease --title "Sınıf Pusulası · Android test" --notes "Telefon ve tablete kurulacak deneme sürümü. Her güncellemede bu dosya yenilenir."
           gh release upload test-apk SinifPusulasi-test.apk --clobber
+      - name: Sanal telefona yükle (Appetize — anahtar tanımlıysa)
+        if: env.APPETIZE_TOKEN != ''
+        run: |
+          if [ -n "$APPETIZE_KEY" ]; then
+            curl -sS -X POST "https://api.appetize.io/v1/apps/$APPETIZE_KEY" -H "X-API-KEY: $APPETIZE_TOKEN" -F "file=@SinifPusulasi-test.apk" -F "platform=android" -o appetize.json
+          else
+            curl -sS -X POST "https://api.appetize.io/v1/apps" -H "X-API-KEY: $APPETIZE_TOKEN" -F "file=@SinifPusulasi-test.apk" -F "platform=android" -o appetize.json
+          fi
+          python3 -c "import json;d=json.load(open('appetize.json'));print('Appetize publicKey:',d.get('publicKey'));print('Bağlantı:',d.get('publicURL') or d.get('appURL'))" || cat appetize.json
