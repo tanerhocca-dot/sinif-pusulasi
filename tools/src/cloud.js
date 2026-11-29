@@ -351,7 +351,7 @@ function showLogin() {
   d.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
     d.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
     const t = b.dataset.tab; $('spTF').hidden = t !== 't'; $('spPF').hidden = t === 't';
-    if (t !== 't') { prole = t; $('spPT').textContent = t === 'v' ? 'Öğretmenin verdiği veli kullanıcı adı ve şifresiyle girin.' : t === 'k' ? 'Kulüp ya da DYK kursu için verilen öğrenci veya veli kullanıcı adı ve şifresiyle girin.' : 'Öğretmeninin verdiği öğrenci kullanıcı adı ve şifresiyle gir.'; setTimeout(() => $('spU').focus(), 30); }
+    if (t !== 't') { prole = t; $('spPT').textContent = t === 'v' ? 'Öğretmenin verdiği veli kullanıcı adı ve şifresiyle girin. Birebir koçluk velileri telefon numarası ve şifreyle girebilir.' : t === 'k' ? 'Kulüp ya da DYK kursu için verilen öğrenci veya veli kullanıcı adı ve şifresiyle girin.' : 'Öğretmeninin verdiği öğrenci kullanıcı adı ve şifresiyle gir. Birebir koçluk öğrencileri de buradan girer.'; setTimeout(() => $('spU').focus(), 30); }
   });
   const RT = { t: ['Hoş geldiniz', 'Öğretmen hesabınızla giriş yapın'], v: ['Veli girişi', 'Çocuğunuzun ödev, not ve gelişimi'], o: ['Öğrenci girişi', 'Rozetlerin, ligin ve kitaplığın'], k: ['Kulüp / DYK girişi', 'Kulüp ve kurs öğrencisi ya da velisi'] };
   d.querySelectorAll('[data-tab]').forEach((b, i) => b.addEventListener('click', () => { d.querySelector('.sptabs').style.setProperty('--i', i); const r = RT[b.dataset.tab]; $('spRT').textContent = r[0]; $('spRS').textContent = r[1]; }));
@@ -360,7 +360,13 @@ function showLogin() {
     ev.preventDefault(); const u = $('spU').value.trim(), p = $('spW').value.trim(), pe = m => { $('spPEr').textContent = m; };
     if (!u || !p) return pe('Kullanıcı adı ve şifreyi yazın.');
     $('spPIn').disabled = true; pe('');
-    try { await portalLogin(fs, u, p, prole); location.reload(); }
+    try {
+      let x;
+      try { x = await portalLogin(fs, u, p, prole); }
+      catch (e1) { const dg = u.replace(/\D/g, ''); if (e1.code === 'nf' && dg.length >= 10 && /^[\d\s()+-]+$/.test(u)) x = await portalLogin(fs, dg.slice(-10), p, prole); else throw e1; }
+      if (x && x._bb) { let par = 0; try { par = JSON.parse(x.d || '{}').par ? 1 : 0; } catch (e2) {} localStorage.setItem('bb-sess', JSON.stringify({ id: x._id, u: u, par: par })); location.href = 'birebir.html'; return; }
+      location.reload();
+    }
     catch (x) { pe(x.code === 'nf' ? 'Kullanıcı adı ya da şifre yanlış.' : x.code === 'notk' ? 'Bu bilgiler sınıf girişi için. Üstten “Veli” ya da “Öğrenci”yi seçin.' : x.code === 'isk' ? 'Bu bilgiler Kulüp/DYK girişi için. Üstten “Kulüp/DYK”yı seçin.' : x.code === 'role' ? (x.role === 'v' ? 'Bu bilgiler veli girişi için. Üstten “Veli”yi seçin.' : 'Bu bilgiler öğrenci girişi için. Üstten “Öğrenci”yi seçin.') : 'Bağlanılamadı. İnternet bağlantınızı kontrol edin.'); }
     $('spPIn').disabled = false;
   });

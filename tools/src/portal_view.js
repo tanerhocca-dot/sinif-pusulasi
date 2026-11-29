@@ -13,6 +13,7 @@ export async function portalLogin(fs, u, p, role) {
   const s = await getDoc(doc(fs, 'portal', id));
   if (!s.exists()) { const e = new Error('nf'); e.code = 'nf'; throw e; }
   const r = s.data().role, k = !!s.data().k;
+  if (r === 'b') return Object.assign({ _bb: 1, _id: id }, s.data()); // Birebir koçluk girişi: birebir.html açılır
   if (role === 'k' && !k) { const e = new Error('notk'); e.code = 'notk'; throw e; }
   if (role && role !== 'k' && k) { const e = new Error('isk'); e.code = 'isk'; throw e; }
   if (role && role !== 'k' && r !== role) { const e = new Error('role'); e.code = 'role'; e.role = r; throw e; }
