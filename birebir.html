@@ -151,19 +151,20 @@ details.card>summary{cursor:pointer;list-style:none;display:flex;align-items:cen
 <div id="app"></div>
 <script>
 /* Birebir · LGS ders/konu verisi (2027 LGS konu listesi; kaynak: basarisiralamalari.com, MEB soru dağılımı 20-20-20-10-10-10)
-   Puan katsayıları: 2023 MEB LGS ortalama net katsayıları (taban 194,752) — yalnızca TAHMİNİ puan içindir. */
+   Puan katsayıları: 2026 LGS sonuçlarından çıkarılan net başına puan değerleri (taban 187,81; tam net 500) — yalnızca TAHMİNİ puan içindir.
+   Kaynak: 2026 sonuç örnekleriyle doğrulandı (±0,5 puan). Her yıl sonuçlar açıklanınca güncellenmeli. */
 /* Sanal öğrenci modunda (window.BB_SIM='2027-05-15') bütün tarih hesapları bu güne göre yapılır */
 function bbTd(){if(window.BB_SIM)return window.BB_SIM;if(typeof today==='function')return today();var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function bbNowMs(){return window.BB_SIM?Date.parse(window.BB_SIM+'T19:30:00'):Date.now()}
 function bbDateObj(){return new Date(bbTd()+'T12:00')}
-var BBD={base:194.752,
+var BBD={base:187.81,yr:2026,
  d:[
-  {k:'tr',n:'Türkçe',s:'Türkçe',q:20,c:4.348,col:'#E0574F',konu:['Sözcükte Anlam','Cümlede Anlam','Parçada Anlam (Paragraf)','Sözel Mantık ve Görsel Okuma','Fiilimsiler','Cümlenin Ögeleri','Cümle Türleri','Fiillerde Çatı','Yazım Kuralları','Noktalama İşaretleri','Metin Türleri','Söz Sanatları','Anlatım Bozuklukları']},
-  {k:'mat',n:'Matematik',s:'Mat.',q:20,c:4.253,col:'#3B7DDD',konu:['Çarpanlar ve Katlar','Üslü İfadeler','Kareköklü İfadeler','Veri Analizi','Basit Olayların Olma Olasılığı','Cebirsel İfadeler ve Özdeşlikler','Doğrusal Denklemler','Eşitsizlikler','Üçgenler','Eşlik ve Benzerlik','Dönüşüm Geometrisi','Geometrik Cisimler']},
-  {k:'fen',n:'Fen Bilimleri',s:'Fen',q:20,c:4.1236,col:'#2E9E6A',konu:['Mevsimler ve İklim','DNA ve Genetik Kod','Basınç','Madde ve Endüstri','Basit Makineler','Enerji Dönüşümleri ve Çevre Bilimi','Elektrik Yükleri ve Elektrik Enerjisi']},
-  {k:'ink',n:'İnkılap Tarihi',s:'İnkılap',q:10,c:1.6662,col:'#C98A1B',konu:['Bir Kahraman Doğuyor','Millî Uyanış','Ya İstiklal Ya Ölüm','Atatürkçülük ve Çağdaşlaşan Türkiye','Demokratikleşme Çabaları','Atatürk Dönemi Dış Politika','Atatürk’ün Ölümü ve Sonrası']},
-  {k:'din',n:'Din Kültürü',s:'Din',q:10,c:1.8991,col:'#8A5CC9',konu:['Kader İnancı','Zekât ve Sadaka','Din ve Hayat','Hz. Muhammed’in Örnekliği','Kur’an-ı Kerim ve Özellikleri']},
-  {k:'ing',n:'İngilizce',s:'İng.',q:10,c:1.5075,col:'#D4569B',konu:['Friendship','Teen Life','In The Kitchen','On The Phone','The Internet','Adventures','Tourism','Chores','Science','Natural Forces']}
+  {k:'tr',n:'Türkçe',s:'Türkçe',q:20,c:4.18,col:'#E0574F',konu:['Sözcükte Anlam','Cümlede Anlam','Parçada Anlam (Paragraf)','Sözel Mantık ve Görsel Okuma','Fiilimsiler','Cümlenin Ögeleri','Cümle Türleri','Fiillerde Çatı','Yazım Kuralları','Noktalama İşaretleri','Metin Türleri','Söz Sanatları','Anlatım Bozuklukları']},
+  {k:'mat',n:'Matematik',s:'Mat.',q:20,c:4.98,col:'#3B7DDD',konu:['Çarpanlar ve Katlar','Üslü İfadeler','Kareköklü İfadeler','Veri Analizi','Basit Olayların Olma Olasılığı','Cebirsel İfadeler ve Özdeşlikler','Doğrusal Denklemler','Eşitsizlikler','Üçgenler','Eşlik ve Benzerlik','Dönüşüm Geometrisi','Geometrik Cisimler']},
+  {k:'fen',n:'Fen Bilimleri',s:'Fen',q:20,c:3.83,col:'#2E9E6A',konu:['Mevsimler ve İklim','DNA ve Genetik Kod','Basınç','Madde ve Endüstri','Basit Makineler','Enerji Dönüşümleri ve Çevre Bilimi','Elektrik Yükleri ve Elektrik Enerjisi']},
+  {k:'ink',n:'İnkılap Tarihi',s:'İnkılap',q:10,c:1.68,col:'#C98A1B',konu:['Bir Kahraman Doğuyor','Millî Uyanış','Ya İstiklal Ya Ölüm','Atatürkçülük ve Çağdaşlaşan Türkiye','Demokratikleşme Çabaları','Atatürk Dönemi Dış Politika','Atatürk’ün Ölümü ve Sonrası']},
+  {k:'din',n:'Din Kültürü',s:'Din',q:10,c:1.93,col:'#8A5CC9',konu:['Kader İnancı','Zekât ve Sadaka','Din ve Hayat','Hz. Muhammed’in Örnekliği','Kur’an-ı Kerim ve Özellikleri']},
+  {k:'ing',n:'İngilizce',s:'İng.',q:10,c:1.62,col:'#D4569B',konu:['Friendship','Teen Life','In The Kitchen','On The Phone','The Internet','Adventures','Tourism','Chores','Science','Natural Forces']}
  ],
  tp:[['soru','Soru çözümü','✏️'],['konu','Konu çalışma','📖'],['tekrar','Tekrar','🔄'],['video','Video ders','💡'],['deneme','Branş denemesi','⏳'],['kitap','Kitap okuma','📚'],['diger','Diğer','⭐']],
  gun:['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'],
@@ -713,7 +714,7 @@ function vDn(){var D=dns(),hn=DOC&&DOC.hn||{},gs=BBD.d.reduce(function(a,d){retu
   h+='<div class="sg" role="tablist">'+[['oz','Özet'],['an','Yanlış analizi'],['ls','Denemeler ('+D.length+')']].map(function(x){return '<button data-a="sub" data-k="dn" data-v="'+x[0]+'" class="'+(S===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>';
   var ld=D[D.length-1];
   if(S==='an')return '<div class="vw">'+h+bbDnAnalysis(D,DSEL,'a')+'</div>';
-  if(S==='ls')return '<div class="vw">'+h+'<div class="card">'+D.slice().reverse().map(function(x){return '<div class="dl" data-a="dnEd" data-id="'+x.id+'"><div class="m"><b>'+esc(x.n||'Deneme')+(x.p?'<span class="pend">gönderiliyor</span>':'')+'</b><small>'+fd(x.d,{day:'numeric',month:'long',weekday:'short'})+(x.by==='t'?' · koçun girdi':'')+'</small></div><div class="n">'+bbFmt(bbDnTot(x))+'<small class="mut">'+bbFmt(bbPuan(x))+' puan</small></div></div>'}).join('')+'</div><p class="mut" style="text-align:center;margin:0">Tahmini puan MEB 2023 LGS katsayılarıyla hesaplanır; gerçek puan farklı olabilir.</p></div>';
+  if(S==='ls')return '<div class="vw">'+h+'<div class="card">'+D.slice().reverse().map(function(x){return '<div class="dl" data-a="dnEd" data-id="'+x.id+'"><div class="m"><b>'+esc(x.n||'Deneme')+(x.p?'<span class="pend">gönderiliyor</span>':'')+'</b><small>'+fd(x.d,{day:'numeric',month:'long',weekday:'short'})+(x.by==='t'?' · koçun girdi':'')+'</small></div><div class="n">'+bbFmt(bbDnTot(x))+'<small class="mut">'+bbFmt(bbPuan(x))+' puan</small></div></div>'}).join('')+'</div><p class="mut" style="text-align:center;margin:0">Tahmini puan 2026 LGS sonuçlarına göre hesaplanır; gerçek puan farklı olabilir.</p></div>';
   var k='<div class="kp span"><div><b>'+bbFmt(bbDnTot(ld))+'</b><small>Son net</small></div><div><b>'+bbFmt(bbPuan(ld))+'</b><small>Tahmini puan</small></div><div><b>'+bbFmt(Math.max.apply(0,D.map(function(x){return bbDnTot(x)||0})))+'</b><small>En yüksek net</small></div><div><b>'+(gs?bbFmt(gs):'—')+'</b><small>Hedef net</small></div></div>';
   var ln=bbLine(D.map(function(x){return {l:fd(x.d,{day:'numeric',month:'short'}),v:bbDnTot(x)}}),{goal:gs,lab:'Toplam net'});
   var c1=ln?'<div class="card"><h2>📈 Net gelişimim</h2>'+ln+'</div>':'';

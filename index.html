@@ -4507,19 +4507,20 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]
 
 /* BIREBIR-START */
 /* Birebir · LGS ders/konu verisi (2027 LGS konu listesi; kaynak: basarisiralamalari.com, MEB soru dağılımı 20-20-20-10-10-10)
-   Puan katsayıları: 2023 MEB LGS ortalama net katsayıları (taban 194,752) — yalnızca TAHMİNİ puan içindir. */
+   Puan katsayıları: 2026 LGS sonuçlarından çıkarılan net başına puan değerleri (taban 187,81; tam net 500) — yalnızca TAHMİNİ puan içindir.
+   Kaynak: 2026 sonuç örnekleriyle doğrulandı (±0,5 puan). Her yıl sonuçlar açıklanınca güncellenmeli. */
 /* Sanal öğrenci modunda (window.BB_SIM='2027-05-15') bütün tarih hesapları bu güne göre yapılır */
 function bbTd(){if(window.BB_SIM)return window.BB_SIM;if(typeof today==='function')return today();var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function bbNowMs(){return window.BB_SIM?Date.parse(window.BB_SIM+'T19:30:00'):Date.now()}
 function bbDateObj(){return new Date(bbTd()+'T12:00')}
-var BBD={base:194.752,
+var BBD={base:187.81,yr:2026,
  d:[
-  {k:'tr',n:'Türkçe',s:'Türkçe',q:20,c:4.348,col:'#E0574F',konu:['Sözcükte Anlam','Cümlede Anlam','Parçada Anlam (Paragraf)','Sözel Mantık ve Görsel Okuma','Fiilimsiler','Cümlenin Ögeleri','Cümle Türleri','Fiillerde Çatı','Yazım Kuralları','Noktalama İşaretleri','Metin Türleri','Söz Sanatları','Anlatım Bozuklukları']},
-  {k:'mat',n:'Matematik',s:'Mat.',q:20,c:4.253,col:'#3B7DDD',konu:['Çarpanlar ve Katlar','Üslü İfadeler','Kareköklü İfadeler','Veri Analizi','Basit Olayların Olma Olasılığı','Cebirsel İfadeler ve Özdeşlikler','Doğrusal Denklemler','Eşitsizlikler','Üçgenler','Eşlik ve Benzerlik','Dönüşüm Geometrisi','Geometrik Cisimler']},
-  {k:'fen',n:'Fen Bilimleri',s:'Fen',q:20,c:4.1236,col:'#2E9E6A',konu:['Mevsimler ve İklim','DNA ve Genetik Kod','Basınç','Madde ve Endüstri','Basit Makineler','Enerji Dönüşümleri ve Çevre Bilimi','Elektrik Yükleri ve Elektrik Enerjisi']},
-  {k:'ink',n:'İnkılap Tarihi',s:'İnkılap',q:10,c:1.6662,col:'#C98A1B',konu:['Bir Kahraman Doğuyor','Millî Uyanış','Ya İstiklal Ya Ölüm','Atatürkçülük ve Çağdaşlaşan Türkiye','Demokratikleşme Çabaları','Atatürk Dönemi Dış Politika','Atatürk’ün Ölümü ve Sonrası']},
-  {k:'din',n:'Din Kültürü',s:'Din',q:10,c:1.8991,col:'#8A5CC9',konu:['Kader İnancı','Zekât ve Sadaka','Din ve Hayat','Hz. Muhammed’in Örnekliği','Kur’an-ı Kerim ve Özellikleri']},
-  {k:'ing',n:'İngilizce',s:'İng.',q:10,c:1.5075,col:'#D4569B',konu:['Friendship','Teen Life','In The Kitchen','On The Phone','The Internet','Adventures','Tourism','Chores','Science','Natural Forces']}
+  {k:'tr',n:'Türkçe',s:'Türkçe',q:20,c:4.18,col:'#E0574F',konu:['Sözcükte Anlam','Cümlede Anlam','Parçada Anlam (Paragraf)','Sözel Mantık ve Görsel Okuma','Fiilimsiler','Cümlenin Ögeleri','Cümle Türleri','Fiillerde Çatı','Yazım Kuralları','Noktalama İşaretleri','Metin Türleri','Söz Sanatları','Anlatım Bozuklukları']},
+  {k:'mat',n:'Matematik',s:'Mat.',q:20,c:4.98,col:'#3B7DDD',konu:['Çarpanlar ve Katlar','Üslü İfadeler','Kareköklü İfadeler','Veri Analizi','Basit Olayların Olma Olasılığı','Cebirsel İfadeler ve Özdeşlikler','Doğrusal Denklemler','Eşitsizlikler','Üçgenler','Eşlik ve Benzerlik','Dönüşüm Geometrisi','Geometrik Cisimler']},
+  {k:'fen',n:'Fen Bilimleri',s:'Fen',q:20,c:3.83,col:'#2E9E6A',konu:['Mevsimler ve İklim','DNA ve Genetik Kod','Basınç','Madde ve Endüstri','Basit Makineler','Enerji Dönüşümleri ve Çevre Bilimi','Elektrik Yükleri ve Elektrik Enerjisi']},
+  {k:'ink',n:'İnkılap Tarihi',s:'İnkılap',q:10,c:1.68,col:'#C98A1B',konu:['Bir Kahraman Doğuyor','Millî Uyanış','Ya İstiklal Ya Ölüm','Atatürkçülük ve Çağdaşlaşan Türkiye','Demokratikleşme Çabaları','Atatürk Dönemi Dış Politika','Atatürk’ün Ölümü ve Sonrası']},
+  {k:'din',n:'Din Kültürü',s:'Din',q:10,c:1.93,col:'#8A5CC9',konu:['Kader İnancı','Zekât ve Sadaka','Din ve Hayat','Hz. Muhammed’in Örnekliği','Kur’an-ı Kerim ve Özellikleri']},
+  {k:'ing',n:'İngilizce',s:'İng.',q:10,c:1.62,col:'#D4569B',konu:['Friendship','Teen Life','In The Kitchen','On The Phone','The Internet','Adventures','Tourism','Chores','Science','Natural Forces']}
  ],
  tp:[['soru','Soru çözümü','✏️'],['konu','Konu çalışma','📖'],['tekrar','Tekrar','🔄'],['video','Video ders','💡'],['deneme','Branş denemesi','⏳'],['kitap','Kitap okuma','📚'],['diger','Diğer','⭐']],
  gun:['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'],
@@ -5099,7 +5100,7 @@ function bbDnV(st){var D=bbDns(st.id),hn=st.hn||{},gs=BBD.d.reduce(function(a,d)
     '<div class="bbdlg"><span><i class="d"></i>Doğru</span><span><i class="y"></i>Yanlış</span><span><i class="b"></i>Boş</span>'+(pv?'<span class="mut">▲▼ önceki denemeye göre</span>':'')+'</div></div>';
   h+=bbDnAnalysis(D,BBU.dsel||{m:'5'},'bb',{plan:1});
   h+='<details class="card bbdtl"><summary><b>Tüm denemeler</b><span class="mut">'+D.length+' deneme · satıra dokunarak düzenleyin</span></summary><div class="bbtw"><table class="bbtbl"><thead><tr><th>Deneme</th>'+BBD.d.map(function(d){return '<th>'+esc(d.s)+'</th>'}).join('')+'<th>Net</th><th>Puan</th></tr></thead><tbody>'+D.slice().reverse().map(function(x){return '<tr data-bb="dnEdit" data-id="'+x.id+'"><td><b>'+esc(x.n||'Deneme')+'</b><small>'+fd(x.d,{day:'numeric',month:'short'})+(x.by==='o'?' · öğrenci':'')+'</small></td>'+BBD.d.map(function(d){return '<td>'+bbFmt(bbDnNet(x,d.k))+'</td>'}).join('')+'<td><b>'+bbFmt(bbDnTot(x))+'</b></td><td>'+bbFmt(bbPuan(x))+'</td></tr>'}).join('')+'</tbody></table></div></details>';
-  return h+'<p class="mut bbfoot">Tahmini puan, MEB’in 2023 LGS katsayılarıyla hesaplanır; gerçek puan sınav yılının ortalama ve standart sapmasına göre değişir. Kesikli çizgi eğilimi gösterir.</p>'}
+  return h+'<p class="mut bbfoot">Tahmini puan, 2026 LGS sonuçlarından çıkarılan net katsayılarıyla hesaplanır; gerçek puan sınav yılının ortalama ve standart sapmasına göre değişir. Kesikli çizgi eğilimi gösterir.</p>'}
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-bb="dnN"],[data-bb="dnDs"]');if(!b)return;if(b.dataset.bb==='dnN')BBDN.n=+b.dataset.v;else BBDN.ds=b.dataset.v;bbRender()});
 function bbDnCss(){return '.bbdnk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--bd);border:1.5px solid var(--bd);border-radius:16px;overflow:hidden;margin-bottom:10px}.bbdnk>div{background:var(--card);padding:9px 12px;text-align:left;align-items:flex-start;display:flex;flex-direction:column;gap:1px;min-width:0}.bbdnk small{font-size:11px;font-weight:800;color:var(--mut)}.bbdnk b{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}.bbdnk b i{font-style:normal;font-size:12px;color:var(--mut);margin-left:2px}'+
  '.bbdl{display:inline-flex;align-items:center;font-size:11.5px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}.bbdl.up{color:#1F8A5B}.bbdl.dn{color:#C4503F}.bbdl.eq{color:var(--mut)}.bbdl.big{font-size:15px}'+
