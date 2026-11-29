@@ -240,7 +240,7 @@ const ERR = {
 };
 const css = `
 #spL{position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#BFE0FA,#FFF7D9);display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));font-family:Nunito,system-ui,sans-serif;color:#25406B;overflow:auto}
-#spL .sptabs{display:flex;gap:4px;background:#EEF4FC;border-radius:14px;padding:4px;margin:12px 0 14px}#spL .sptabs button{flex:1;margin:0;padding:9px 4px;border:0;border-radius:11px;background:none;color:#4F6A95;font-size:15px}#spL .sptabs button.on{background:#fff;color:#25406B;box-shadow:0 1px 0 #25406B,0 0 0 2px #25406B}
+#spL .sptabs{display:flex;gap:4px;background:#EEF4FC;border-radius:14px;padding:4px;margin:12px 0 14px}#spL .sptabs button{flex:1;margin:0;padding:9px 2px;border:0;border-radius:11px;background:none;color:#4F6A95;font-size:13.5px;white-space:nowrap}#spL .sptabs button.on{background:#fff;color:#25406B;box-shadow:0 1px 0 #25406B,0 0 0 2px #25406B}
 #spL form[hidden]{display:none}
 #spL .spbx{position:relative;inset:auto;margin:auto;transform:none;background:#fff;border:3px solid #25406B;border-radius:26px;box-shadow:0 6px 0 #25406B;padding:26px 22px;width:100%;max-width:380px;text-align:center}
 #spL img{width:84px;height:84px;border-radius:22px;box-shadow:0 4px 12px rgba(37,64,107,.25)}
@@ -266,7 +266,7 @@ function showLogin() {
   d.innerHTML = `<div class="spbx">
     ${ic ? `<img src="${ic}" alt="">` : ''}
     <h2>Sınıf Pusulası</h2>
-    <div class="sptabs" role="tablist"><button type="button" data-tab="t" class="on">Öğretmen</button><button type="button" data-tab="v">Veli</button><button type="button" data-tab="o">Öğrenci</button></div>
+    <div class="sptabs" role="tablist"><button type="button" data-tab="t" class="on">Öğretmen</button><button type="button" data-tab="v">Veli</button><button type="button" data-tab="o">Öğrenci</button><button type="button" data-tab="k">Kulüp/DYK</button></div>
     <form id="spPF" hidden autocomplete="on">
     <p id="spPT">Öğretmeninizin verdiği kullanıcı adı ve şifreyle girin.</p>
     <input id="spU" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Kullanıcı adı" required>
@@ -300,14 +300,14 @@ function showLogin() {
   d.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
     d.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
     const t = b.dataset.tab; $('spTF').hidden = t !== 't'; $('spPF').hidden = t === 't';
-    if (t !== 't') { prole = t; $('spPT').textContent = t === 'v' ? 'Öğretmenin verdiği veli kullanıcı adı ve şifresiyle girin.' : 'Öğretmeninin verdiği öğrenci kullanıcı adı ve şifresiyle gir.'; setTimeout(() => $('spU').focus(), 30); }
+    if (t !== 't') { prole = t; $('spPT').textContent = t === 'v' ? 'Öğretmenin verdiği veli kullanıcı adı ve şifresiyle girin.' : t === 'k' ? 'Kulüp ya da DYK kursu için verilen öğrenci veya veli kullanıcı adı ve şifresiyle girin.' : 'Öğretmeninin verdiği öğrenci kullanıcı adı ve şifresiyle gir.'; setTimeout(() => $('spU').focus(), 30); }
   });
   $('spPF').addEventListener('submit', async ev => {
     ev.preventDefault(); const u = $('spU').value.trim(), p = $('spW').value.trim(), pe = m => { $('spPEr').textContent = m; };
     if (!u || !p) return pe('Kullanıcı adı ve şifreyi yazın.');
     $('spPIn').disabled = true; pe('');
     try { await portalLogin(fs, u, p, prole); location.reload(); }
-    catch (x) { pe(x.code === 'nf' ? 'Kullanıcı adı ya da şifre yanlış.' : x.code === 'role' ? (x.role === 'v' ? 'Bu bilgiler veli girişi için. Üstten “Veli”yi seçin.' : 'Bu bilgiler öğrenci girişi için. Üstten “Öğrenci”yi seçin.') : 'Bağlanılamadı. İnternet bağlantınızı kontrol edin.'); }
+    catch (x) { pe(x.code === 'nf' ? 'Kullanıcı adı ya da şifre yanlış.' : x.code === 'notk' ? 'Bu bilgiler sınıf girişi için. Üstten “Veli” ya da “Öğrenci”yi seçin.' : x.code === 'isk' ? 'Bu bilgiler Kulüp/DYK girişi için. Üstten “Kulüp/DYK”yı seçin.' : x.code === 'role' ? (x.role === 'v' ? 'Bu bilgiler veli girişi için. Üstten “Veli”yi seçin.' : 'Bu bilgiler öğrenci girişi için. Üstten “Öğrenci”yi seçin.') : 'Bağlanılamadı. İnternet bağlantınızı kontrol edin.'); }
     $('spPIn').disabled = false;
   });
   $('spUp').onclick = () => go(async (a, e, p) => { const c = await createUserWithEmailAndPassword(a, e, p); if (!isAdmin(c.user)) { try { await sendEmailVerification(c.user); } catch (x) {} try { await setDoc(doc(fs, 'accounts', c.user.uid), { email: c.user.email || e, at: Date.now(), status: 'pending', ver: false }); } catch (x) {} } return c; });

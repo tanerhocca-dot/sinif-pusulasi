@@ -12,8 +12,10 @@ export async function portalLogin(fs, u, p, role) {
   const id = await portalId(u, p);
   const s = await getDoc(doc(fs, 'portal', id));
   if (!s.exists()) { const e = new Error('nf'); e.code = 'nf'; throw e; }
-  const r = s.data().role;
-  if (role && r !== role) { const e = new Error('role'); e.code = 'role'; e.role = r; throw e; }
+  const r = s.data().role, k = !!s.data().k;
+  if (role === 'k' && !k) { const e = new Error('notk'); e.code = 'notk'; throw e; }
+  if (role && role !== 'k' && k) { const e = new Error('isk'); e.code = 'isk'; throw e; }
+  if (role && role !== 'k' && r !== role) { const e = new Error('role'); e.code = 'role'; e.role = r; throw e; }
   localStorage.setItem(PKEY, JSON.stringify({ id, role: r }));
   try { localStorage.setItem(PCACHE, JSON.stringify(s.data())); } catch (e) {}
   return s.data();
@@ -238,7 +240,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   const hwT = (D.trk || []).filter(t => t.mode === 'status'), hwY = hwT.reduce((a, t) => a + (t.c.y || 0), 0), hwN = hwT.reduce((a, t) => a + t.tot, 0);
   const nb = (D.badges || []).reduce((a, b) => a + b.got.length, 0);
   let h = `<div class="pp-w">
-  <div class="pp-top">${ic ? `<img src="${ic}" alt="">` : ''}<div class="pp-tt"><small>${veli ? 'VELİ SAYFASI' : 'ÖĞRENCİ SAYFASI'}</small><b>Sınıf Pusulası</b></div><div class="pp-tb">${window.SPPush ? `<button data-pp="nt" class="pp-nt" aria-label="Bildirimler">🔔<span>Bildirimler</span></button>` : ''}<button data-pp="re">⟳ Yenile</button><button data-pp="out">Çıkış</button></div></div>
+  <div class="pp-top">${ic ? `<img src="${ic}" alt="">` : ''}<div class="pp-tt"><small>${D.club ? (esc(D.ck || 'KULÜP/DYK').toLocaleUpperCase('tr-TR') + ' · ' + (veli ? 'VELİ' : 'ÖĞRENCİ')) : (veli ? 'VELİ SAYFASI' : 'ÖĞRENCİ SAYFASI')}</small><b>Sınıf Pusulası</b></div><div class="pp-tb">${window.SPPush ? `<button data-pp="nt" class="pp-nt" aria-label="Bildirimler">🔔<span>Bildirimler</span></button>` : ''}<button data-pp="re">⟳ Yenile</button><button data-pp="out">Çıkış</button></div></div>
   <div class="pp-hero"><div class="pp-av${av && AV ? ' pp-avi' : ''}">${av && AV ? `<img src="${AV.url(av)}" alt="">` : esc(ini)}</div><div style="flex:1;min-width:200px"><h1>${veli ? esc(D.name) : 'Merhaba ' + esc(first) + '! 👋'}</h1><p>${esc(D.cls)}${D.no ? ' · No ' + esc(D.no) : ''} · ${esc(D.school)}</p><p>${esc(D.teacher)} · ${esc(D.term || '')}</p>${!veli && AV && onAvatar ? '<button class="pp-ave" data-pp="av">🎨 Avatarımı düzenle</button>' : ''}<span class="pp-chip">Son güncelleme: ${at ? new Date(at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '—'}</span></div></div>
   <div class="pp-kp"><div class="pp-k"><b>${nb}</b><small>🏅 Rozet</small></div><div class="pp-k"><b class="${(lg.net || 0) >= 0 ? 'pp-pos' : 'pp-neg'}">${(lg.net || 0) > 0 ? '+' : ''}${lg.net || 0}</b><small>🏆 Lig puanı${lg.r ? ' · ' + lg.r + '/' + lg.n : ''}</small></div><div class="pp-k"><b>${hwN ? '%' + pct(hwY, hwN) : '—'}</b><small>📝 Ödev tamamlama</small></div><div class="pp-k"><b>${lastEx ? fmt(lastEx.t) : '—'}</b><small>📊 Son deneme neti</small></div></div>`;
 
