@@ -5254,11 +5254,11 @@ function bbMerge(sid,J){var b=bbS(),n=0;var put=function(arr,e){var i=arr.findIn
   var st0=bbStu(sid);if(st0&&+J.mr>(st0.omr||0)){st0.omr=Math.min(Date.now(),+J.mr);n++}
   return n}
 var bbPulling=false;
-async function bbPull(manual){if(bbPulling)return 0;if(bbSimOn()){if(manual)toast('Sanal öğrenci modunda bulut kapalı');return 0}if(!ptOn()||!window.claude){if(manual)toast('Öğrenci girişleri için hesabınızla giriş yapın');return 0}bbPulling=true;var n=0;
+async function bbPull(manual){if(bbPulling)return 0;if(bbSimOn()){if(S.set.bbSimLg&&Object.keys(S.set.bbSimLg).length&&ptOn())return bbSimPull(manual);if(manual)toast('Sanal öğrenci modunda bulut kapalı');return 0}if(!ptOn()||!window.claude){if(manual)toast('Öğrenci girişleri için hesabınızla giriş yapın');return 0}bbPulling=true;var n=0;
   try{var db=await claude.use('db');if(!db)throw 0;for(var st of bbS().st){if(!st.lg||!st.lg.id)continue;try{var d=await db.collection('bbreq').doc(st.lg.id).get();if(!d.exists)continue;var x=d.data();if(!x||!x.j||!(x.at>(st.rq||0)))continue;n+=bbMerge(st.id,JSON.parse(x.j));st.rq=x.at}catch(er){}}try{n+=await bbUyePull(db)}catch(er){}}catch(er){}
   bbPulling=false;var NW=BBNEW.splice(0);if(n){var chatOpen=UI.tab==='bb'&&BBU.tab==='msg'&&!BBU.mlist&&document.visibilityState==='visible';NW.forEach(function(x){if(chatOpen&&BBU.sid===x.sid){var s0=bbStu(x.sid);if(s0)s0.mr=Date.now()}});save();if(UI.tab==='bb'&&$('md').hidden)render();else renderNav();
     var shown=NW.filter(function(x){return !(chatOpen&&BBU.sid===x.sid)});if(shown.length)bbNotify(shown);else if(!NW.length||manual)toast('📥 Yeni öğrenci kaydı alındı');bbSync()}else if(manual)toast('Yeni öğrenci kaydı yok · hepsi güncel ✓');return n}
-var bbTick=0;setInterval(function(){bbTick++;if(!bbHasAcc())return;var chat=UI.tab==='bb'&&BBU.tab==='msg'&&BBU.sid;if(chat&&document.visibilityState==='visible'){bbPull();return}if(bbTick%4===0)bbPull()},12000);
+var bbTick=0;setInterval(function(){bbTick++;if(!bbHasAcc()&&!(bbSimOn()&&S.set.bbSimLg&&Object.keys(S.set.bbSimLg).length))return;var chat=UI.tab==='bb'&&BBU.tab==='msg'&&BBU.sid;if(chat&&document.visibilityState==='visible'){bbPull();return}if(bbTick%4===0)bbPull()},12000);
 
 
 /* ---------- mesajlaşma ---------- */
@@ -5877,7 +5877,8 @@ function bbWaUrl(ph,t){var d=bbPh(ph);return 'https://wa.me/'+(d.length===10?'90
 
 /* ---------- öğretmen arayüzü: Üyelik sekmesi ---------- */
 function bbUyeV(st){var A=bbAcc(st),P=bbPerm(st),on=ptOn(),now=Date.now(),h='';
-  if(st.demo)return '<div class="card"><p class="mut">Örnek ve sanal öğrenciler için üyelik oluşturulmaz. Gerçek bir öğrenci ekleyip deneyin.</p></div>';
+  if(st.sim)return bbSimLgV(st);
+  if(st.demo)return '<div class="card"><p class="mut">Örnek öğrenci için üyelik oluşturulmaz. Gerçek bir öğrenci ekleyip deneyin.</p></div>';
   if(!on)h+='<p class="bbwarn">🚨 Davet ve girişler için hesabınızla giriş yapmış olmanız gerekir (bulut eşitleme açık olmalı).</p>';
   var invO=A.inv.find(function(i){return !i.vid&&(i.kind==='o'||i.kind==='r')}),invV=A.inv.filter(function(i){return i.kind==='v'}),chip=function(t,c){return '<span class="bbuc '+c+'">'+t+'</span>'};
   /* öğrenci */
@@ -5989,6 +5990,27 @@ function bbUyeCss(){return '.bbug3{display:grid;grid-template-columns:repeat(3,m
  '.bbuwa{background:#E9F0E6!important;border-color:#CFE0C8!important}.bbuwb{background:#fff;border-radius:13px 13px 13px 4px;padding:9px 11px;font-size:12.5px;font-weight:700;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}.bbuol{margin:0;padding-left:18px;font-size:13px;font-weight:700;line-height:1.6}'+
  '.bbmth{margin:0 0 8px}.bbmby{display:block;font-size:11px;color:#8A4E10;margin-bottom:1px}'+
  '@media(max-width:980px){.bbug3{grid-template-columns:repeat(2,minmax(0,1fr))}.bbug3 .bbud{grid-column:1/-1}.bbug2{grid-template-columns:1fr}}@media(max-width:620px){.bbug3{grid-template-columns:1fr}.bbup{grid-template-columns:1fr}}'}
+
+/* ---------- sanal öğrenci deneme girişi (yalnız öğrenci sayfasını denemek için) ---------- */
+function bbSimLg(sid){var L=S.set.bbSimLg||{};return L[sid]||null}
+function bbSimLgV(st){var e=bbSimLg(st.id),on=ptOn(),h='<div class="card bbu1"><div class="bbuh"><h3>🎬 Sanal öğrenci deneme girişi</h3>'+(e?'<span class="bbuc ok">Hazır</span>':'')+'</div>';
+  h+='<p class="mut" style="margin:0">Bu girişle öğrenci sayfasına <b>'+esc(st.name)+'</b> olarak girip programı, videoları ve denemeleri öğrenci gözüyle deneyebilirsiniz. Sanal grup <b>'+fd(BB_SIMD,{day:'numeric',month:'long',year:'numeric'})+'</b> tarihinde olduğu için öğrenci sayfası da o tarihte açılır.</p>';
+  if(!on)h+='<p class="bbwarn">🚨 Giriş için hesabınızla oturum açmış olmanız gerekir.</p>';
+  if(e)h+='<div class="bbub" style="margin-top:4px"><div><small>Adres</small><b>'+esc(bbUrl().replace(/^https?:\/\//,''))+'</b></div><div><small>Kullanıcı adı</small><b>'+esc(e.u)+'</b></div><div><small>Şifre</small><b>'+esc(e.p)+'</b></div><div><small>Son güncelleme</small><b>'+(e.at?new Date(e.at).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—')+'</b></div></div>'+
+    '<div class="bbubt"><a class="btn y s" href="'+esc(bbUrl())+'" target="_blank" rel="noopener">Öğrenci sayfasını aç</a><button class="btn g s" data-bb="simLgPub">⟳ Sayfasını güncelle</button><button class="btn g s" data-bb="simLgCopy">📋 Kopyala</button><button class="btn g s bad" data-bb="simLgDel">Girişi kaldır</button></div>';
+  else h+='<div class="bbubt"><button class="btn y" data-bb="simLgPub"'+(on?'':' disabled')+'>＋ Deneme girişi oluştur</button></div>';
+  h+='<p class="mut" style="margin:6px 0 0;font-size:12px">Not: Programda yaptığınız değişiklikler (ör. video görevi eklemek) öğrenci sayfasına “Sayfasını güncelle” ile gider. Sanal grubun verileri sayfa yenilenince baştan üretilir; öğrencinin izleme ve görev kayıtları bu oturum boyunca “Girişleri al” ile gelir.</p></div>';
+  return h}
+async function bbSimPub(st,quiet){if(!ptOn()){toast('Önce hesabınızla giriş yapın');return false}try{var db=await claude.use('db'),user=await claude.use('user'),uidv=user&&await user.id();if(!db||!uidv)throw new Error('oturum yok');
+    var L=S.set.bbSimLg=S.set.bbSimLg||{},e=L[st.id];if(!e){e=L[st.id]={u:(ptAscii(st.name.split(' ')[0])||'sanal').toLowerCase()+'.sanal',p:ptPass()}}if(!e.id)e.id=await window.SPCloud.portalId(e.u,e.p);
+    var d=bbPortalData(st);d.simd=BB_SIMD;d.at=Date.now();await db.collection('portal').doc(e.id).set({owner:uidv,role:'b',d:JSON.stringify(d),at:Date.now()});e.at=Date.now();save();if(!quiet){bbRender();toast('✓ Deneme girişi hazır · öğrenci sayfası güncel')}return true}
+  catch(er){console.warn('sanal giriş',er);toast('⚠ Deneme girişi yazılamadı: '+((er&&(er.code||er.message))||'bağlantı'));return false}}
+async function bbSimPull(manual){var L=S.set.bbSimLg||{},n=0;try{var db=await claude.use('db');if(!db)return 0;for(var st of bbS().st){var e=L[st.id];if(!e||!e.id)continue;var d=await db.collection('bbreq').doc(e.id).get();if(!d.exists)continue;var x=d.data();if(!x||!x.j||!(x.at>(e.rq||0)))continue;var k=bbMerge(st.id,JSON.parse(x.j));e.rq=x.at;if(k){n+=k;await bbSimPub(st,true)}}}catch(er){console.warn(er)}
+  if(n){save();if(UI.tab==='bb'&&$('md').hidden)render()}if(manual)toast(n?'📥 Sanal öğrenciden '+n+' yeni kayıt':'Sanal öğrenciden yeni kayıt yok');return n}
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-bb^="simLg"]');if(!b)return;var st=BBU.sid&&bbStu(BBU.sid);if(!st)return;var a=b.dataset.bb,e=bbSimLg(st.id);
+  if(a==='simLgPub'){b.disabled=true;b.textContent='Hazırlanıyor…';bbSimPub(st);return}
+  if(a==='simLgCopy'&&e){bbCopy('Birebir · sanal öğrenci girişi\n'+bbUrl()+'\nKullanıcı adı: '+e.u+'\nŞifre: '+e.p,'Giriş bilgileri kopyalandı ✓');return}
+  if(a==='simLgDel'&&e){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Kaldırılsın mı?';return}(async function(){try{var db=await claude.use('db');if(db&&e.id)await db.collection('portal').doc(e.id).delete()}catch(x){}delete S.set.bbSimLg[st.id];save();bbRender();toast('Deneme girişi kaldırıldı')})();return}});
 
 /* ================= Birebir · VİDEO KİTAPLIĞI =================
    S.bb.vid = [{id, yt, t (başlık), ch (kanal), ds, kn, dur (sn), at, err?}] — öğretmenin kitaplığı (öğrenciden bağımsız)

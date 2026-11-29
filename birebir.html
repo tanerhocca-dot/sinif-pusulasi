@@ -490,7 +490,7 @@ var CFG=window.SP_FIREBASE||{},P=CFG.projectId||'sinif-pusulasi',K=CFG.apiKey||'
 var SK='bb-sess',app=document.getElementById('app'),esc=bbEsc;
 var DSEL={m:'5'},SES=null,DOC=null,DAT=0,PEND={e:[],dn:[],m:[],bk:[],rl:[]},TAB='today',DRAFT='',SEEN=0,MRS=0,KNOWN=null,WK=null,LAST={ok:0,err:0},BUSY=false;
 try{SES=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
-function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function today(){if(window.BB_SIM)return window.BB_SIM;var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function fd(s,o){try{return new Date(s+'T12:00').toLocaleDateString('tr-TR',o||{day:'numeric',month:'long'})}catch(e){return s}}
 function uid(){return Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,7)}
 function toast(m){var t=document.createElement('div');t.className='ts';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2600)}
@@ -554,7 +554,7 @@ function bbPhN(s){var d=String(s||'').replace(/\D/g,'');if(d.length>10)d=d.slice
 function phFmt(s){var d=bbPhN(s);return d.length===10?'0'+d.slice(0,3)+' '+d.slice(3,6)+' '+d.slice(6,8)+' '+d.slice(8):String(s||'')}
 function money(v){return '₺'+Math.round(+v||0).toLocaleString('tr-TR')}
 function lgShell(h){document.body.style.background='#141414';app.innerHTML='<div id="lg"><div class="bx">'+h+'</div></div>';return app.querySelector('.bx')}
-function setDoc(x){var d=JSON.parse(x.d||'{}');INV=d.inv||null;if(d.par){PDOC=d;var K=d.kids||[];if(KI>=K.length)KI=0;DOC=Object.assign({},K[KI]||{})}else{PDOC=null;DOC=d}DAT=x.at}
+function setDoc(x){var d=JSON.parse(x.d||'{}');window.BB_SIM=d.simd||null;INV=d.inv||null;if(d.par){PDOC=d;var K=d.kids||[];if(KI>=K.length)KI=0;DOC=Object.assign({},K[KI]||{})}else{PDOC=null;DOC=d}DAT=x.at}
 function login(msg){var v=LROLE==='v',bx=lgShell('<img src="icons/birebir-512.png" alt="Birebir"><h1>Birebir <span class="beta">BETA</span></h1><p class="mut">Birebir koçluk sayfan</p>'+
   '<div class="seg" role="tablist" aria-label="Kim giriş yapıyor"><button type="button" role="tab" data-l="o" aria-selected="'+!v+'" class="'+(v?'':'on')+'">Öğrenciyim</button><button type="button" role="tab" data-l="v" aria-selected="'+v+'" class="'+(v?'on':'')+'">Veliyim</button></div>'+
   '<form autocomplete="on"><label class="lb" for="u">'+(v?'Telefon numaranız':'Kullanıcı adın')+'</label><input id="u" '+(v?'inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx"':'autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ör. defne.bb"')+' required>'+
