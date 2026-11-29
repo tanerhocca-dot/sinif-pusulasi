@@ -85,12 +85,23 @@
     if (document.body.classList.contains('spport')) { toTop(); return; } // veli/öğrenci sayfasında menü yok
     mq.matches ? toBar() : toTop();
   }
+  /* Birebir sekme şeridinde etkin sekmeyi ortaya getir */
+  function centerBB() {
+    if (!mq.matches) return;
+    var on = document.querySelector('.bbL .bbside .bbsi.on');
+    if (on) { var sd = on.parentNode, x = on.offsetLeft - (sd.clientWidth - on.offsetWidth) / 2;
+    if (Math.abs(sd.scrollLeft - x) > 4) sd.scrollLeft = x; }
+    var w = document.querySelector('.bbwgw'), now = w && w.querySelector('.bbcol.now');
+    if (w && now && !w._spc) { w._spc = 1; w.scrollLeft = Math.max(0, now.offsetLeft - 12); }
+  }
   function start() {
     if (!nav()) { setTimeout(start, 120); return; }
     apply();
     (mq.addEventListener ? mq.addEventListener('change', apply) : mq.addListener(apply));
     new MutationObserver(function () { apply(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMore(); });
+    var v = document.getElementById('view');
+    if (v) new MutationObserver(function () { requestAnimationFrame(centerBB); }).observe(v, { childList: true });
   }
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
 })();

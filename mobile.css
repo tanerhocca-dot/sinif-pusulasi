@@ -117,14 +117,37 @@
   .rghero{padding:14px 16px!important}
   .rghero .rgt{font-size:21px!important}
 
-  /* ---------- Birebir: menü üstte yatay şerit ---------- */
+  /* ---------- Birebir: menü üstte, adlı ve kaydırılabilir sekme şeridi ---------- */
   .bbL.col{display:block!important}
-  .bbL .bbside{display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;gap:2px!important;width:auto!important;height:auto!important;min-height:0!important;
-    overflow-x:auto;overflow-y:hidden;position:sticky;top:62px;z-index:5;padding:4px!important;margin:0 0 10px!important;border-radius:20px!important;scrollbar-width:none}
+  html body .bbL .bbside{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:4px!important;width:auto!important;height:auto!important;min-height:0!important;
+    overflow-x:auto;overflow-y:hidden;position:sticky!important;top:calc(env(safe-area-inset-top,0px) + 60px)!important;z-index:5;padding:4px!important;margin:0 0 10px!important;border-radius:20px!important;scrollbar-width:none;
+    scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 18px),transparent)}
   .bbL .bbside::-webkit-scrollbar{display:none}
-  .bbL .bbside .bbsh,.bbL .bbside .bbtog,.bbL .bbside .bbsep{display:none!important}
-  .bbL .bbside .bbsi{flex:1 0 auto;width:auto!important;min-width:40px;height:40px!important;padding:0 8px!important;display:flex!important;align-items:center;justify-content:center;gap:5px;border-radius:16px!important;margin:0!important}
+  html body .bbL .bbside .bbsh,html body .bbL .bbside .bbsi.bbtog,html body .bbL .bbside .bbsep{display:none!important}
+  html body .bbL .bbside .bbsi{flex:none!important;width:auto!important;min-width:0!important;height:38px!important;padding:0 12px 0 10px!important;display:flex!important;align-items:center;justify-content:center;gap:6px;border-radius:14px!important;margin:0!important;scroll-snap-align:center;position:relative}
+  html body .bbL .bbside .bbsi .bbsic{width:18px!important;height:18px!important;display:grid;place-items:center}
+  html body .bbL .bbside .bbsi .bbsic .ico{width:17px!important;height:17px!important}
+  html body .bbL .bbside .bbsi .bbsl3{display:inline!important;font-size:13px!important;font-weight:800;white-space:nowrap;opacity:1!important;width:auto!important;max-width:none!important;position:static!important}
+  html body .bbL .bbside .bbsi .bbnc{position:static!important;margin-left:2px;transform:none!important}
+  html body .bbL .bbside .bbsimb{flex:none!important;width:auto!important;min-width:0!important;height:30px!important;padding:0 10px!important;border-radius:12px!important;margin:0 2px 0 0!important;font-size:10.5px!important}
+  html body .bbL .bbside .bbsimb .bbsl3{display:none!important}
   .bbL .bbmain{width:auto!important;margin:0!important}
+  /* program: bir gün tam görünür, yanındaki gün ucundan görünür; kaydırınca güne oturur */
+  html body .bbwgw{overflow-x:auto!important;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 calc(-1 * var(--mgap));padding:0 var(--mgap)!important;scroll-padding:0 var(--mgap)}
+  html body .bbwgw::-webkit-scrollbar{display:none}
+  html body .bbwg{grid-template-columns:repeat(7,calc(100vw - 2 * var(--mgap) - 44px))!important;width:max-content!important;gap:10px!important}
+  html body .bbwg .bbcol{scroll-snap-align:start}
+  /* analiz dönem seçimi + PDF düğmesi */
+  html body .bbanh{display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center}
+  html body .bbanh>.chips{flex:1 1 100%!important;min-width:0}
+  html body .bbanh>.btn,html body .bbanh>button:not(.chip){margin-left:auto}
+  /* denemeler eylemleri */
+  html body .bbact2{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important}
+  html body .bbact2 .btn{font-size:12.5px!important;padding:0 6px!important;white-space:nowrap;min-height:44px!important;height:44px;flex-direction:row!important;gap:5px!important;justify-content:center}
+  /* muhasebe alt sekmeleri */
+  html body .dtnav{display:flex!important;overflow-x:auto;gap:4px!important;scrollbar-width:none;flex-wrap:nowrap!important}
+  html body .dtnav::-webkit-scrollbar{display:none}
+  html body .dtnav>button{flex:1 0 auto!important;padding:0 12px!important;font-size:13px!important;white-space:nowrap;min-height:36px;width:auto!important}
   .bbkp{gap:8px!important}
   .bbkp small{font-size:11.5px!important}
   .bbkp b{font-size:19px!important}
