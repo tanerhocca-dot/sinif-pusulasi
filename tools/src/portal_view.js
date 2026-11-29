@@ -181,7 +181,7 @@ function libInit(box, lib) {
     sorted.forEach(b => { const w = Math.round(Math.max(30, Math.min(54, 26 + (+b.p || 150) / 14))) + 3; if (used + w > W - 50 && row.length) { rows.push(row); row = []; used = 0; } row.push(b); used += w; });
     rows.push(row); while (rows.length < 2) rows.push([]);
     const lvl = L.length >= 30 ? ['🏛️', 'Kütüphane Ustası'] : L.length >= 15 ? ['🦉', 'Bilge Okur'] : L.length >= 5 ? ['📗', 'Kitap Kurdu'] : ['🌱', 'Yeni Okur'];
-    box.innerHTML = `<div class="pp-lbh"><h2>📚 Kitaplığım</h2><button class="pp-ave pp-lbadd" data-lb="add">＋ Kitap ekle</button></div>` +
+    box.innerHTML = `<div class="pp-lbh"><h2 class="pp-ch" style="margin:2px 0">${I('books')}Kitaplığım</h2><button class="pp-ave pp-lbadd" data-lb="add">＋ Kitap ekle</button></div>` +
       `<div class="pp-lbst"><span><b>${L.length}</b> kitap</span>${pages ? `<span><b>${pages.toLocaleString('tr-TR')}</b> sayfa</span>` : ''}<span class="pp-lblv">${lvl[0]} ${lvl[1]}</span></div>` +
       `<div class="pp-shelf">${rows.map((r, i) => `<div class="pp-row2"><div class="pp-books2">${r.map(spine).join('')}${i === rows.length - 1 ? '<button class="pp-sp pp-spadd" data-lb="add" aria-label="Kitap ekle"><span>＋</span></button>' : ''}</div><div class="pp-board"></div></div>`).join('')}</div>` +
       `<p class="pp-mut" style="margin:8px 0 0">${L.length ? 'Bir kitaba dokun: özetini gör, düzenle.' : 'Rafın boş! Okuduğun ilk kitabı ekle, rafına dizilsin. 📖'}</p>`;
@@ -228,45 +228,106 @@ function libInit(box, lib) {
   lib.load().then(R => { if (Array.isArray(R)) { L = R; try { localStorage.setItem(LBK, JSON.stringify(L)); } catch (e) {} draw(); } }).catch(() => {});
 }
 
-/* ---- uygulama düzeni: sekmeler, yapışkan üst bar, alt sekme çubuğu (29 Kasım 2026) ---- */
+/* ---- Sınıf Pusulası tasarım dili: cam üst bar, sarı etkin sekme, çizgi simgeler, renk şeritli pastel kartlar (29 Kasım 2026) ---- */
+const ISYM = {"home": "<path d=\"M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z\"/>", "clip": "<rect x=\"5\" y=\"4.5\" width=\"14\" height=\"16.5\" rx=\"2.5\"/><path d=\"M9 4.5V3.5h6v1\"/><path d=\"m9 12.5 2 2 4-4.5\"/>", "doc": "<path d=\"M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3.5V8h4.5\"/><path d=\"M9 13h6M9 16.5h4\"/>", "chart": "<path d=\"M4 4v16h16\"/><path d=\"M8.5 16v-4.5M12.5 16V8M16.5 16v-6\"/>", "trophy": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H5.5A2.5 2.5 0 0 0 8 10M16 6h2.5A2.5 2.5 0 0 1 16 10M12 13v4M8.5 20.5h7M10 17h4\"/>", "books": "<path d=\"M5 4.5h3.5v15H5zM10.5 4.5H14v15h-3.5z\"/><path d=\"m15.8 5.4 3.3-.9 3 14.4-3.3.9z\"/>", "bell": "<path d=\"M6 10a6 6 0 1 1 12 0c0 5.5 2 7 2 7H4s2-1.5 2-7\"/><path d=\"M10 20.5a2 2 0 0 0 4 0\"/>", "reset": "<path d=\"M20 12a8 8 0 1 1-2.4-5.7\"/><path d=\"M20 4.5V8.5h-4\"/>", "user": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4.5 20.5c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5\"/>", "star": "<path d=\"m12 3.8 2.5 5.2 5.7.7-4.2 3.9 1.1 5.6L12 16.4l-5.1 2.8 1.1-5.6-4.2-3.9 5.7-.7z\"/>", "check": "<path d=\"m5 12.5 4.5 4.5L19 7.5\"/>", "cal": "<rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"2.5\"/><path d=\"M3.5 10h17M8 3v4M16 3v4\"/>", "alert": "<path d=\"M12 4 3 19.5h18z\"/><path d=\"M12 10v4M12 16.8v.2\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><circle cx=\"12\" cy=\"12\" r=\".8\"/>", "trend": "<path d=\"m3.5 16.5 6-6 4 4 7-7\"/><path d=\"M15 7.5h5.5V13\"/>", "heart": "<path d=\"M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z\"/><path d=\"M9.5 11.5h5M12 9v5\"/>", "bookopen": "<path d=\"M12 6.5c-2-1.6-5-2-8-1.5V19c3-.5 6-.1 8 1.5 2-1.6 5-2 8-1.5V5c-3-.5-6-.1-8 1.5z\"/><path d=\"M12 6.5v14\"/>", "sparkle": "<path d=\"M12 3.5l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z\"/>", "school": "<path d=\"m3.5 10 8.5-5.5 8.5 5.5\"/><path d=\"M5.5 9.5v10h13v-10M10 19.5v-5h4v5\"/>", "medal": "<path d=\"m8.5 3.5 3.5 6 3.5-6\"/><circle cx=\"12\" cy=\"15\" r=\"5\"/><path d=\"m12 12.6.8 1.6 1.7.2-1.3 1.2.4 1.7-1.6-.9-1.6.9.4-1.7-1.3-1.2 1.7-.2z\"/>", "note": "<rect x=\"5\" y=\"3.5\" width=\"14\" height=\"17\" rx=\"2.5\"/><path d=\"M9 3.5v17M12.5 8h3M12.5 11.5h3\"/>", "edit": "<path d=\"M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/>", "palette": "<path d=\"M12 3.5a8.5 8.5 0 0 0 0 17c1 0 1.5-.7 1.5-1.4 0-1.1-1-1.4-1-2.3s.8-1.3 1.8-1.3h2.2a4 4 0 0 0 4-4c0-4.4-3.8-8-8.5-8z\"/><circle cx=\"8\" cy=\"11\" r=\".9\"/><circle cx=\"11\" cy=\"7.5\" r=\".9\"/><circle cx=\"15.5\" cy=\"8.5\" r=\".9\"/>", "pin": "<path d=\"M12 16.5V21M8.5 3.5h7l-1 5.5 3 3h-11l3-3z\"/>", "history": "<path d=\"M4 12a8 8 0 1 0 2.4-5.7\"/><path d=\"M4 4.5v4h4M12 8v4l3 2\"/>", "compass": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"m15.5 8.5-2 5-5 2 2-5z\"/>"};
+ISYM.out = '<path d="M14 4.5h4a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-4"/><path d="M10 16.5 5.5 12 10 7.5M5.5 12H15"/>';
+const I = (k, c) => `<svg class="pp-i${c ? ' ' + c : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ISYM[k] || ''}</svg>`;
 const CSS2 = `
-body.spport,html.spport{background:#EEF5FD}
-#spP{background:radial-gradient(900px 420px at 50% -120px,#CFE6FB,transparent 70%),linear-gradient(180deg,#EEF5FD,#FFF9E8 70%);padding:0 14px calc(104px + env(safe-area-inset-bottom,0px));scroll-behavior:smooth}
-#spP .pp-w{max-width:1120px;gap:12px}
-#spP .pp-tbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;margin:0 -14px;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px;background:rgba(238,245,253,.78);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);border-bottom:1px solid rgba(213,229,248,.9)}
-#spP .pp-tbar>img{width:36px;height:36px;border-radius:10px;flex:none}
-#spP .pp-bt{flex:1;min-width:0;line-height:1.15}#spP .pp-bt small{display:block;font-size:10.5px;font-weight:900;letter-spacing:.1em;color:#5E7598;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#spP .pp-bt b{display:block;font-size:17px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#spP .pp-ib{width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(37,64,107,.08);color:#25406B;font:inherit;font-size:17px;font-weight:900;cursor:pointer;display:grid;place-items:center;transition:background .15s,transform .1s}#spP .pp-ib:active{transform:scale(.92);background:rgba(37,64,107,.16)}
-#spP .pp-sec{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;animation:ppIn .22s ease-out}
-@keyframes ppIn{from{opacity:0;transform:translateY(6px)}}
-@media(prefers-reduced-motion:reduce){#spP .pp-sec{animation:none}}
-#spP .pp-card,#spP .pp-hero{background:rgba(255,255,255,.86);border:1.5px solid #DCE8F7;border-radius:22px;box-shadow:0 10px 26px -18px rgba(37,64,107,.45);padding:14px}
-#spP .pp-hero{flex-wrap:nowrap;gap:12px;padding:14px}
-#spP .pp-hero h1{font-size:21px}#spP .pp-hero p{font-size:13px;margin-top:2px}
-#spP .pp-av{width:58px;height:58px;font-size:21px;border-width:2px}#spP .pp-avi{width:66px;height:66px}
-#spP .pp-ave{box-shadow:none;border-width:1.5px;font-size:12.5px;padding:4px 11px;margin-top:6px}
-#spP .pp-chip{border:0;background:#EAF3FE;color:#4F6A95;font-size:11.5px;margin-top:6px}
-#spP .pp-kp{gap:8px}#spP .pp-k{border-radius:18px;padding:10px 6px;border:1.5px solid #DCE8F7;background:rgba(255,255,255,.86);cursor:pointer;font:inherit;color:inherit;transition:transform .1s}#spP .pp-k:active{transform:scale(.96)}#spP .pp-k b{font-size:22px}#spP .pp-k small{font-size:11.5px}
-#spP h2{font-size:16.5px;margin:0 0 8px}#spP .pp-more{margin-left:auto;border:0;background:none;font:inherit;font-size:13px;font-weight:900;color:#3D7CC9;cursor:pointer;padding:4px 0}
-#spP .pp-mini{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #EAF2FC}#spP .pp-mini:first-of-type{border-top:0}#spP .pp-mini .pp-rt{flex:1;min-width:0}#spP .pp-mini .pp-rt b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#spP .pp-mini .pp-bar{margin-top:5px;height:7px}
-#spP .pp-dots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}#spP .pp-dots::-webkit-scrollbar{display:none}#spP .pp-dots span{flex:none}
-#spP .pp-trk{display:grid;grid-template-columns:minmax(0,1fr);gap:0 18px}
-#spP .pp-foot{margin:2px 0 0}
-#spP .pp-nav{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 20px));display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:6px;border-radius:26px;background:rgba(255,255,255,.84);-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);border:1px solid rgba(213,229,248,.95);box-shadow:0 14px 34px -14px rgba(37,64,107,.5)}
-#spP .pp-nav button{border:0;background:none;font:inherit;color:#6B809F;font-weight:800;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 5px;border-radius:20px;cursor:pointer;min-width:0;transition:background .15s,color .15s}
-#spP .pp-nav button span{font-size:20px;line-height:1.1;filter:grayscale(.6);opacity:.8;transition:filter .15s,opacity .15s}
-#spP .pp-nav button.on{background:#FFE9A8;color:#25406B}#spP .pp-nav button.on span{filter:none;opacity:1}
-#spP .pp-nav button em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-@media(min-width:820px){
- #spP .pp-g2{grid-template-columns:repeat(2,minmax(0,1fr))}#spP .pp-g2>.pp-span{grid-column:1/-1}#spP .pp-g2>:only-child{grid-column:1/-1}
- #spP .pp-trk{grid-template-columns:repeat(2,minmax(0,1fr))}#spP .pp-trk>.pp-row{border-top:1px solid #EAF2FC!important}
- #spP .pp-bg{grid-template-columns:repeat(2,1fr)}
+body.spport,html.spport{background:#EAF2FB}
+#spP{--tx:#25406B;--mut:#62789B;--glb:rgba(255,255,255,.85);--gls:0 10px 30px rgba(37,64,107,.10),0 1px 2px rgba(37,64,107,.06);--glh:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.25);
+ background:radial-gradient(1200px 700px at -10% -10%,#CFE6FF 0%,transparent 60%),radial-gradient(900px 600px at 110% 0%,#FFF1BF 0%,transparent 55%),radial-gradient(900px 700px at 50% 120%,#DDEBFF 0%,transparent 60%),linear-gradient(180deg,#F3F8FF,#FFFBEC);
+ color:var(--tx);font-family:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:600;letter-spacing:-.005em;-webkit-font-smoothing:antialiased;padding:0 clamp(12px,2.4vw,40px) calc(100px + env(safe-area-inset-bottom,0px))}
+#spP .pp-w{max-width:1200px;gap:14px}
+#spP .pp-i{width:20px;height:20px;flex:none;display:block}
+/* üst bar: ana uygulamadaki beyaz cam şerit */
+#spP .pp-top2{position:sticky;top:0;z-index:30;margin:0 calc(-1*clamp(12px,2.4vw,40px));padding:calc(8px + env(safe-area-inset-top,0px)) clamp(12px,2.4vw,40px) 6px}
+#spP .pp-tin{display:flex;align-items:center;gap:8px;padding:5px;background:linear-gradient(180deg,#FFFFFF,#FBFDFF);border:1px solid var(--glb);box-shadow:var(--gls),var(--glh);border-radius:20px}
+#spP .pp-brand{display:flex;align-items:center;gap:9px;min-width:0;flex:1;padding-left:4px}
+#spP .pp-brand img{width:38px;height:38px;border-radius:50%;flex:none;filter:drop-shadow(0 4px 8px rgba(37,64,107,.22))}
+#spP .pp-brand div{min-width:0;line-height:1.12}#spP .pp-brand small{display:block;font-size:10.5px;font-weight:900;letter-spacing:.1em;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#spP .pp-brand b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spP .pp-tabs{display:flex;gap:4px;justify-content:center;flex:2;min-width:0}
+#spP .pp-tabs button,#spP .pp-nav button{display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:transparent;color:var(--mut);font:inherit;font-weight:800;font-size:14.5px;padding:9px 13px;border-radius:15px;cursor:pointer;white-space:nowrap;min-width:0;transition:background .25s,color .25s,transform .15s}
+#spP .pp-tabs button:active,#spP .pp-nav button:active{transform:scale(.95)}
+#spP .pp-tabs button.on,#spP .pp-nav button.on{background:linear-gradient(180deg,#FFF6CF,#FFE08A);color:#25406B;box-shadow:0 4px 12px rgba(233,176,74,.35),inset 0 1px 0 rgba(255,255,255,.9)}
+#spP .pp-acts{display:flex;gap:6px;flex:1;justify-content:flex-end;padding-right:2px}
+#spP .pp-ib{width:38px;height:38px;flex:none;border-radius:50%;border:1.5px solid #D5E5F8;background:#fff;color:var(--tx);cursor:pointer;display:grid;place-items:center;transition:transform .12s,background .2s}#spP .pp-ib:hover{background:#F3F8FF}#spP .pp-ib:active{transform:scale(.92)}#spP .pp-ib .pp-i{width:19px;height:19px}
+#spP .pp-nav{display:none}
+@media(min-width:900px) and (max-width:1139px){#spP .pp-brand{flex:0 0 auto}#spP .pp-brand div{display:none}#spP .pp-acts{flex:0 0 auto}#spP .pp-tabs button{font-size:13.5px;padding:8px 10px;gap:6px}}
+@media(max-width:899px){
+ #spP .pp-tabs{display:none}
+ #spP .pp-nav{display:grid;position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(600px,calc(100% - 20px));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:5px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(251,253,255,.94));-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);border:1px solid var(--glb);box-shadow:0 14px 34px -12px rgba(37,64,107,.35),var(--glh)}
+ #spP .pp-nav button{flex-direction:column;gap:2px;padding:7px 0 6px;font-size:11px;border-radius:17px}#spP .pp-nav button .pp-i{width:21px;height:21px}#spP .pp-nav button em{font-style:normal;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 }
-@media(min-width:1100px){#spP .pp-bg{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:640px){#spP .pp-k4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#spP .pp-k4 .pp-k{padding:9px 2px;border-radius:16px}#spP .pp-k4 .pp-k b{font-size:18px}#spP .pp-k4 .pp-k small{font-size:10.5px;display:block;line-height:1.2}#spP .pp-row{padding:7px 0}#spP .pp-hero h1{font-size:19px}}
-@media(max-width:380px){#spP .pp-nav button{font-size:10.5px}#spP .pp-nav button span{font-size:18px}}
+@media(max-width:420px){#spP .pp-brand small{font-size:9.5px}#spP .pp-brand b{font-size:16px}#spP .pp-ib{width:34px;height:34px}}
+/* bölüm */
+#spP .pp-sec{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start;animation:ppIn .25s ease-out}
+@keyframes ppIn{from{opacity:0;transform:translateY(8px)}}@media(prefers-reduced-motion:reduce){#spP .pp-sec{animation:none}}
+@media(min-width:820px){#spP .pp-g2{grid-template-columns:repeat(2,minmax(0,1fr))}#spP .pp-g2>.pp-span,#spP .pp-g2>:only-child{grid-column:1/-1}}
+@media(min-width:1180px){#spP .pp-g3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* renkli cam kartlar (ana sayfa kartlarıyla aynı aile) */
+#spP .pp-c{position:relative;overflow:hidden;border-radius:22px;padding:14px 16px 16px;background:linear-gradient(160deg,var(--pb,#F3F8FF),rgba(255,255,255,.92) 70%);border:1px solid var(--pbd,#D5E5F8);box-shadow:var(--gls),var(--glh);min-width:0}
+#spP .pp-c::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--pa,linear-gradient(90deg,#5AA9F0,#3D7CC9))}
+#spP .pp-ch{display:flex;align-items:center;gap:8px;margin:2px 0 10px;color:var(--px,#2A5E9E)}#spP .pp-ch h2{margin:0;font-size:16.5px;font-weight:800;letter-spacing:-.01em;flex:1;min-width:0;color:inherit}
+#spP .pp-ch .pp-i{width:19px;height:19px}
+#spP .pp-more{border:0;background:rgba(255,255,255,.75);border:1px solid var(--pbd,#D5E5F8);color:var(--px,#2A5E9E);font:inherit;font-size:12.5px;font-weight:800;padding:4px 11px;border-radius:99px;cursor:pointer}
+#spP .t-gr{--pa:linear-gradient(90deg,#34C38F,#2E8B6A);--px:#1F6B4A;--pb:#E4F8EE;--pbd:#BFE6D2;--pt:#2E8B6A}
+#spP .t-pu{--pa:linear-gradient(90deg,#A27BF0,#7B5CC9);--px:#5B3A9E;--pb:#F1EAFE;--pbd:#DCCFF6;--pt:#7B5CC9}
+#spP .t-bl{--pa:linear-gradient(90deg,#5AA9F0,#3D7CC9);--px:#2A5E9E;--pb:#E2F0FD;--pbd:#C6DDF5;--pt:#3D7CC9}
+#spP .t-or{--pa:linear-gradient(90deg,#FFA65C,#E07A2E);--px:#A4511A;--pb:#FFEEDF;--pbd:#F6D3B5;--pt:#E07A2E}
+#spP .t-rd{--pa:linear-gradient(90deg,#F27C8F,#D2485D);--px:#A42F43;--pb:#FDE7EB;--pbd:#F4C9D1;--pt:#D2485D}
+#spP .t-tl{--pa:linear-gradient(90deg,#3CC6BF,#1F8E8A);--px:#156B67;--pb:#DFF6F4;--pbd:#BCE5E1;--pt:#1F8E8A}
+#spP .t-yl{--pa:linear-gradient(90deg,#FFD24D,#F0A81E);--px:#8A5A00;--pb:#FFF4CC;--pbd:#F5E1A0;--pt:#E0A800}
+/* kimlik kartı: takvim kartı gibi lacivert şerit */
+#spP .pp-id{padding:0;background:rgba(255,255,255,.9);border-color:#C6DDF5}#spP .pp-id::before{display:none}
+#spP .pp-idb{display:flex;justify-content:space-between;gap:10px;background:linear-gradient(180deg,#2C4F86,#1E3A66);color:#fff;padding:8px 16px;font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}#spP .pp-idb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spP .pp-idc{display:flex;align-items:center;gap:14px;padding:14px 16px 16px}
+#spP .pp-av2x{width:74px;height:74px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:26px;color:#25406B;background:radial-gradient(circle at 35% 30%,#FFF6CF,#FFD24D);box-shadow:0 0 0 3px #fff,0 0 0 5px #FFE08A,0 8px 18px -6px rgba(37,64,107,.4);overflow:hidden}#spP .pp-av2x img{width:100%;height:100%;display:block}
+#spP .pp-idt{flex:1;min-width:0}#spP .pp-idt h1{margin:0;font-size:23px;font-weight:900;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}#spP .pp-idt p{margin:3px 0 0;font-size:13.5px;font-weight:700;color:var(--mut);display:flex;align-items:center;gap:6px}#spP .pp-idt p .pp-i{width:15px;height:15px}
+#spP .pp-idx{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#spP .pp-pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;border-radius:99px;padding:4px 10px;background:#EAF3FE;color:#4F6A95}#spP .pp-pill .pp-i{width:14px;height:14px}
+#spP .pp-btn{display:inline-flex;align-items:center;gap:6px;border:0;font:inherit;font-weight:800;font-size:13px;padding:6px 13px;border-radius:99px;cursor:pointer;background:linear-gradient(180deg,#FFF6CF,#FFE08A);color:#25406B;box-shadow:0 4px 12px rgba(233,176,74,.3),inset 0 1px 0 rgba(255,255,255,.9)}#spP .pp-btn .pp-i{width:15px;height:15px}
+/* KPI kutuları */
+#spP .pp-kq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#spP .pp-kt{position:relative;overflow:hidden;text-align:left;border-radius:18px;padding:12px 12px 11px;background:linear-gradient(160deg,var(--pb),rgba(255,255,255,.95) 75%);border:1px solid var(--pbd);box-shadow:var(--gls),var(--glh);font:inherit;color:var(--tx);cursor:pointer;min-width:0;transition:transform .15s}#spP .pp-kt:active{transform:scale(.97)}#spP .pp-kt::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--pa)}
+#spP .pp-kt i{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:#fff;color:var(--pt);box-shadow:0 2px 6px -2px rgba(37,64,107,.25)}#spP .pp-kt i .pp-i{width:18px;height:18px}
+#spP .pp-kt b{display:block;font-size:24px;font-weight:900;margin-top:8px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.05}#spP .pp-kt small{display:block;font-size:12px;font-weight:800;color:var(--px);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){#spP .pp-kq{gap:7px}#spP .pp-kt{padding:10px 8px 9px;border-radius:16px;text-align:center}#spP .pp-kt i{margin:0 auto;width:28px;height:28px;border-radius:9px}#spP .pp-kt b{font-size:19px;margin-top:6px}#spP .pp-kt small{font-size:10.5px}#spP .pp-idc{gap:12px;padding:12px}#spP .pp-av2x{width:60px;height:60px;font-size:21px}#spP .pp-idt h1{font-size:20px}}
+/* satırlar */
+#spP .pp-ln{display:flex;align-items:center;gap:11px;padding:8px 0;border-top:1px solid rgba(160,190,225,.35)}#spP .pp-ln:first-child{border-top:0;padding-top:2px}
+#spP .pp-ln .pp-rt{flex:1;min-width:0}#spP .pp-ln .pp-rt b{display:block;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#spP .pp-ln .pp-rt small{display:block;font-size:12px;font-weight:700;color:var(--mut)}
+#spP .pp-em{width:36px;height:36px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:19px;background:#fff;box-shadow:0 2px 6px -2px rgba(37,64,107,.22)}
+#spP .pp-em.p{background:#E4F8EE}#spP .pp-em.n{background:#FDE7EB}
+#spP .pp-val{font-weight:900;font-size:15.5px;font-variant-numeric:tabular-nums;white-space:nowrap;border-radius:99px;padding:3px 10px}#spP .pp-val.p{color:#1F6B4A;background:#DDF3E9}#spP .pp-val.n{color:#A42F43;background:#FBE1E5}#spP .pp-val.z{color:var(--tx);background:rgba(255,255,255,.8)}
+#spP .pp-pb{height:9px;border-radius:99px;background:rgba(160,190,225,.3);overflow:hidden;margin-top:6px}#spP .pp-pb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#34C38F,#2E8B6A)}
+#spP .pp-pb.t-bl i{background:linear-gradient(90deg,#5AA9F0,#3D7CC9)}#spP .pp-pb.t-pu i{background:linear-gradient(90deg,#A27BF0,#7B5CC9)}
+#spP .pp-dt{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-top:7px;padding-bottom:1px}#spP .pp-dt::-webkit-scrollbar{display:none}
+#spP .pp-dt span{flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:11.5px;font-weight:900;background:rgba(160,190,225,.22);color:var(--mut)}#spP .pp-dt .s-y{background:#DDF3E9;color:#2E8B6A}#spP .pp-dt .s-n{background:#FBE1E5;color:#C4503F}#spP .pp-dt .s-e{background:#FCEBCF;color:#B9741F}
+#spP .pp-tr{padding:10px 0;border-top:1px solid rgba(160,190,225,.35)}#spP .pp-tr:first-child{border-top:0;padding-top:2px}
+#spP .pp-trk{display:grid;grid-template-columns:minmax(0,1fr);gap:0 22px}@media(min-width:820px){#spP .pp-trk{grid-template-columns:repeat(2,minmax(0,1fr))}#spP .pp-trk>.pp-tr:nth-child(2){border-top:0;padding-top:2px}}
+#spP .pp-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}#spP .pp-chips span{font-size:12px;font-weight:800;background:#fff;border:1px solid var(--pbd);color:var(--px);border-radius:99px;padding:3px 10px}
+#spP .pp-none{font-size:13.5px;font-weight:700;color:var(--mut);margin:2px 0;display:flex;align-items:center;gap:8px}#spP .pp-none .pp-i{opacity:.6}
+/* Türkçe notları ve tablo */
+#spP .pp-te{background:rgba(255,255,255,.75);border:1px solid var(--pbd);border-radius:16px;padding:10px;margin-bottom:8px}#spP .pp-teh{background:var(--pt);font-weight:800}#spP .pp-tep{background:#E07A2E}
+#spP .pp-tn{background:#F5F9FF;border-radius:12px}#spP .pp-tns{background:#E2F0FD}#spP .pp-tav{background:linear-gradient(180deg,#FFF6CF,#FFE08A);border-radius:14px;color:#25406B}
+#spP table{background:rgba(255,255,255,.7);border-radius:14px;overflow:hidden}#spP th{background:rgba(226,240,253,.8);color:var(--px);border-bottom:0;padding:8px 4px}#spP td{border-bottom:1px solid rgba(160,190,225,.25)}
+#spP .pp-mut{color:var(--mut)}
+/* rozetler */
+#spP .pp-bg{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}@media(min-width:560px){#spP .pp-bg{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1180px){#spP .pp-bg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#spP .pp-bc{background:rgba(255,255,255,.82);border:1px solid var(--pbd);border-radius:18px;padding:12px;box-shadow:var(--glh)}#spP .pp-bc .pp-be{font-size:30px;min-height:38px}#spP .pp-bc b{font-size:15px;font-weight:800}#spP .pp-bc small{color:var(--mut)}#spP .pp-bc .pp-pb{margin:8px 0 4px}
+/* lig özet kutuları */
+#spP .pp-ls{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-bottom:10px}#spP .pp-ls div{background:rgba(255,255,255,.85);border:1px solid var(--pbd);border-radius:14px;padding:9px 6px;text-align:center}#spP .pp-ls b{display:block;font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}#spP .pp-ls small{font-size:11.5px;font-weight:800;color:var(--px)}
+/* deneme bölümü: kalın lacivert kenarlar yerine cam */
+#spP .ex-chips button{background:rgba(255,255,255,.8);border:1px solid #C6DDF5;border-radius:14px}#spP .ex-chips button.on{background:linear-gradient(180deg,#FFF6CF,#FFE08A);border-color:#F5D77A;box-shadow:0 4px 12px rgba(233,176,74,.3)}
+#spP .ex-card{border:1px solid #C6DDF5;background:rgba(255,255,255,.85);box-shadow:var(--glh);border-radius:18px}#spP .ex-hd button{border:1.5px solid #C6DDF5;width:40px;height:40px;font-size:22px}
+#spP .ex-kp>div{border:1px solid #C6DDF5;background:linear-gradient(160deg,#E2F0FD,#fff 75%)}#spP .ex-badge{background:linear-gradient(180deg,#FFF6CF,#FFE08A)}
+#spP .pp-c>h2:first-child{color:var(--px)}
+/* kitaplık ve pencereler */
+#spP .pp-ave{border:0;box-shadow:0 4px 12px rgba(233,176,74,.3),inset 0 1px 0 rgba(255,255,255,.9);background:linear-gradient(180deg,#FFF6CF,#FFE08A);font-weight:800}
+#ppAvO{background:rgba(20,40,80,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}#ppAvO .pp-avbx{border:1px solid rgba(255,255,255,.85);box-shadow:0 30px 70px -20px rgba(20,40,80,.5);border-radius:26px;font-family:Nunito,system-ui,sans-serif}
+#ppAvO .pp-ave{border:0;box-shadow:0 4px 12px rgba(233,176,74,.3);background:linear-gradient(180deg,#FFF6CF,#FFE08A)}#ppAvO .pp-lbx{background:#fff!important;border:1.5px solid #D5E5F8!important;box-shadow:none!important}
+#ppAvO .pp-lbf input,#ppAvO .pp-lbf textarea{border:1.5px solid #D5E5F8;border-radius:12px}
+#spP .pp-foot{display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:12px;font-weight:700;color:var(--mut);margin:4px 0 0}#spP .pp-foot .pp-i{width:14px;height:14px}
 `;
-const PIC = k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{nt:'<path d="M6 10a6 6 0 1 1 12 0c0 5.5 2 7 2 7H4s2-1.5 2-7"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',re:'<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V8.5h-4"/>',out:'<path d="M14 4.5h4a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-4"/><path d="M10 16.5 5.5 12 10 7.5M5.5 12H15"/>'}[k]}</svg>`;
 let PTAB = 'oz'; try { PTAB = sessionStorage.getItem('sp-ptab') || 'oz'; } catch (e) {}
 export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   if (!document.getElementById('spPcss')) { const s = document.createElement('style'); s.id = 'spPcss'; s.textContent = CSS + CSS2; document.head.appendChild(s); }
@@ -280,62 +341,68 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   const av = ov && ov.at > (at || 0) ? ov.av : D.av, AV = window.SPAvatar;
   const hwT = (D.trk || []).filter(t => t.mode === 'status'), hwY = hwT.reduce((a, t) => a + (t.c.y || 0), 0), hwN = hwT.reduce((a, t) => a + t.tot, 0);
   const nb = (D.badges || []).reduce((a, b) => a + b.got.length, 0);
-  const tabs = [['oz', '🏠', 'Özet'], ['od', '📝', 'Ödev'], ['nt', '📑', 'Notlar'], ['dn', '📊', 'Deneme'], ['rz', '🏅', 'Başarı']];
-  if (!veli && lib) tabs.push(['kt', '📚', 'Kitaplık']);
+  const tabs = [['oz', 'home', 'Özet'], ['od', 'clip', 'Ödev'], ['nt', 'doc', 'Notlar'], ['dn', 'chart', 'Deneme'], ['rz', 'trophy', 'Başarılar']];
+  if (!veli && lib) tabs.push(['kt', 'books', 'Kitaplık']);
   if (!tabs.some(t => t[0] === PTAB)) PTAB = 'oz';
-  const lab = D.club ? (esc(D.ck || 'KULÜP/DYK').toLocaleUpperCase('tr-TR') + ' · ' + (veli ? 'VELİ' : 'ÖĞRENCİ')) : (veli ? 'VELİ SAYFASI' : 'ÖĞRENCİ SAYFASI');
+  const lab = D.club ? (esc(D.ck || 'Kulüp/DYK') + ' · ' + (veli ? 'Veli' : 'Öğrenci')) : (veli ? 'Veli sayfası' : 'Öğrenci sayfası');
   const sgn = v => (v > 0 ? '+' : '') + v;
-  const lgRow = p => `<div class="pp-row"><span style="font-size:22px">${p.e}</span><span class="pp-rt"><b>${esc(p.t)}</b><small>${fd(p.d)}${p.n ? ' · ' + esc(p.n) : ''}</small></span><span class="pp-pv ${p.v >= 0 ? 'pp-pos' : 'pp-neg'}">${sgn(p.v)}</span></div>`;
+  const card = (t, icon, title, body, more, cls) => `<div class="pp-c t-${t}${cls ? ' ' + cls : ''}"><div class="pp-ch">${I(icon)}<h2>${title}</h2>${more || ''}</div>${body}</div>`;
+  const more = (go, txt) => `<button class="pp-more" data-go="${go}">${txt} ›</button>`;
+  const none = (icon, txt) => `<p class="pp-none">${I(icon)}${txt}</p>`;
+  const lgRow = p => `<div class="pp-ln"><span class="pp-em ${p.v >= 0 ? 'p' : 'n'}">${p.e}</span><span class="pp-rt"><b>${esc(p.t)}</b><small>${fd(p.d)}${p.n ? ' · ' + esc(p.n) : ''}</small></span><span class="pp-val ${p.v > 0 ? 'p' : p.v < 0 ? 'n' : 'z'}">${sgn(p.v)}</span></div>`;
   const trSub = t => { const c = t.c || {}; return t.mode === 'count' ? `${t.sum} ${esc(t.unit)} · ${t.tot} kayıt` : t.mode === 'att' ? `Geldi ${c.y || 0} · İzinli ${c.e || 0} · Gelmedi ${c.n || 0}` : t.mode === 'pm' ? `Okudu ${c.y || 0} · Okumadı ${c.n || 0} · ${t.tot} kontrol` : `Yaptı ${c.y || 0} · Yarım ${c.e || 0} · Yapmadı ${c.n || 0} · ${t.tot} kontrol`; };
   const trAvg = (D.trn || []).length ? D.trn[D.trn.length - 1].avg : null;
+  const upd = at ? new Date(at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '—';
 
   const secOz = () => {
-    let h = `<div class="pp-hero pp-span"><div class="pp-av${av && AV ? ' pp-avi' : ''}">${av && AV ? `<img src="${AV.url(av)}" alt="">` : esc(ini)}</div><div style="flex:1;min-width:0"><h1>${veli ? esc(D.name) : 'Merhaba ' + esc(first) + '! 👋'}</h1><p>${esc(D.cls)}${D.no ? ' · No ' + esc(D.no) : ''} · ${esc(D.school)}</p><p>${esc(D.teacher)}${D.term ? ' · ' + esc(D.term) : ''}</p>${!veli && AV && onAvatar ? '<button class="pp-ave" data-pp="av">🎨 Avatarımı düzenle</button>' : ''}<span class="pp-chip">Son güncelleme: ${at ? new Date(at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '—'}</span></div></div>`;
-    h += `<div class="pp-kp pp-k4 pp-span"><button class="pp-k" data-go="rz"><b>${nb}</b><small>🏅 Rozet</small></button><button class="pp-k" data-go="rz"><b class="${(lg.net || 0) >= 0 ? 'pp-pos' : 'pp-neg'}">${sgn(lg.net || 0)}</b><small>🏆 Lig puanı${lg.r ? ' · ' + lg.r + '/' + lg.n : ''}</small></button><button class="pp-k" data-go="od"><b>${hwN ? '%' + pct(hwY, hwN) : '—'}</b><small>📝 Ödev</small></button><button class="pp-k" data-go="${trAvg != null ? 'nt' : 'dn'}"><b>${trAvg != null ? fmt(trAvg) : lastEx ? fmt(lastEx.t) : '—'}</b><small>${trAvg != null ? '📑 Türkçe ort.' : '📊 Son net'}</small></button></div>`;
+    let h = `<div class="pp-c pp-id pp-span"><div class="pp-idb"><span>${esc(D.cls || '')}${D.no ? ' · No ' + esc(D.no) : ''}</span><span>${esc(D.term || '')}</span></div><div class="pp-idc"><div class="pp-av2x">${av && AV ? `<img src="${AV.url(av)}" alt="">` : esc(ini)}</div><div class="pp-idt"><h1>${veli ? esc(D.name) : 'Merhaba ' + esc(first) + '!'}</h1><p>${I('school')}${esc(D.school || '')}</p>${D.teacher ? `<p>${I('user')}${esc(D.teacher)}</p>` : ''}<div class="pp-idx"><span class="pp-pill">${I('history')}Güncelleme: ${upd}</span>${!veli && AV && onAvatar ? `<button class="pp-btn" data-pp="av">${I('palette')}Avatarımı düzenle</button>` : ''}</div></div></div></div>`;
+    const kt = (t, icon, val, txt, go, cls) => `<button class="pp-kt t-${t}" data-go="${go}"><i>${I(icon)}</i><b class="${cls || ''}">${val}</b><small>${txt}</small></button>`;
+    h += `<div class="pp-kq pp-span">${kt('pu', 'medal', nb, 'Rozet', 'rz')}${kt('or', 'trophy', sgn(lg.net || 0), 'Lig puanı' + (lg.r ? ' · ' + lg.r + '/' + lg.n : ''), 'rz', (lg.net || 0) < 0 ? 'pp-neg' : '')}${kt('gr', 'check', hwN ? '%' + pct(hwY, hwN) : '—', 'Ödev', 'od')}${trAvg != null ? kt('bl', 'doc', fmt(trAvg), 'Türkçe ort.', 'nt') : kt('bl', 'chart', lastEx ? fmt(lastEx.t) : '—', 'Son net', 'dn')}</div>`;
     const H = lg.h || [];
-    h += `<div class="pp-card"><h2>🏆 Son puan hareketleri${H.length > 5 ? '<button class="pp-more" data-go="rz">Tümü ›</button>' : ''}</h2>${H.length ? H.slice(0, 5).map(lgRow).join('') : '<p class="pp-empty">Bu dönem henüz puan hareketi yok.</p>'}</div>`;
+    h += card('or', 'trend', 'Son puan hareketleri', H.length ? H.slice(0, 5).map(lgRow).join('') : none('star', 'Bu dönem henüz puan hareketi yok.'), H.length > 5 ? more('rz', 'Tümü') : '');
     const T = D.trk || [];
-    h += `<div class="pp-card"><h2>📝 Ödev ve takip${T.length ? '<button class="pp-more" data-go="od">Ayrıntı ›</button>' : ''}</h2>${T.length ? T.slice(0, 6).map(t => `<div class="pp-mini"><span style="font-size:20px">${t.em}</span><span class="pp-rt"><b>${esc(t.ti)}</b>${t.mode !== 'count' ? `<div class="pp-bar"><i style="width:${pct((t.c || {}).y || 0, t.tot)}%"></i></div>` : `<small class="pp-mut">${t.sum} ${esc(t.unit)}</small>`}</span>${t.mode !== 'count' ? `<span class="pp-pv">%${pct((t.c || {}).y || 0, t.tot)}</span>` : ''}</div>`).join('') : '<p class="pp-empty">Henüz kontrol kaydı yok.</p>'}${D.abs && (D.abs.n || D.abs.e) ? `<div class="pp-mini"><span style="font-size:20px">🗓</span><span class="pp-rt"><b>Devamsızlık</b></span><span class="pp-pv" style="font-size:13px">Gelmedi ${D.abs.n} · İzinli ${D.abs.e}</span></div>` : ''}</div>`;
+    h += card('gr', 'clip', 'Ödev ve takip', (T.length ? T.slice(0, 6).map(t => `<div class="pp-ln"><span class="pp-em">${t.em}</span><span class="pp-rt"><b>${esc(t.ti)}</b>${t.mode !== 'count' ? `<div class="pp-pb"><i style="width:${pct((t.c || {}).y || 0, t.tot)}%"></i></div>` : `<small>${t.sum} ${esc(t.unit)}</small>`}</span>${t.mode !== 'count' ? `<span class="pp-val z">%${pct((t.c || {}).y || 0, t.tot)}</span>` : ''}</div>`).join('') : none('clip', 'Henüz kontrol kaydı yok.')) + (D.abs && (D.abs.n || D.abs.e) ? `<div class="pp-ln"><span class="pp-em">${I('cal')}</span><span class="pp-rt"><b>Devamsızlık</b><small>Gelmedi ${D.abs.n} gün · İzinli ${D.abs.e} gün</small></span></div>` : ''), T.length ? more('od', 'Ayrıntı') : '');
     return h;
   };
-  const secOd = () => `<div class="pp-card"><h2>📝 Ödev ve takip performansı</h2><div class="pp-trk">` + ((D.trk || []).length ? (D.trk || []).map(t => {
+  const secOd = () => card('gr', 'clip', 'Ödev ve takip performansı', `<div class="pp-trk">` + ((D.trk || []).length ? (D.trk || []).map(t => {
     const c = t.c || {}, ok = c.y || 0, sy = t.mode === 'pm' ? SYpm : t.mode === 'att' ? SYatt : SY;
-    return `<div class="pp-row" style="display:block"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:22px">${t.em}</span><span class="pp-rt"><b>${esc(t.ti)}</b><small>${trSub(t)}</small></span>${t.mode !== 'count' ? `<span class="pp-pv">%${pct(ok, t.tot)}</span>` : ''}</div>${t.mode !== 'count' ? `<div class="pp-bar"><i style="width:${pct(ok, t.tot)}%"></i></div>` : ''}<div class="pp-dots">${t.rec.slice().reverse().map(r => `<span class="s-${r.s}" title="${esc(fd(r.d))}${r.k ? ' · ' + esc(r.k) : ''}${r.nt ? ' · ' + esc(r.nt) : ''}">${t.mode === 'count' ? (r.v == null ? '·' : r.v) : (sy[r.s] || '·')}</span>`).join('')}</div></div>`;
-  }).join('') : '<p class="pp-empty">Henüz kontrol kaydı yok.</p>') + `</div>` +
-    `<div class="pp-row"><span style="font-size:22px">📚</span><span class="pp-rt"><b>Okunan kitap: ${D.books || 0}</b>${(D.bookNames || []).length ? `<div class="pp-books">${D.bookNames.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : ''}</span></div>` +
-    (D.abs && (D.abs.n || D.abs.e) ? `<div class="pp-row"><span style="font-size:22px">🗓</span><span class="pp-rt"><b>Devamsızlık</b><small>Gelmedi ${D.abs.n} gün · İzinli ${D.abs.e} gün</small></span></div>` : '') + `</div>`;
+    return `<div class="pp-tr"><div style="display:flex;gap:11px;align-items:center"><span class="pp-em">${t.em}</span><span class="pp-rt" style="flex:1;min-width:0"><b style="display:block;font-size:14.5px;font-weight:800">${esc(t.ti)}</b><small style="display:block;font-size:12px;font-weight:700;color:var(--mut)">${trSub(t)}</small></span>${t.mode !== 'count' ? `<span class="pp-val z">%${pct(ok, t.tot)}</span>` : ''}</div>${t.mode !== 'count' ? `<div class="pp-pb"><i style="width:${pct(ok, t.tot)}%"></i></div>` : ''}<div class="pp-dt">${t.rec.slice().reverse().map(r => `<span class="s-${r.s}" title="${esc(fd(r.d))}${r.k ? ' · ' + esc(r.k) : ''}${r.nt ? ' · ' + esc(r.nt) : ''}">${t.mode === 'count' ? (r.v == null ? '·' : r.v) : (sy[r.s] || '·')}</span>`).join('')}</div></div>`;
+  }).join('') : none('clip', 'Henüz kontrol kaydı yok.')) + `</div>`) +
+    `<div class="pp-g2 pp-sec" style="animation:none">` + card('pu', 'books', 'Okunan kitaplar · ' + (D.books || 0), (D.bookNames || []).length ? `<div class="pp-chips">${D.bookNames.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : none('bookopen', 'Henüz kitap kaydı yok.')) +
+    (D.abs && (D.abs.n || D.abs.e) ? card('rd', 'cal', 'Devamsızlık', `<div class="pp-ls"><div><b>${D.abs.n}</b><small>Gelmedi (gün)</small></div><div><b>${D.abs.e}</b><small>İzinli (gün)</small></div></div>`) : '') + `</div>`;
   const secNt = () => {
     let h = '';
-    if ((D.trn || []).length) h += `<div class="pp-card"><h2>📝 Türkçe notları</h2>` + D.trn.map(T => {
-      const e = T.d || {}, cell = (k, lab, cls) => `<div class="pp-tn${cls ? ' ' + cls : ''}"><small>${lab}</small><b class="${gcl(e[k])}">${e[k] ?? '—'}</b></div>`;
+    if ((D.trn || []).length) h += card('bl', 'doc', 'Türkçe notları', D.trn.map(T => {
+      const e = T.d || {}, cell = (k, lb, cls) => `<div class="pp-tn${cls ? ' ' + cls : ''}"><small>${lb}</small><b class="${gcl(e[k])}">${e[k] ?? '—'}</b></div>`;
       const exm = n => { const s = T['s' + n], f = T['f' + n]; return `<div class="pp-te"><div class="pp-teh">${n}. Sınav</div><div class="pp-tg">${cell('y' + n, 'Yazılı')}${cell('d' + n, 'Dinleme')}${cell('k' + n, 'Konuşma')}<div class="pp-tn pp-tns"><small>Sınav puanı</small><b class="${gcl(s)}">${s == null ? '—' : fmt(s) + (f ? '' : '*')}</b></div></div></div>`; };
-      return `<div class="pp-mut" style="margin:4px 0 8px;font-weight:900">${esc(T.lab)}</div>${exm(1)}${T.e2 ? exm(2) : ''}${T.pf ? `<div class="pp-te"><div class="pp-teh pp-tep">Performans</div><div class="pp-tg pp-tg2">${cell('p1', '1. Performans')}${cell('p2', '2. Performans')}</div></div>` : ''}<div class="pp-tav"><span>Türkçe ortalaması</span><b class="${gcl(T.avg)}">${fmt(T.avg)}</b></div><p class="pp-mut" style="margin:6px 0 4px;font-size:12px">Sınav puanı: Yazılı %${T.w[0]} · Dinleme %${T.w[1]} · Konuşma %${T.w[2]}${(T.f1 && T.f2) ? '' : ' · * eksik notla hesaplandı'}. Ortalama: sınav puanları ve performans notlarının ortalaması.</p>`;
-    }).join('') + `</div>`;
-    h += `<div class="pp-card"><h2>📑 Bütün dersler</h2>` + ((D.grades || []).length ? D.grades.slice().reverse().map(T => {
+      return `<div class="pp-mut" style="margin:0 0 8px;font-weight:900">${esc(T.lab)}</div>${exm(1)}${T.e2 ? exm(2) : ''}${T.pf ? `<div class="pp-te"><div class="pp-teh pp-tep">Performans</div><div class="pp-tg pp-tg2">${cell('p1', '1. Performans')}${cell('p2', '2. Performans')}</div></div>` : ''}<div class="pp-tav"><span>Türkçe ortalaması</span><b class="${gcl(T.avg)}">${fmt(T.avg)}</b></div><p class="pp-mut" style="margin:8px 0 0;font-size:12px">Sınav puanı: Yazılı %${T.w[0]} · Dinleme %${T.w[1]} · Konuşma %${T.w[2]}${(T.f1 && T.f2) ? '' : ' · * eksik notla hesaplandı'}. Ortalama: sınav puanları ve performans notlarının ortalaması.</p>`;
+    }).join(''));
+    h += card('tl', 'note', 'Bütün dersler', (D.grades || []).length ? D.grades.slice().reverse().map(T => {
       const ks = ['y1', 'y2', 'y3', 'p1', 'p2', 'p3', 'pr'].filter(k => Object.values(T.d).some(x => x[k] != null));
       const lb = { y1: '1. Yazılı', y2: '2. Yazılı', y3: '3. Yazılı', p1: '1. Perf.', p2: '2. Perf.', p3: '3. Perf.', pr: 'Proje' };
-      return `<div class="pp-mut" style="margin:4px 0 6px;font-weight:900">${esc(T.lab)}</div><div class="pp-tw"><table><thead><tr><th>Ders</th>${ks.map(k => `<th>${lb[k]}</th>`).join('')}<th>Ort.</th></tr></thead><tbody>${Object.keys(T.d).map(d => { const x = T.d[d]; return `<tr><td>${esc(d.replace(' ve Ahlak Bilgisi', '').replace(' Teknolojileri ve Yazılım', '').replace(' Eğitimi ve Spor', ''))}</td>${ks.map(k => `<td class="${gcl(x[k])}">${x[k] ?? ''}</td>`).join('')}<td class="pp-av2 ${gcl(x.a ?? x.o)}">${fmt(x.a ?? x.o)}</td></tr>`; }).join('')}</tbody></table></div>`;
-    }).join('') : '<p class="pp-empty">Henüz not girilmedi.</p>') + `</div>`;
+      return `<div class="pp-mut" style="margin:0 0 8px;font-weight:900">${esc(T.lab)}</div><div class="pp-tw"><table><thead><tr><th>Ders</th>${ks.map(k => `<th>${lb[k]}</th>`).join('')}<th>Ort.</th></tr></thead><tbody>${Object.keys(T.d).map(d => { const x = T.d[d]; return `<tr><td>${esc(d.replace(' ve Ahlak Bilgisi', '').replace(' Teknolojileri ve Yazılım', '').replace(' Eğitimi ve Spor', ''))}</td>${ks.map(k => `<td class="${gcl(x[k])}">${x[k] ?? ''}</td>`).join('')}<td class="pp-av2 ${gcl(x.a ?? x.o)}">${fmt(x.a ?? x.o)}</td></tr>`; }).join('')}</tbody></table></div>`;
+    }).join('') : none('note', 'Henüz not girilmedi.'));
     return h;
   };
   const secRz = () => {
-    let h = `<div class="pp-card"><h2>🏅 Rozetler</h2><div class="pp-bg">` + (D.badges || []).map(b => {
+    let h = card('pu', 'medal', 'Rozetler', `<div class="pp-bg">` + ((D.badges || []).length ? (D.badges || []).map(b => {
       const goal = b.next ? b.next.n : (b.got.length ? b.got[b.got.length - 1].n : 1);
-      return `<div class="pp-bc"><div class="pp-be">${b.got.length ? b.got.map(t => `<span title="${esc(t.t)}">${t.e}</span>`).join('') : '<span style="opacity:.25">' + b.ic + '</span>'}</div><b>${b.ic} ${esc(b.lab)}</b><small>${b.got.length ? 'Kazanılan: ' + b.got.map(t => esc(t.t)).join(', ') : 'Henüz rozet yok'}</small><small>${b.k === 'kd' ? 'Toplam iyilik: ' + b.cur : 'Şu an üst üste: <strong>' + b.cur + '</strong> · en iyi: ' + b.best}</small>${b.next ? `<div class="pp-bar"><i style="width:${Math.min(100, pct(b.k === 'kd' ? b.cur : b.best, goal))}%"></i></div><small>Sıradaki: ${b.next.e} ${esc(b.next.t)} (${b.next.n})</small>` : '<small>🎉 Bütün rozetler kazanıldı!</small>'}</div>`;
-    }).join('') + `</div></div>`;
-    h += `<div class="pp-card"><h2>🏆 Sınıf ligi</h2><div class="pp-kp" style="margin-bottom:10px"><div class="pp-k"><b class="${(lg.net || 0) >= 0 ? 'pp-pos' : 'pp-neg'}">${sgn(lg.net || 0)}</b><small>Puan</small></div>${lg.r ? `<div class="pp-k"><b>${lg.r}/${lg.n}</b><small>Lig sırası</small></div>` : ''}${lg.pg != null ? `<div class="pp-k"><b>${lg.pg}</b><small>Perf. notu önerisi</small></div>` : ''}<div class="pp-k"><b>${lg.sh || 0}</b><small>🛡️ Kalkan</small></div></div>` +
-      ((lg.h || []).length ? (lg.h || []).slice(0, 12).map(lgRow).join('') : '<p class="pp-empty">Bu dönem henüz puan hareketi yok.</p>') + `</div>`;
+      return `<div class="pp-bc"><div class="pp-be">${b.got.length ? b.got.map(t => `<span title="${esc(t.t)}">${t.e}</span>`).join('') : '<span style="opacity:.25">' + b.ic + '</span>'}</div><b>${b.ic} ${esc(b.lab)}</b><small>${b.got.length ? 'Kazanılan: ' + b.got.map(t => esc(t.t)).join(', ') : 'Henüz rozet yok'}</small><small>${b.k === 'kd' ? 'Toplam iyilik: ' + b.cur : 'Şu an üst üste: <strong>' + b.cur + '</strong> · en iyi: ' + b.best}</small>${b.next ? `<div class="pp-pb t-pu"><i style="width:${Math.min(100, pct(b.k === 'kd' ? b.cur : b.best, goal))}%"></i></div><small>Sıradaki: ${b.next.e} ${esc(b.next.t)} (${b.next.n})</small>` : '<small>🎉 Bütün rozetler kazanıldı!</small>'}</div>`;
+    }).join('') : none('medal', 'Henüz rozet yok.')) + `</div>`);
+    h += card('or', 'trophy', 'Sınıf ligi', `<div class="pp-ls"><div><b class="${(lg.net || 0) >= 0 ? 'pp-pos' : 'pp-neg'}">${sgn(lg.net || 0)}</b><small>Puan</small></div>${lg.r ? `<div><b>${lg.r}/${lg.n}</b><small>Lig sırası</small></div>` : ''}${lg.pg != null ? `<div><b>${lg.pg}</b><small>Perf. notu önerisi</small></div>` : ''}<div><b>${lg.sh || 0}</b><small>Kalkan</small></div></div>` +
+      ((lg.h || []).length ? (lg.h || []).slice(0, 12).map(lgRow).join('') : none('star', 'Bu dönem henüz puan hareketi yok.')));
     return h;
   };
-  const body = { oz: secOz, od: secOd, nt: secNt, dn: () => '<div class="pp-card pp-span" id="ppEx"></div>', rz: secRz, kt: () => '<div class="pp-card pp-span" id="ppLib"><h2>📚 Kitaplığım</h2><p class="pp-empty">Yükleniyor…</p></div>' }[PTAB]();
+  const body = { oz: secOz, od: secOd, nt: secNt, dn: () => '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
   const g2 = PTAB === 'oz' || PTAB === 'nt' || PTAB === 'rz';
-  let h = `<div class="pp-w"><div class="pp-tbar">${ic ? `<img src="${ic}" alt="">` : ''}<div class="pp-bt"><small>${lab}${D.cls ? ' · ' + esc(D.cls) : ''}</small><b>${PTAB === 'oz' ? 'Sınıf Pusulası' : esc(D.name || 'Sınıf Pusulası')}</b></div>${window.SPPush ? `<button class="pp-ib" data-pp="nt" aria-label="Bildirimler" title="Bildirimler">${PIC('nt')}</button>` : ''}<button class="pp-ib" data-pp="re" aria-label="Yenile" title="Yenile">${PIC('re')}</button><button class="pp-ib" data-pp="out" aria-label="Çıkış" title="Çıkış">${PIC('out')}</button></div>`;
+  const tb = tabs.map(t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}" aria-current="${t[0] === PTAB ? 'page' : 'false'}">${I(t[1])}<em>${t[2]}</em></button>`).join('');
+  let h = `<div class="pp-w"><div class="pp-top2"><div class="pp-tin"><div class="pp-brand">${ic ? `<img src="${ic}" alt="">` : ''}<div><small>${lab.toLocaleUpperCase('tr-TR')}</small><b>${PTAB === 'oz' ? 'Sınıf Pusulası' : esc(D.name || 'Sınıf Pusulası')}</b></div></div><div class="pp-tabs" role="navigation" aria-label="Bölümler">${tb.replace(/<em>/g, '<span>').replace(/<\/em>/g, '</span>')}</div><div class="pp-acts">${window.SPPush ? `<button class="pp-ib" data-pp="nt" aria-label="Bildirimler" title="Bildirimler">${I('bell')}</button>` : ''}<button class="pp-ib" data-pp="re" aria-label="Yenile" title="Yenile">${I('reset')}</button><button class="pp-ib" data-pp="out" aria-label="Çıkış" title="Çıkış">${I('out')}</button></div></div></div>`;
   h += `<div class="pp-sec${g2 ? ' pp-g2' : ''}">${body}</div>`;
-  h += `<p class="pp-foot">Bu sayfadaki bilgileri öğretmeniniz paylaşır ve kayıt girdikçe güncellenir. ${veli ? 'Giriş bilgilerinizi kimseyle paylaşmayın.' : 'Şifreni kimseye söyleme.'}</p></div>`;
-  h += `<div class="pp-nav" role="navigation" aria-label="Bölümler">${tabs.map(t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}" aria-current="${t[0] === PTAB ? 'page' : 'false'}"><span>${t[1]}</span><em>${t[2]}</em></button>`).join('')}</div>`;
+  h += `<p class="pp-foot">${I('compass')}Bilgileri öğretmeniniz paylaşır, kayıt girdikçe güncellenir. ${veli ? 'Giriş bilgilerinizi kimseyle paylaşmayın.' : 'Şifreni kimseye söyleme.'}</p></div>`;
+  h += `<div class="pp-nav" role="navigation" aria-label="Bölümler">${tb}</div>`;
   el.innerHTML = h;
   let sel = ex.length - 1;
-  const drawEx = () => { const box = el.querySelector('#ppEx'); if (!box) return; box.innerHTML = examSec(ex, sel); const c = box.querySelector('.ex-chips .on'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); };
+  const drawEx = () => { const box = el.querySelector('#ppEx'); if (!box) return; box.innerHTML = examSec(ex, sel).replace('<h2>📊 Deneme sonuçları', '<h2 class="pp-ch" style="margin-top:2px">' + I('chart') + 'Deneme sonuçları'); const c = box.querySelector('.ex-chips .on'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); };
   drawEx();
   if (PTAB === 'kt' && !veli && lib) libInit(el.querySelector('#ppLib'), lib);
   const again = () => renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib);
