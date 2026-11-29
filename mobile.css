@@ -1,0 +1,151 @@
+/* ================= SINIF PUSULASI · KÜÇÜK EKRAN TASARIMI (telefon, ≤599px) =================
+   Genel görünüm aynı kalır. Amaç: daha az kaydırma, başparmakla rahat erişim, okunur yazılar,
+   sıkışmışlık hissi olmadan nefes alan boşluklar. Yalnız dar ekranlarda devreye girer;
+   tablet, bilgisayar ve akıllı tahta görünümü değişmez. */
+@media (max-width:599px){
+  :root{--mbar:64px;--msafe:env(safe-area-inset-bottom,0px)}
+
+  /* ---------- yazı ölçeği ---------- */
+  body{font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+  .mut,p.mut,div.mut{font-size:13.5px!important;line-height:1.4}
+  small{font-size:12.5px}
+  .pill{font-size:12.5px!important}
+  .card h3,.mb h3{font-size:18px!important;line-height:1.25}
+  .sec,.rggh{font-size:12.5px!important;letter-spacing:.06em;margin:16px 4px 8px!important}
+
+  /* ---------- başlık: ince üst şerit ---------- */
+  .hd{padding:calc(8px + env(safe-area-inset-top,0px)) 14px 6px!important}
+  .hd .in{flex-wrap:nowrap!important;gap:10px!important;min-height:44px}
+  .hd .sptl{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+  .hd .sptl svg{width:34px!important;height:34px!important;flex:none}
+  html body.sptop.mbar header.hd div.in,html body.mbar header.hd div.in{grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;padding:5px 6px 5px 8px!important}
+  html body.sptop.mbar header.hd .sptl,html body.mbar header.hd .sptl{justify-content:flex-start!important;padding-left:2px!important;min-width:0}
+  html body.sptop.mbar header.hd .sptl>div,html body.mbar header.hd .sptl>div{display:block!important;min-width:0}
+  html body.sptop.mbar header.hd .sptr,html body.mbar header.hd .sptr{justify-content:flex-end!important;gap:8px}
+  html body.sptop.mbar header.hd .hun,html body.mbar header.hd .hun{display:inline-block!important}
+  .hd h1{font-size:19px!important;line-height:1.1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hd .eb{font-size:10.5px!important}
+  .hd .sptr{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
+  .hd .hun{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+
+  /* ---------- alt gezinme çubuğu ---------- */
+  #mnav{position:fixed;left:0;right:0;bottom:0;z-index:35;padding:6px 8px calc(6px + var(--msafe));
+    background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+    border-top:1px solid var(--glb,rgba(37,64,107,.12));box-shadow:0 -6px 24px rgba(20,40,80,.08)}
+  #mnav #nav{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:2px!important;margin:0!important;padding:0!important;
+    background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+    position:static!important;width:auto!important;max-width:none!important;border-radius:0!important}
+  #mnav #nav>button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:var(--mbar)!important;min-height:0!important;
+    padding:4px 0!important;margin:0!important;border:0!important;border-radius:16px!important;background:none!important;box-shadow:none!important;color:var(--mut)!important;position:relative;min-width:0}
+  #mnav #nav>button .ni{display:grid;place-items:center;width:44px;height:30px;border-radius:15px;transition:background .18s,transform .18s}
+  #mnav #nav>button .ni .ico,#mnav #nav>button .ni svg{width:23px!important;height:23px!important}
+  #mnav #nav>button .ni img.bbni{width:24px!important;height:24px!important;border-radius:50%}
+  #mnav #nav>button .nl{display:none!important}
+  #mnav #nav>button .ns{display:block!important;font-size:11.5px!important;font-weight:800;line-height:1;letter-spacing:0;white-space:nowrap}
+  #mnav #nav>button.on{color:var(--tx)!important}
+  #mnav #nav>button.on .ni{background:var(--yl,#FFE08A);transform:translateY(-1px)}
+  #mnav #nav>button[data-t="kulup"],#mnav #nav>button[data-t="settings"]{display:none!important}
+  #mnav #nav>button.mmore.on .ni{background:var(--yl,#FFE08A)}
+  #mnav #nav>button .bbnb,#mnav #nav>button .nbd{position:absolute;top:4px;right:calc(50% - 22px)}
+  html.mbar{padding-bottom:calc(var(--mbar) + 14px + var(--msafe))!important}
+
+  /* yüzen düğmeler alt çubuğun üstüne */
+  body.mbar .fab{bottom:calc(var(--mbar) + 26px + var(--msafe))!important;width:56px!important;height:56px!important}
+  body.mbar .cmp,body.mbar .dice,body.mbar.ishome .dice{bottom:calc(var(--mbar) + 26px + var(--msafe))!important}
+  body.mbar .ts{bottom:calc(var(--mbar) + 24px + var(--msafe))!important}
+
+  /* "Daha" sayfası */
+  #mmore{position:fixed;inset:0;z-index:45;background:rgba(20,40,80,.28);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:flex-end}
+  #mmore[hidden]{display:none}
+  #mmore .msh{width:100%;background:var(--card,#fff);border-radius:26px 26px 0 0;padding:10px 14px calc(18px + var(--msafe));animation:mUp .26s cubic-bezier(.2,.9,.25,1)}
+  #mmore .msh:before{content:"";display:block;width:42px;height:5px;border-radius:3px;background:var(--bd);margin:0 auto 12px}
+  #mmore .mit{display:flex;align-items:center;gap:14px;width:100%;padding:14px 12px;border:0;border-radius:16px;background:none;color:var(--tx);font:inherit;font-size:16.5px;font-weight:800;text-align:left}
+  #mmore .mit:active{background:var(--bd)}
+  #mmore .mit .mi{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--gl,#F2F8FF);border:1px solid var(--glb,#D5E5F8);flex:none}
+  #mmore .mit .mi svg,#mmore .mit .mi .ico{width:22px;height:22px}
+  #mmore .mit small{display:block;font-weight:600;color:var(--mut);font-size:13px;margin-top:2px}
+  #mmore .mit.on .mi{background:var(--yl,#FFE08A)}
+  @keyframes mUp{from{transform:translateY(100%)}to{transform:none}}
+
+  /* ---------- pencereler alttan açılır sayfa ---------- */
+  .md{align-items:flex-end!important;padding:0!important}
+  .md .mb{max-width:none!important;width:100%!important;border-radius:26px 26px 0 0!important;max-height:calc(92vh - env(safe-area-inset-top,0px))!important;
+    padding:12px 16px calc(18px + var(--msafe))!important;animation:mUp .26s cubic-bezier(.2,.9,.25,1)!important;border-width:1px!important}
+  .md .mb:before{content:"";display:block;width:42px;height:5px;border-radius:3px;background:var(--bd);margin:0 auto 10px}
+  .md .mb .acts{position:sticky;bottom:calc(-18px - var(--msafe));background:inherit;padding-top:10px;padding-bottom:4px;margin-bottom:-4px;z-index:2}
+
+  /* ---------- kartlar ve boşluklar ---------- */
+  #view{padding-left:12px!important;padding-right:12px!important}
+  .card{padding:14px!important;margin-bottom:10px!important;border-radius:20px!important}
+  .btn{min-height:44px}
+  input,select,textarea{font-size:16px!important}
+
+  /* ---------- Ana Sayfa ---------- */
+  .hl .hr{min-height:0!important;padding:9px 0!important}
+  .hl .hr .el{font-size:14.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cal .calw,.cal .calt{font-size:12px!important}
+  .hq .qtxt{font-size:17px!important;line-height:1.35!important}
+  .bshow .bnm{font-size:14px}
+
+  /* ---------- Sınıf listesi: tek satır, dokununca açılır ---------- */
+  .srow{grid-template-columns:40px 54px minmax(0,1fr) 40px!important;grid-auto-rows:auto;gap:6px 8px!important;padding:8px 0!important}
+  .srow>input:nth-of-type(3),.srow>input:nth-of-type(4),.srow>.srdel{display:none!important}
+  .srow:focus-within{background:var(--gl,rgba(242,248,255,.8));border-radius:16px;padding:8px!important;margin:4px -8px;grid-template-columns:40px 54px minmax(0,1fr) 40px!important}
+  .srow:focus-within>input:nth-of-type(3){display:block!important;grid-column:2/4;grid-row:2}
+  .srow:focus-within>input:nth-of-type(4){display:block!important;grid-column:2/4;grid-row:3}
+  .srow:focus-within>.srdel{display:grid!important;grid-column:4;grid-row:2/4;align-self:center;justify-self:center}
+  .srow>input{height:42px!important;padding:0 10px!important}
+  .srow>input:nth-of-type(1){text-align:center;padding:0 4px!important}
+  .srow:not(:focus-within)>input{border-color:transparent!important;background:transparent!important;box-shadow:none!important}
+  .srow>input:nth-of-type(2):not(:focus){font-weight:800}
+  .srow>.sph{grid-column:1;grid-row:1}
+  .srow>input:nth-of-type(1){grid-column:2;grid-row:1}
+  .srow>input:nth-of-type(2){grid-column:3;grid-row:1}
+  .srow .srcard{grid-column:4;grid-row:1;width:40px!important;height:40px!important}
+  .srow.h{display:none!important}
+
+  /* ---------- Sınıf merkezi sekmeleri ---------- */
+  .hubt button{font-size:12px!important}
+  .hubc button{min-height:44px}
+
+  /* ---------- Rehberlik kutucukları: daha kısa ---------- */
+  .rgtiles{gap:10px!important}
+  .rgtile{display:grid!important;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto;column-gap:9px;row-gap:1px;align-items:center;
+    min-height:68px!important;padding:11px 10px!important;border-radius:18px!important;text-align:left}
+  .rgtile .rgti{grid-row:1/3;width:32px!important;height:32px!important;border-radius:11px!important}
+  .rgtile .rgti .ico{width:18px!important;height:18px!important}
+  .rgtile b{font-size:14px!important;line-height:1.2!important;align-self:end}
+  .rgtile small{font-size:12px!important;line-height:1.25!important;align-self:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  .rgtile small *{font-size:11px!important}
+  .rghero{padding:16px!important}
+  .rghero .rgt{font-size:22px!important}
+
+  /* ---------- Birebir: kenar menüsü üstte yatay şerit ---------- */
+  .bbL.col{display:block!important}
+  .bbL .bbside{display:flex!important;flex-direction:row!important;align-items:center;gap:4px!important;width:auto!important;height:auto!important;min-height:0!important;
+    overflow-x:auto;overflow-y:hidden;position:sticky;top:0;z-index:5;padding:6px!important;margin:0 0 10px!important;border-radius:18px!important;scrollbar-width:none}
+  .bbL .bbside::-webkit-scrollbar{display:none}
+  .bbL .bbside .bbsh,.bbL .bbside .bbtog,.bbL .bbside .bbsep{display:none!important}
+  .bbL .bbside .bbsi{flex:none;width:auto!important;min-width:46px;height:44px!important;padding:0 10px!important;display:flex!important;align-items:center;gap:6px;border-radius:14px!important}
+  .bbL .bbside .bbsi.on .bbsl,.bbL .bbside .bbsi.on span:not(.bbsic){display:inline!important}
+  .bbL .bbmain{width:auto!important;margin:0!important}
+  .bbkp small{font-size:12px!important}
+  .bbkp b{font-size:20px!important}
+
+  /* ---------- Görevler ve listeler ---------- */
+  .lst .lr{min-height:0!important;padding:10px 4px!important}
+  .lst .lr .lt{font-size:16px!important}
+
+  /* ---------- Ayarlar ---------- */
+  .setrow,.sett{min-height:52px}
+}
+@media (max-width:599px) and (prefers-color-scheme:dark){
+  #mnav{background:rgba(20,30,50,.97);border-top-color:rgba(255,255,255,.08)}
+  #mmore .msh{background:#1B2638}
+  html body.mbar header.hd h1,html body.mbar header.hd .hun{color:#25406B!important}
+}
+@media (max-width:360px){
+  #mnav #nav>button .ns{font-size:10.5px!important}
+  #mnav #nav>button .ni{width:38px}
+  .hd h1{font-size:17px!important}
+}

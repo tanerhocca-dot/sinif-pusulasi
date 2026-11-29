@@ -10,6 +10,8 @@ on:
       - 'cloud.js'
       - 'push.js'
       - 'config.js'
+      - 'mobile.css'
+      - 'mobile.js'
       - '.github/workflows/android.yml'
 
 permissions:
