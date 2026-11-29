@@ -227,8 +227,49 @@ function libInit(box, lib) {
   draw();
   lib.load().then(R => { if (Array.isArray(R)) { L = R; try { localStorage.setItem(LBK, JSON.stringify(L)); } catch (e) {} draw(); } }).catch(() => {});
 }
+
+/* ---- uygulama düzeni: sekmeler, yapışkan üst bar, alt sekme çubuğu (29 Kasım 2026) ---- */
+const CSS2 = `
+body.spport,html.spport{background:#EEF5FD}
+#spP{background:radial-gradient(900px 420px at 50% -120px,#CFE6FB,transparent 70%),linear-gradient(180deg,#EEF5FD,#FFF9E8 70%);padding:0 14px calc(104px + env(safe-area-inset-bottom,0px));scroll-behavior:smooth}
+#spP .pp-w{max-width:1120px;gap:12px}
+#spP .pp-tbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;margin:0 -14px;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px;background:rgba(238,245,253,.78);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);border-bottom:1px solid rgba(213,229,248,.9)}
+#spP .pp-tbar>img{width:36px;height:36px;border-radius:10px;flex:none}
+#spP .pp-bt{flex:1;min-width:0;line-height:1.15}#spP .pp-bt small{display:block;font-size:10.5px;font-weight:900;letter-spacing:.1em;color:#5E7598;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#spP .pp-bt b{display:block;font-size:17px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spP .pp-ib{width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(37,64,107,.08);color:#25406B;font:inherit;font-size:17px;font-weight:900;cursor:pointer;display:grid;place-items:center;transition:background .15s,transform .1s}#spP .pp-ib:active{transform:scale(.92);background:rgba(37,64,107,.16)}
+#spP .pp-sec{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;animation:ppIn .22s ease-out}
+@keyframes ppIn{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){#spP .pp-sec{animation:none}}
+#spP .pp-card,#spP .pp-hero{background:rgba(255,255,255,.86);border:1.5px solid #DCE8F7;border-radius:22px;box-shadow:0 10px 26px -18px rgba(37,64,107,.45);padding:14px}
+#spP .pp-hero{flex-wrap:nowrap;gap:12px;padding:14px}
+#spP .pp-hero h1{font-size:21px}#spP .pp-hero p{font-size:13px;margin-top:2px}
+#spP .pp-av{width:58px;height:58px;font-size:21px;border-width:2px}#spP .pp-avi{width:66px;height:66px}
+#spP .pp-ave{box-shadow:none;border-width:1.5px;font-size:12.5px;padding:4px 11px;margin-top:6px}
+#spP .pp-chip{border:0;background:#EAF3FE;color:#4F6A95;font-size:11.5px;margin-top:6px}
+#spP .pp-kp{gap:8px}#spP .pp-k{border-radius:18px;padding:10px 6px;border:1.5px solid #DCE8F7;background:rgba(255,255,255,.86);cursor:pointer;font:inherit;color:inherit;transition:transform .1s}#spP .pp-k:active{transform:scale(.96)}#spP .pp-k b{font-size:22px}#spP .pp-k small{font-size:11.5px}
+#spP h2{font-size:16.5px;margin:0 0 8px}#spP .pp-more{margin-left:auto;border:0;background:none;font:inherit;font-size:13px;font-weight:900;color:#3D7CC9;cursor:pointer;padding:4px 0}
+#spP .pp-mini{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #EAF2FC}#spP .pp-mini:first-of-type{border-top:0}#spP .pp-mini .pp-rt{flex:1;min-width:0}#spP .pp-mini .pp-rt b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#spP .pp-mini .pp-bar{margin-top:5px;height:7px}
+#spP .pp-dots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}#spP .pp-dots::-webkit-scrollbar{display:none}#spP .pp-dots span{flex:none}
+#spP .pp-trk{display:grid;grid-template-columns:minmax(0,1fr);gap:0 18px}
+#spP .pp-foot{margin:2px 0 0}
+#spP .pp-nav{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 20px));display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:6px;border-radius:26px;background:rgba(255,255,255,.84);-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);border:1px solid rgba(213,229,248,.95);box-shadow:0 14px 34px -14px rgba(37,64,107,.5)}
+#spP .pp-nav button{border:0;background:none;font:inherit;color:#6B809F;font-weight:800;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 5px;border-radius:20px;cursor:pointer;min-width:0;transition:background .15s,color .15s}
+#spP .pp-nav button span{font-size:20px;line-height:1.1;filter:grayscale(.6);opacity:.8;transition:filter .15s,opacity .15s}
+#spP .pp-nav button.on{background:#FFE9A8;color:#25406B}#spP .pp-nav button.on span{filter:none;opacity:1}
+#spP .pp-nav button em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media(min-width:820px){
+ #spP .pp-g2{grid-template-columns:repeat(2,minmax(0,1fr))}#spP .pp-g2>.pp-span{grid-column:1/-1}#spP .pp-g2>:only-child{grid-column:1/-1}
+ #spP .pp-trk{grid-template-columns:repeat(2,minmax(0,1fr))}#spP .pp-trk>.pp-row{border-top:1px solid #EAF2FC!important}
+ #spP .pp-bg{grid-template-columns:repeat(2,1fr)}
+}
+@media(min-width:1100px){#spP .pp-bg{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){#spP .pp-k4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#spP .pp-k4 .pp-k{padding:9px 2px;border-radius:16px}#spP .pp-k4 .pp-k b{font-size:18px}#spP .pp-k4 .pp-k small{font-size:10.5px;display:block;line-height:1.2}#spP .pp-row{padding:7px 0}#spP .pp-hero h1{font-size:19px}}
+@media(max-width:380px){#spP .pp-nav button{font-size:10.5px}#spP .pp-nav button span{font-size:18px}}
+`;
+const PIC = k => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{nt:'<path d="M6 10a6 6 0 1 1 12 0c0 5.5 2 7 2 7H4s2-1.5 2-7"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',re:'<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V8.5h-4"/>',out:'<path d="M14 4.5h4a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-4"/><path d="M10 16.5 5.5 12 10 7.5M5.5 12H15"/>'}[k]}</svg>`;
+let PTAB = 'oz'; try { PTAB = sessionStorage.getItem('sp-ptab') || 'oz'; } catch (e) {}
 export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
-  if (!document.getElementById('spPcss')) { const s = document.createElement('style'); s.id = 'spPcss'; s.textContent = CSS; document.head.appendChild(s); }
+  if (!document.getElementById('spPcss')) { const s = document.createElement('style'); s.id = 'spPcss'; s.textContent = CSS + CSS2; document.head.appendChild(s); }
   document.body.classList.add('spport');
   let el = document.getElementById('spP'); if (!el) { el = document.createElement('div'); el.id = 'spP'; document.body.appendChild(el); }
   const ic = (document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '';
@@ -239,59 +280,70 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   const av = ov && ov.at > (at || 0) ? ov.av : D.av, AV = window.SPAvatar;
   const hwT = (D.trk || []).filter(t => t.mode === 'status'), hwY = hwT.reduce((a, t) => a + (t.c.y || 0), 0), hwN = hwT.reduce((a, t) => a + t.tot, 0);
   const nb = (D.badges || []).reduce((a, b) => a + b.got.length, 0);
-  let h = `<div class="pp-w">
-  <div class="pp-top">${ic ? `<img src="${ic}" alt="">` : ''}<div class="pp-tt"><small>${D.club ? (esc(D.ck || 'KULÜP/DYK').toLocaleUpperCase('tr-TR') + ' · ' + (veli ? 'VELİ' : 'ÖĞRENCİ')) : (veli ? 'VELİ SAYFASI' : 'ÖĞRENCİ SAYFASI')}</small><b>Sınıf Pusulası</b></div><div class="pp-tb">${window.SPPush ? `<button data-pp="nt" class="pp-nt" aria-label="Bildirimler">🔔<span>Bildirimler</span></button>` : ''}<button data-pp="re">⟳ Yenile</button><button data-pp="out">Çıkış</button></div></div>
-  <div class="pp-hero"><div class="pp-av${av && AV ? ' pp-avi' : ''}">${av && AV ? `<img src="${AV.url(av)}" alt="">` : esc(ini)}</div><div style="flex:1;min-width:200px"><h1>${veli ? esc(D.name) : 'Merhaba ' + esc(first) + '! 👋'}</h1><p>${esc(D.cls)}${D.no ? ' · No ' + esc(D.no) : ''} · ${esc(D.school)}</p><p>${esc(D.teacher)} · ${esc(D.term || '')}</p>${!veli && AV && onAvatar ? '<button class="pp-ave" data-pp="av">🎨 Avatarımı düzenle</button>' : ''}<span class="pp-chip">Son güncelleme: ${at ? new Date(at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '—'}</span></div></div>
-  <div class="pp-kp"><div class="pp-k"><b>${nb}</b><small>🏅 Rozet</small></div><div class="pp-k"><b class="${(lg.net || 0) >= 0 ? 'pp-pos' : 'pp-neg'}">${(lg.net || 0) > 0 ? '+' : ''}${lg.net || 0}</b><small>🏆 Lig puanı${lg.r ? ' · ' + lg.r + '/' + lg.n : ''}</small></div><div class="pp-k"><b>${hwN ? '%' + pct(hwY, hwN) : '—'}</b><small>📝 Ödev tamamlama</small></div><div class="pp-k"><b>${lastEx ? fmt(lastEx.t) : '—'}</b><small>📊 Son deneme neti</small></div></div>`;
+  const tabs = [['oz', '🏠', 'Özet'], ['od', '📝', 'Ödev'], ['nt', '📑', 'Notlar'], ['dn', '📊', 'Deneme'], ['rz', '🏅', 'Başarı']];
+  if (!veli && lib) tabs.push(['kt', '📚', 'Kitaplık']);
+  if (!tabs.some(t => t[0] === PTAB)) PTAB = 'oz';
+  const lab = D.club ? (esc(D.ck || 'KULÜP/DYK').toLocaleUpperCase('tr-TR') + ' · ' + (veli ? 'VELİ' : 'ÖĞRENCİ')) : (veli ? 'VELİ SAYFASI' : 'ÖĞRENCİ SAYFASI');
+  const sgn = v => (v > 0 ? '+' : '') + v;
+  const lgRow = p => `<div class="pp-row"><span style="font-size:22px">${p.e}</span><span class="pp-rt"><b>${esc(p.t)}</b><small>${fd(p.d)}${p.n ? ' · ' + esc(p.n) : ''}</small></span><span class="pp-pv ${p.v >= 0 ? 'pp-pos' : 'pp-neg'}">${sgn(p.v)}</span></div>`;
+  const trSub = t => { const c = t.c || {}; return t.mode === 'count' ? `${t.sum} ${esc(t.unit)} · ${t.tot} kayıt` : t.mode === 'att' ? `Geldi ${c.y || 0} · İzinli ${c.e || 0} · Gelmedi ${c.n || 0}` : t.mode === 'pm' ? `Okudu ${c.y || 0} · Okumadı ${c.n || 0} · ${t.tot} kontrol` : `Yaptı ${c.y || 0} · Yarım ${c.e || 0} · Yapmadı ${c.n || 0} · ${t.tot} kontrol`; };
+  const trAvg = (D.trn || []).length ? D.trn[D.trn.length - 1].avg : null;
 
-  // Türkçe notları
-  if ((D.trn || []).length) h += `<div class="pp-card"><h2>📝 Türkçe notları</h2>` + D.trn.map(T => {
-    const e = T.d || {}, cell = (k, lab, cls) => `<div class="pp-tn${cls ? ' ' + cls : ''}"><small>${lab}</small><b class="${gcl(e[k])}">${e[k] ?? '—'}</b></div>`;
-    const ex = n => { const s = T['s' + n], f = T['f' + n]; return `<div class="pp-te"><div class="pp-teh">${n}. Sınav</div><div class="pp-tg">${cell('y' + n, 'Yazılı')}${cell('d' + n, 'Dinleme')}${cell('k' + n, 'Konuşma')}<div class="pp-tn pp-tns"><small>Sınav puanı</small><b class="${gcl(s)}">${s == null ? '—' : fmt(s) + (f ? '' : '*')}</b></div></div></div>`; };
-    return `<div class="pp-mut" style="margin:4px 0 8px;font-weight:900">${esc(T.lab)}</div>${ex(1)}${T.e2 ? ex(2) : ''}${T.pf ? `<div class="pp-te"><div class="pp-teh pp-tep">Performans</div><div class="pp-tg pp-tg2">${cell('p1', '1. Performans')}${cell('p2', '2. Performans')}</div></div>` : ''}<div class="pp-tav"><span>Türkçe ortalaması</span><b class="${gcl(T.avg)}">${fmt(T.avg)}</b></div><p class="pp-mut" style="margin:6px 0 4px;font-size:12px">Sınav puanı: Yazılı %${T.w[0]} · Dinleme %${T.w[1]} · Konuşma %${T.w[2]}${(T.f1 && T.f2) ? '' : ' · * eksik notla hesaplandı'}. Ortalama: sınav puanları ve performans notlarının ortalaması.</p>`;
-  }).join('') + `</div>`;
-
-  // Kitaplığım (yalnız öğrenci)
-  if (!veli && lib) h += `<div class="pp-card" id="ppLib"><h2>📚 Kitaplığım</h2><p class="pp-empty">Yükleniyor…</p></div>`;
-  // Rozetler
-  h += `<div class="pp-card"><h2>🏅 Rozetler</h2><div class="pp-bg">` + (D.badges || []).map(b => {
-    const goal = b.next ? b.next.n : (b.got.length ? b.got[b.got.length - 1].n : 1);
-    return `<div class="pp-bc"><div class="pp-be">${b.got.length ? b.got.map(t => `<span title="${esc(t.t)}">${t.e}</span>`).join('') : '<span style="opacity:.25">' + b.ic + '</span>'}</div><b>${b.ic} ${esc(b.lab)}</b><small>${b.got.length ? 'Kazanılan: ' + b.got.map(t => esc(t.t)).join(', ') : 'Henüz rozet yok'}</small><small>${b.k === 'kd' ? 'Toplam iyilik: ' + b.cur : 'Şu an üst üste: <strong>' + b.cur + '</strong> · en iyi: ' + b.best}</small>${b.next ? `<div class="pp-bar"><i style="width:${Math.min(100, pct(b.k === 'kd' ? b.cur : b.best, goal))}%"></i></div><small>Sıradaki: ${b.next.e} ${esc(b.next.t)} (${b.next.n})</small>` : '<small>🎉 Bütün rozetler kazanıldı!</small>'}</div>`;
-  }).join('') + `</div></div>`;
-
-  // Lig
-  h += `<div class="pp-card"><h2>🏆 Sınıf ligi</h2><div class="pp-kp" style="margin-bottom:10px"><div class="pp-k"><b class="${(lg.net || 0) >= 0 ? 'pp-pos' : 'pp-neg'}">${(lg.net || 0) > 0 ? '+' : ''}${lg.net || 0}</b><small>Puan</small></div>${lg.r ? `<div class="pp-k"><b>${lg.r}/${lg.n}</b><small>Lig sırası</small></div>` : ''}${lg.pg != null ? `<div class="pp-k"><b>${lg.pg}</b><small>Performans notu önerisi</small></div>` : ''}<div class="pp-k"><b>${lg.sh || 0}</b><small>🛡️ Kalkan</small></div></div>` +
-    ((lg.h || []).length ? (lg.h || []).slice(0, 12).map(p => `<div class="pp-row"><span style="font-size:22px">${p.e}</span><span class="pp-rt"><b>${esc(p.t)}</b><small>${fd(p.d)}${p.n ? ' · ' + esc(p.n) : ''}</small></span><span class="pp-pv ${p.v >= 0 ? 'pp-pos' : 'pp-neg'}">${p.v > 0 ? '+' : ''}${p.v}</span></div>`).join('') : '<p class="pp-empty">Bu dönem henüz puan hareketi yok.</p>') + `</div>`;
-
-  // Ödev ve takip
-  h += `<div class="pp-card"><h2>📝 Ödev ve takip performansı</h2>` + ((D.trk || []).length ? (D.trk || []).map(t => {
+  const secOz = () => {
+    let h = `<div class="pp-hero pp-span"><div class="pp-av${av && AV ? ' pp-avi' : ''}">${av && AV ? `<img src="${AV.url(av)}" alt="">` : esc(ini)}</div><div style="flex:1;min-width:0"><h1>${veli ? esc(D.name) : 'Merhaba ' + esc(first) + '! 👋'}</h1><p>${esc(D.cls)}${D.no ? ' · No ' + esc(D.no) : ''} · ${esc(D.school)}</p><p>${esc(D.teacher)}${D.term ? ' · ' + esc(D.term) : ''}</p>${!veli && AV && onAvatar ? '<button class="pp-ave" data-pp="av">🎨 Avatarımı düzenle</button>' : ''}<span class="pp-chip">Son güncelleme: ${at ? new Date(at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '—'}</span></div></div>`;
+    h += `<div class="pp-kp pp-k4 pp-span"><button class="pp-k" data-go="rz"><b>${nb}</b><small>🏅 Rozet</small></button><button class="pp-k" data-go="rz"><b class="${(lg.net || 0) >= 0 ? 'pp-pos' : 'pp-neg'}">${sgn(lg.net || 0)}</b><small>🏆 Lig puanı${lg.r ? ' · ' + lg.r + '/' + lg.n : ''}</small></button><button class="pp-k" data-go="od"><b>${hwN ? '%' + pct(hwY, hwN) : '—'}</b><small>📝 Ödev</small></button><button class="pp-k" data-go="${trAvg != null ? 'nt' : 'dn'}"><b>${trAvg != null ? fmt(trAvg) : lastEx ? fmt(lastEx.t) : '—'}</b><small>${trAvg != null ? '📑 Türkçe ort.' : '📊 Son net'}</small></button></div>`;
+    const H = lg.h || [];
+    h += `<div class="pp-card"><h2>🏆 Son puan hareketleri${H.length > 5 ? '<button class="pp-more" data-go="rz">Tümü ›</button>' : ''}</h2>${H.length ? H.slice(0, 5).map(lgRow).join('') : '<p class="pp-empty">Bu dönem henüz puan hareketi yok.</p>'}</div>`;
+    const T = D.trk || [];
+    h += `<div class="pp-card"><h2>📝 Ödev ve takip${T.length ? '<button class="pp-more" data-go="od">Ayrıntı ›</button>' : ''}</h2>${T.length ? T.slice(0, 6).map(t => `<div class="pp-mini"><span style="font-size:20px">${t.em}</span><span class="pp-rt"><b>${esc(t.ti)}</b>${t.mode !== 'count' ? `<div class="pp-bar"><i style="width:${pct((t.c || {}).y || 0, t.tot)}%"></i></div>` : `<small class="pp-mut">${t.sum} ${esc(t.unit)}</small>`}</span>${t.mode !== 'count' ? `<span class="pp-pv">%${pct((t.c || {}).y || 0, t.tot)}</span>` : ''}</div>`).join('') : '<p class="pp-empty">Henüz kontrol kaydı yok.</p>'}${D.abs && (D.abs.n || D.abs.e) ? `<div class="pp-mini"><span style="font-size:20px">🗓</span><span class="pp-rt"><b>Devamsızlık</b></span><span class="pp-pv" style="font-size:13px">Gelmedi ${D.abs.n} · İzinli ${D.abs.e}</span></div>` : ''}</div>`;
+    return h;
+  };
+  const secOd = () => `<div class="pp-card"><h2>📝 Ödev ve takip performansı</h2><div class="pp-trk">` + ((D.trk || []).length ? (D.trk || []).map(t => {
     const c = t.c || {}, ok = c.y || 0, sy = t.mode === 'pm' ? SYpm : t.mode === 'att' ? SYatt : SY;
-    const sub = t.mode === 'count' ? `${t.sum} ${esc(t.unit)} · ${t.tot} kayıt` : t.mode === 'att' ? `Geldi ${c.y || 0} · İzinli ${c.e || 0} · Gelmedi ${c.n || 0}` : t.mode === 'pm' ? `Okudu ${c.y || 0} · Okumadı ${c.n || 0} · ${t.tot} kontrol` : `Yaptı ${c.y || 0} · Yarım ${c.e || 0} · Yapmadı ${c.n || 0} · ${t.tot} kontrol`;
-    return `<div class="pp-row" style="display:block"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:22px">${t.em}</span><span class="pp-rt"><b>${esc(t.ti)}</b><small>${sub}</small></span>${t.mode !== 'count' ? `<span class="pp-pv">%${pct(ok, t.tot)}</span>` : ''}</div>${t.mode !== 'count' ? `<div class="pp-bar"><i style="width:${pct(ok, t.tot)}%"></i></div>` : ''}<div class="pp-dots">${t.rec.slice().reverse().map(r => `<span class="s-${r.s}" title="${esc(fd(r.d))}${r.k ? ' · ' + esc(r.k) : ''}${r.nt ? ' · ' + esc(r.nt) : ''}">${t.mode === 'count' ? (r.v == null ? '·' : r.v) : (sy[r.s] || '·')}</span>`).join('')}</div></div>`;
-  }).join('') : '<p class="pp-empty">Henüz kontrol kaydı yok.</p>') +
+    return `<div class="pp-row" style="display:block"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:22px">${t.em}</span><span class="pp-rt"><b>${esc(t.ti)}</b><small>${trSub(t)}</small></span>${t.mode !== 'count' ? `<span class="pp-pv">%${pct(ok, t.tot)}</span>` : ''}</div>${t.mode !== 'count' ? `<div class="pp-bar"><i style="width:${pct(ok, t.tot)}%"></i></div>` : ''}<div class="pp-dots">${t.rec.slice().reverse().map(r => `<span class="s-${r.s}" title="${esc(fd(r.d))}${r.k ? ' · ' + esc(r.k) : ''}${r.nt ? ' · ' + esc(r.nt) : ''}">${t.mode === 'count' ? (r.v == null ? '·' : r.v) : (sy[r.s] || '·')}</span>`).join('')}</div></div>`;
+  }).join('') : '<p class="pp-empty">Henüz kontrol kaydı yok.</p>') + `</div>` +
     `<div class="pp-row"><span style="font-size:22px">📚</span><span class="pp-rt"><b>Okunan kitap: ${D.books || 0}</b>${(D.bookNames || []).length ? `<div class="pp-books">${D.bookNames.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : ''}</span></div>` +
     (D.abs && (D.abs.n || D.abs.e) ? `<div class="pp-row"><span style="font-size:22px">🗓</span><span class="pp-rt"><b>Devamsızlık</b><small>Gelmedi ${D.abs.n} gün · İzinli ${D.abs.e} gün</small></span></div>` : '') + `</div>`;
-
-  // Notlar
-  h += `<div class="pp-card"><h2>📑 Notlar</h2>` + ((D.grades || []).length ? D.grades.slice().reverse().map(T => {
-    const ks = ['y1', 'y2', 'y3', 'p1', 'p2', 'p3', 'pr'].filter(k => Object.values(T.d).some(x => x[k] != null));
-    const lab = { y1: '1. Yazılı', y2: '2. Yazılı', y3: '3. Yazılı', p1: '1. Perf.', p2: '2. Perf.', p3: '3. Perf.', pr: 'Proje' };
-    return `<div class="pp-mut" style="margin:4px 0 6px;font-weight:900">${esc(T.lab)}</div><div class="pp-tw"><table><thead><tr><th>Ders</th>${ks.map(k => `<th>${lab[k]}</th>`).join('')}<th>Ort.</th></tr></thead><tbody>${Object.keys(T.d).map(d => { const x = T.d[d]; return `<tr><td>${esc(d.replace(' ve Ahlak Bilgisi', '').replace(' Teknolojileri ve Yazılım', '').replace(' Eğitimi ve Spor', ''))}</td>${ks.map(k => `<td class="${gcl(x[k])}">${x[k] ?? ''}</td>`).join('')}<td class="pp-av2 ${gcl(x.a ?? x.o)}">${fmt(x.a ?? x.o)}</td></tr>`; }).join('')}</tbody></table></div>`;
-  }).join('') : '<p class="pp-empty">Henüz not girilmedi.</p>') + `</div>`;
-
-  // Denemeler
-  h += `<div class="pp-card" id="ppEx"></div>`;
-
+  const secNt = () => {
+    let h = '';
+    if ((D.trn || []).length) h += `<div class="pp-card"><h2>📝 Türkçe notları</h2>` + D.trn.map(T => {
+      const e = T.d || {}, cell = (k, lab, cls) => `<div class="pp-tn${cls ? ' ' + cls : ''}"><small>${lab}</small><b class="${gcl(e[k])}">${e[k] ?? '—'}</b></div>`;
+      const exm = n => { const s = T['s' + n], f = T['f' + n]; return `<div class="pp-te"><div class="pp-teh">${n}. Sınav</div><div class="pp-tg">${cell('y' + n, 'Yazılı')}${cell('d' + n, 'Dinleme')}${cell('k' + n, 'Konuşma')}<div class="pp-tn pp-tns"><small>Sınav puanı</small><b class="${gcl(s)}">${s == null ? '—' : fmt(s) + (f ? '' : '*')}</b></div></div></div>`; };
+      return `<div class="pp-mut" style="margin:4px 0 8px;font-weight:900">${esc(T.lab)}</div>${exm(1)}${T.e2 ? exm(2) : ''}${T.pf ? `<div class="pp-te"><div class="pp-teh pp-tep">Performans</div><div class="pp-tg pp-tg2">${cell('p1', '1. Performans')}${cell('p2', '2. Performans')}</div></div>` : ''}<div class="pp-tav"><span>Türkçe ortalaması</span><b class="${gcl(T.avg)}">${fmt(T.avg)}</b></div><p class="pp-mut" style="margin:6px 0 4px;font-size:12px">Sınav puanı: Yazılı %${T.w[0]} · Dinleme %${T.w[1]} · Konuşma %${T.w[2]}${(T.f1 && T.f2) ? '' : ' · * eksik notla hesaplandı'}. Ortalama: sınav puanları ve performans notlarının ortalaması.</p>`;
+    }).join('') + `</div>`;
+    h += `<div class="pp-card"><h2>📑 Bütün dersler</h2>` + ((D.grades || []).length ? D.grades.slice().reverse().map(T => {
+      const ks = ['y1', 'y2', 'y3', 'p1', 'p2', 'p3', 'pr'].filter(k => Object.values(T.d).some(x => x[k] != null));
+      const lb = { y1: '1. Yazılı', y2: '2. Yazılı', y3: '3. Yazılı', p1: '1. Perf.', p2: '2. Perf.', p3: '3. Perf.', pr: 'Proje' };
+      return `<div class="pp-mut" style="margin:4px 0 6px;font-weight:900">${esc(T.lab)}</div><div class="pp-tw"><table><thead><tr><th>Ders</th>${ks.map(k => `<th>${lb[k]}</th>`).join('')}<th>Ort.</th></tr></thead><tbody>${Object.keys(T.d).map(d => { const x = T.d[d]; return `<tr><td>${esc(d.replace(' ve Ahlak Bilgisi', '').replace(' Teknolojileri ve Yazılım', '').replace(' Eğitimi ve Spor', ''))}</td>${ks.map(k => `<td class="${gcl(x[k])}">${x[k] ?? ''}</td>`).join('')}<td class="pp-av2 ${gcl(x.a ?? x.o)}">${fmt(x.a ?? x.o)}</td></tr>`; }).join('')}</tbody></table></div>`;
+    }).join('') : '<p class="pp-empty">Henüz not girilmedi.</p>') + `</div>`;
+    return h;
+  };
+  const secRz = () => {
+    let h = `<div class="pp-card"><h2>🏅 Rozetler</h2><div class="pp-bg">` + (D.badges || []).map(b => {
+      const goal = b.next ? b.next.n : (b.got.length ? b.got[b.got.length - 1].n : 1);
+      return `<div class="pp-bc"><div class="pp-be">${b.got.length ? b.got.map(t => `<span title="${esc(t.t)}">${t.e}</span>`).join('') : '<span style="opacity:.25">' + b.ic + '</span>'}</div><b>${b.ic} ${esc(b.lab)}</b><small>${b.got.length ? 'Kazanılan: ' + b.got.map(t => esc(t.t)).join(', ') : 'Henüz rozet yok'}</small><small>${b.k === 'kd' ? 'Toplam iyilik: ' + b.cur : 'Şu an üst üste: <strong>' + b.cur + '</strong> · en iyi: ' + b.best}</small>${b.next ? `<div class="pp-bar"><i style="width:${Math.min(100, pct(b.k === 'kd' ? b.cur : b.best, goal))}%"></i></div><small>Sıradaki: ${b.next.e} ${esc(b.next.t)} (${b.next.n})</small>` : '<small>🎉 Bütün rozetler kazanıldı!</small>'}</div>`;
+    }).join('') + `</div></div>`;
+    h += `<div class="pp-card"><h2>🏆 Sınıf ligi</h2><div class="pp-kp" style="margin-bottom:10px"><div class="pp-k"><b class="${(lg.net || 0) >= 0 ? 'pp-pos' : 'pp-neg'}">${sgn(lg.net || 0)}</b><small>Puan</small></div>${lg.r ? `<div class="pp-k"><b>${lg.r}/${lg.n}</b><small>Lig sırası</small></div>` : ''}${lg.pg != null ? `<div class="pp-k"><b>${lg.pg}</b><small>Perf. notu önerisi</small></div>` : ''}<div class="pp-k"><b>${lg.sh || 0}</b><small>🛡️ Kalkan</small></div></div>` +
+      ((lg.h || []).length ? (lg.h || []).slice(0, 12).map(lgRow).join('') : '<p class="pp-empty">Bu dönem henüz puan hareketi yok.</p>') + `</div>`;
+    return h;
+  };
+  const body = { oz: secOz, od: secOd, nt: secNt, dn: () => '<div class="pp-card pp-span" id="ppEx"></div>', rz: secRz, kt: () => '<div class="pp-card pp-span" id="ppLib"><h2>📚 Kitaplığım</h2><p class="pp-empty">Yükleniyor…</p></div>' }[PTAB]();
+  const g2 = PTAB === 'oz' || PTAB === 'nt' || PTAB === 'rz';
+  let h = `<div class="pp-w"><div class="pp-tbar">${ic ? `<img src="${ic}" alt="">` : ''}<div class="pp-bt"><small>${lab}${D.cls ? ' · ' + esc(D.cls) : ''}</small><b>${PTAB === 'oz' ? 'Sınıf Pusulası' : esc(D.name || 'Sınıf Pusulası')}</b></div>${window.SPPush ? `<button class="pp-ib" data-pp="nt" aria-label="Bildirimler" title="Bildirimler">${PIC('nt')}</button>` : ''}<button class="pp-ib" data-pp="re" aria-label="Yenile" title="Yenile">${PIC('re')}</button><button class="pp-ib" data-pp="out" aria-label="Çıkış" title="Çıkış">${PIC('out')}</button></div>`;
+  h += `<div class="pp-sec${g2 ? ' pp-g2' : ''}">${body}</div>`;
   h += `<p class="pp-foot">Bu sayfadaki bilgileri öğretmeniniz paylaşır ve kayıt girdikçe güncellenir. ${veli ? 'Giriş bilgilerinizi kimseyle paylaşmayın.' : 'Şifreni kimseye söyleme.'}</p></div>`;
+  h += `<div class="pp-nav" role="navigation" aria-label="Bölümler">${tabs.map(t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}" aria-current="${t[0] === PTAB ? 'page' : 'false'}"><span>${t[1]}</span><em>${t[2]}</em></button>`).join('')}</div>`;
   el.innerHTML = h;
   let sel = ex.length - 1;
-  const drawEx = () => { const box = el.querySelector('#ppEx'); if (box) box.innerHTML = examSec(ex, sel); const c = box && box.querySelector('.ex-chips .on'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); };
+  const drawEx = () => { const box = el.querySelector('#ppEx'); if (!box) return; box.innerHTML = examSec(ex, sel); const c = box.querySelector('.ex-chips .on'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); };
   drawEx();
-  if (!veli && lib) libInit(el.querySelector('#ppLib'), lib);
+  if (PTAB === 'kt' && !veli && lib) libInit(el.querySelector('#ppLib'), lib);
+  const again = () => renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib);
   el.onclick = ev => {
+    const g = ev.target.closest('[data-go]'); if (g) { const v = g.dataset.go; if (v !== PTAB) { PTAB = v; try { sessionStorage.setItem('sp-ptab', v); } catch (e) {} again(); } el.scrollTop = 0; return; }
     const x = ev.target.closest('[data-ex]'); if (x) { const v = x.dataset.ex; sel = v === 'p' ? Math.max(0, sel - 1) : v === 'n' ? Math.min(ex.length - 1, sel + 1) : +v; drawEx(); return; }
     const b = ev.target.closest('[data-pp]'); if (!b) return;
-    if (b.dataset.pp === 'av') return openAv(av, async spec => { await onAvatar(spec); try { localStorage.setItem('sp-portal-av', JSON.stringify({ av: spec, at: Date.now() })); } catch (e) {} renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib); });
+    if (b.dataset.pp === 'av') return openAv(av, async spec => { await onAvatar(spec); try { localStorage.setItem('sp-portal-av', JSON.stringify({ av: spec, at: Date.now() })); } catch (e) {} again(); });
     if (b.dataset.pp && b.dataset.pp.indexOf('lb') === 0) return;
     if (b.dataset.pp === 'nt') { const c = window.SPPushCtx || {}; return window.SPPush && SPPush.open({ pid: c.pid, role: c.role || role, np: D.np || [] }); }
     if (b.dataset.pp === 'out') onOut(); else onRefresh();
