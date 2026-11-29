@@ -7214,7 +7214,7 @@ function trnPts(sid,out){var N=S.trn;if(!N||typeof N!=='object')return;if(!S.trn
 /* ================= KULÜP / DYK ================= */
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a="tab"]');if(!b)return;var t=b.dataset.t;if(t!=='kulup'&&t!=='classes')return;
   e.preventDefault();e.stopPropagation();var g=t==='kulup'?'k':'c',was=navOf(UI.tab);UI.grp=g;UI.cls=null;UI._hcLast=null;UI.rg=null;UI.ht=UI.ht||'stu';if(g!=='k'&&UI.ht==='yok')UI.ht='stu';
-  var TO=['home','classes','kulup','lists','guide','bb','settings'],ti=TO.indexOf(t),fi=TO.indexOf(was);if(UI.tab==='classes'||UI.tab==='exams'||UI.tab==='report')UI.tab='_';goTab('classes',ti>fi?1:ti<fi?-1:0)},true);
+  var TO=['home','classes','kulup','lists','guide','bb','settings'],ti=TO.indexOf(t),fi=TO.indexOf(was);if(UI.tab==='classes'||UI.tab==='exams'||UI.tab==='report')UI.tab='_';goTab('classes',ti>fi?1:ti<fi?-1:0);if(g==='k')setTimeout(function(){try{kpPhFix()}catch(x){}},400)},true);
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a="ncKind"]');if(!b)return;e.preventDefault();e.stopPropagation();b.parentNode.querySelectorAll('.chip').forEach(function(x){x.classList.toggle('on',x===b)})},true);
 function ptMsgK(st,role,e,c){var url=ptUrl(),k=c.ck||'Kulüp/DYK';
   return role==='v'?'Sayın velimiz,\n'+st.name+' için '+c.name+' ('+k+') veli sayfanız hazır. Devam durumunu, lig puanını, rozetlerini, notlarını ve deneme sonuçlarını buradan izleyebilirsiniz.\n\n🔗 '+url+'\nGiriş: *Kulüp/DYK*\nKullanıcı adı: *'+e.u+'*\nŞifre: *'+e.p+'*\n\nBu bilgiler sınıf girişinden ayrıdır; lütfen kimseyle paylaşmayın.\n'+(S.set.teacher||'')
@@ -7244,6 +7244,9 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a="s
 
 /* ---- Kulüp/DYK: öğrencileri sınıflardan seç ---- */
 var KP=null;
+/* daha önce eklenmiş kurs öğrencilerinin eksik fotoğraf/avatarını sınıftaki kaydından tamamla */
+function kpPhFix(){var ph=0,av=0;S.classes.forEach(function(k){if(!k.club)return;k.students.forEach(function(st){if(!st.src)return;if(!PH[st.id]&&PH[st.src]){PH[st.id]=PH[st.src];ph++}if(S.av&&S.av[st.src]&&!S.av[st.id]){S.av[st.id]=S.av[st.src];av++}})});if(ph)savePh();if(av)save();if(ph||av)try{renderView()}catch(e){}}
+setTimeout(kpPhFix,6000);
 function kpIn(k,st){return k.students.some(function(x){return x.src===st.id||(x.no&&st.no&&String(x.no)===String(st.no)&&x.name.toLocaleLowerCase('tr-TR')===st.name.toLocaleLowerCase('tr-TR'))})}
 function kpOpen(){var k=cls(UI.hc);if(!k||!k.club)return;var C=S.classes.filter(function(c){return !c.club&&!c.demo&&c.students.length});if(!C.length){toast('Önce Sınıflar sekmesinde öğrencisi olan bir sınıf olmalı');return}
   KP={k:k.id,sel:{},q:'',c:KP&&KP.k===k.id?KP.c:C[0].id};kpDraw(true)}
@@ -7262,8 +7265,8 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a="k
   if(a==='kpC'){KP.c=b.dataset.id;KP.q='';kpDraw();return}
   if(a==='kpT'){var id=b.dataset.id;if(KP.sel[id])delete KP.sel[id];else KP.sel[id]=1;kpDraw();return}
   if(a==='kpAll'){var c=cls(KP.c),q=KP.q.toLocaleLowerCase('tr-TR'),L=c.students.filter(function(st){return !kpIn(k,st)&&(!q||(st.name+' '+(st.no||'')).toLocaleLowerCase('tr-TR').indexOf(q)>=0)}),on=L.every(function(st){return KP.sel[st.id]});L.forEach(function(st){if(on)delete KP.sel[st.id];else KP.sel[st.id]=1});kpDraw();return}
-  if(a==='kpAdd'){var n=0;Object.keys(KP.sel).forEach(function(id){var o=stuById(id);if(!o||o.c.club||kpIn(k,o.st))return;var st=o.st,nw={id:uid(),no:st.no||'',name:st.name,parent:st.parent||'',phone:st.phone||'',src:st.id,scls:o.c.name};if(st.rel)nw.rel=st.rel;k.students.push(nw);if(S.av&&S.av[st.id])S.av[nw.id]=S.av[st.id];n++});
-    KP=null;save();closeM();render();toast(n?'👥 '+n+' öğrenci '+k.name+' kursuna eklendi':'Yeni öğrenci eklenmedi')}},true);
+  if(a==='kpAdd'){var n=0;Object.keys(KP.sel).forEach(function(id){var o=stuById(id);if(!o||o.c.club||kpIn(k,o.st))return;var st=o.st,nw={id:uid(),no:st.no||'',name:st.name,parent:st.parent||'',phone:st.phone||'',src:st.id,scls:o.c.name};if(st.rel)nw.rel=st.rel;k.students.push(nw);if(S.av&&S.av[st.id])S.av[nw.id]=S.av[st.id];if(PH[st.id])PH[nw.id]=PH[st.id];n++});
+    if(n)savePh();KP=null;save();closeM();render();toast(n?'👥 '+n+' öğrenci '+k.name+' kursuna eklendi':'Yeni öğrenci eklenmedi')}},true);
 (function(){var c=document.createElement('style');c.textContent=
  '#kpM .kpc{flex-wrap:wrap;margin:8px 0}#kpM .kpn{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:#2E8B6A;color:#fff;font-size:11px;margin-left:4px;padding:0 4px}'+
  '#kpM .kpbar{display:flex;gap:6px;align-items:center;margin-bottom:8px}#kpM .kpbar input{flex:1;margin:0}'+
