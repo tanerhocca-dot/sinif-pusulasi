@@ -42,7 +42,7 @@
   #mnav #nav>button .ns{display:block!important;font-size:10.5px!important;font-weight:800;line-height:1;letter-spacing:0;white-space:nowrap}
   #mnav #nav>button.on{color:#25406B!important}
   #mnav #nav>button.on .ni{background:var(--yl,#FFE08A)}
-  #mnav #nav>button[data-t="kulup"],#mnav #nav>button[data-t="settings"]{display:none!important}
+  #mnav #nav>button[data-t="kulup"],#mnav #nav>button[data-t="evrak"],#mnav #nav>button[data-t="settings"]{display:none!important}
   #mnav #nav>button .bbnb,#mnav #nav>button .nbd{position:absolute;top:2px;right:calc(50% - 22px);transform:scale(.85)}
   html.mbar{padding-bottom:calc(var(--mbar) + 6px + 8px + 14px + var(--msafe))!important}
 

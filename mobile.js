@@ -8,6 +8,7 @@
   var home = null, homeNext = null, bar = null, sheet = null, obs = null;
   var MORE = [
     { t: 'kulup', n: 'Kulüp / DYK', s: 'Kulüpler ve destekleme kursları' },
+    { t: 'evrak', n: 'Evrak', s: 'Planlar, listeler, BEP, tutanaklar' },
     { t: 'settings', n: 'Ayarlar', s: 'Profil, görünüm, yedek ve tanıtım' }
   ];
   var DOTS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
