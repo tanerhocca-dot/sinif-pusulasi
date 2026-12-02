@@ -1,5 +1,5 @@
 /* ---------- görünüm: evrak masası ve alt bölümler ---------- */
-var EVT=[['pano','🧭','Evrak masası','Masa','t-bl'],['yp','🗓','Yıllık planlar','Yıllık','t-bl'],['gp','📒','Günlük planlar','Günlük','t-gr'],['sl','👥','Sınıf listeleri','Liste','t-tl'],['bep','🎯','BEP planları','BEP','t-pu'],['nc','📊','Not çizelgeleri','Not','t-or'],['tt','📑','Tutanaklar','Tutanak','t-yl'],['ds','🗂','Evrak dosyam','Dosyam','t-rd']];
+var EVT=[['pano','🧭','Evrak masası','Masa','t-bl'],['dp','▦','Ders programı','Program','t-yl'],['yp','🗓','Yıllık planlar','Yıllık','t-bl'],['gp','📒','Günlük planlar','Günlük','t-gr'],['sl','👥','Sınıf listeleri','Liste','t-tl'],['bep','🎯','BEP planları','BEP','t-pu'],['nc','📊','Not çizelgeleri','Not','t-or'],['tt','📑','Tutanaklar','Tutanak','t-yl'],['ds','🗂','Evrak dosyam','Dosyam','t-rd']];
 function evCss(){if($('evcss'))return;var s=document.createElement('style');s.id='evcss';s.textContent=[
 '#view.evv{--evc:#EAF2FD;--evs:#7FB0EA}',
 '.evv .t-bl{--evc:#EAF2FD;--evs:#6FA4E6}.evv .t-gr{--evc:#E5F6EE;--evs:#4FB989}.evv .t-tl{--evc:#E2F5F6;--evs:#3FAEB8}.evv .t-pu{--evc:#F0EAFB;--evs:#9B7FE0}.evv .t-or{--evc:#FDEFE3;--evs:#F09A55}.evv .t-yl{--evc:#FFF6D6;--evs:#F3C24F}.evv .t-rd{--evc:#FCE9E7;--evs:#E4776A}',
@@ -42,6 +42,16 @@ function evCss(){if($('evcss'))return;var s=document.createElement('style');s.id
 '.evgun{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:start;margin:6px 0}.evgun>b{padding-top:9px;text-align:right;color:var(--mut)}',
 '.evx{border:0;background:transparent;color:var(--mut);font-size:20px;cursor:pointer;padding:6px 8px}',
 '.evseg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.evseg button{padding:7px 12px;border-radius:99px;border:1.5px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-weight:800;font-size:13.5px;cursor:pointer}.evseg button.on{background:#FFE08A;border-color:#F3C24F;color:#25406B}',
+'.evdp{display:grid;grid-template-columns:62px repeat(5,minmax(0,1fr));gap:6px;align-items:stretch}.evdph{font-weight:900;font-size:13px;color:var(--mut);text-align:center;padding:4px 0}.evdph.td{color:#25406B}.evdph.td .evdl,.evdph.td .evds{background:#FFE08A;border-radius:99px;padding:2px 10px}.evds{display:none}',
+'.evdpt{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--mut);font-weight:800;line-height:1.1}.evdpt b{font-size:16px;color:var(--tx)}.evdpt small{font-size:10.5px;white-space:pre;text-align:center}',
+'.evdc{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:66px;padding:8px 9px;border-radius:14px;border:1px solid rgba(37,64,107,.08);border-left:4px solid var(--ds,#ccc);background:var(--dc,#fff);color:#25406B;font:inherit;text-align:left;cursor:pointer;overflow:hidden;min-width:0}',
+'.evdc b{font-size:14.5px;line-height:1.15}.evdc span{font-size:12px;font-weight:800;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.evdc i{font-style:normal;font-size:11.5px;font-weight:700;color:#4F6A95;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}.evdc i.np{color:#A2463A}',
+'.evdc.emp{background:transparent;border:1.5px dashed var(--bd);cursor:default;align-items:center;justify-content:center;color:var(--mut);font-size:20px}.evdp.ed .evdc.emp{cursor:pointer}.evdp.ed .evdc:not(.emp){outline:2px dashed rgba(37,64,107,.25);outline-offset:-3px}',
+'.evdc.cur{box-shadow:0 0 0 3px #F3C24F;border-color:#F3C24F}.evdc.nx{box-shadow:0 0 0 2px rgba(243,194,79,.55)}.evdc em{position:absolute;top:6px;right:6px;font-style:normal;font-size:9.5px;font-weight:900;letter-spacing:.06em;background:#25406B;color:#fff;border-radius:99px;padding:2px 6px}.evdc.nx em{background:#F3C24F;color:#25406B}.evdc:active{transform:scale(.97)}',
+'.evtoday{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.evtoday::-webkit-scrollbar{display:none}.evtoday .evdc{flex:0 0 210px;min-height:92px}.evdtm{font-size:11px;font-weight:900;color:#4F6A95}',
+'.evdpw{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;padding:6px;border-radius:14px;background:var(--gl2,#F5F8FD)}.evdpw>div{text-align:center}.evdpw b{display:block}.evdpw small{color:var(--mut);font-weight:700}',
+'.evkz{margin:8px 0;padding:9px 12px;border-radius:12px;border:1px solid var(--bd)}.evkz span{display:block;font-size:11.5px;font-weight:900;color:var(--mut);letter-spacing:.03em;text-transform:uppercase}.evkz p{margin:3px 0 0;white-space:pre-wrap;font-weight:700;font-size:14.5px}.evkz.main{background:#FFF9E3;border-color:#F3D27A;color:#25406B}.evkz.main p{font-size:15.5px}',
+'@media(max-width:599px){.evdp{grid-template-columns:34px repeat(5,minmax(0,1fr));gap:3px}.evdl{display:none}.evds{display:inline}.evdc{min-height:54px;padding:5px 4px 5px 5px;border-radius:10px;border-left-width:3px}.evdc b{font-size:12px}.evdc span{font-size:10px}.evdc i{display:none}.evdc em{top:auto;bottom:3px;right:3px;font-size:8px;padding:1px 4px}.evdpt small{display:none}.evtoday .evdc{flex-basis:200px;padding:8px 9px}.evtoday .evdc b{font-size:13.5px}.evtoday .evdc i{display:-webkit-box}.evtoday .evdc em{top:6px;bottom:auto;right:6px;font-size:9px}}',
 '.evimp th select{min-width:130px;font:inherit;font-size:12px;padding:4px;border-radius:8px;border:1.5px solid var(--bd);background:var(--card);color:var(--tx)}.evimp td{max-width:220px;overflow:hidden;text-overflow:ellipsis}'
 ].join('\n');document.head.appendChild(s)}
 
@@ -54,6 +64,7 @@ function vEvrak(v){evCss();evS();v.className='evv';var k=UI.ev||'pano',h=evNavH(
   else if(k==='nc')h+=id&&evFind('nc',id)?evNcOne(evFind('nc',id)):evNcList();
   else if(k==='tt')h+=id&&evFind('tt',id)?evTtOne(evFind('tt',id)):evTtList();
   else if(k==='ds')h+=evDsView();
+  else if(k==='dp')h+=evDpView();
   else h+=evPano();
   v.innerHTML=h;var on=v.querySelector('.evnav .on');if(on&&on.scrollIntoView)try{on.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}
   if(UI.evScroll){var el=v.querySelector(UI.evScroll);UI.evScroll=null;if(el)setTimeout(function(){try{el.scrollIntoView({block:'center'})}catch(e){}},60)}}
@@ -63,6 +74,7 @@ function evPano(){var E=evS(),w=evWkNow(),nx=w&&!w.off?w:evWkNext(),C=evCal();
     (w?'<span class="evpill">📅 '+(w.off?esc(w.off):w.n+'. öğretim haftası')+' · '+evRange(w)+'</span>':today()<C.s?'<span class="evpill">📅 Ders yılı '+evDl(C.s)+' tarihinde başlıyor</span>':'<span class="evpill">📅 Ders yılı tamamlandı</span>')+
     (w&&w.bg.length?w.bg.map(function(b){return '<span class="evpill">📌 '+esc(b)+'</span>'}).join(''):'')+(w&&w.hol.length?'<span class="evpill">🗓 '+esc(w.hol.join(', '))+'</span>':'')+'</div>'+
     '<div class="evacts"><button class="btn g" data-a="evSetOpen">⚙️ Evrak ayarları</button></div></div>';
+  h+=evDpToday();
   /* bu hafta derste */
   if(E.yp.length&&nx){h+='<div class="evmo">'+(w&&!w.off&&nx===w?'Bu hafta derste':'Sıradaki öğretim haftası · '+evRange(nx))+'</div><div class="evlist">'+E.yp.map(function(p){var r=(p.rows||{})[nx.m]||{};var nm=evYpName(p);
       return '<div class="evc tint t-bl"><div class="evh"><h3>'+esc(nm)+'</h3><span class="evsub">'+nx.n+'. hafta</span></div><p style="margin:6px 0 0;font-weight:800">'+esc(r.t||'Tema girilmemiş')+'</p><p class="mut" style="margin:4px 0 0;font-size:13.5px">'+esc((r.o||'Bu haftanın öğrenme çıktısı boş — planı açıp doldurun.').slice(0,220))+'</p>'+
@@ -70,8 +82,8 @@ function evPano(){var E=evS(),w=evWkNow(),nx=w&&!w.off?w:evWkNext(),C=evCal();
   else if(!E.yp.length)h+='<div class="evc tint t-yl"><div class="evh"><h3>👋 Başlamak için yıllık planınızı ekleyin</h3></div><p class="mut" style="margin:6px 0 0">Zümrede hazırladığınız Excel/Word yıllık planını yapıştırın ya da dosyadan seçin; haftalar 2026-2027 çalışma takvimine göre otomatik yerleşir. Sonra her hafta tek dokunuşla günlük plan ve sınıf defteri metni hazır olur.</p><div class="evacts"><button class="btn y" data-a="evYpNew">➕ Yıllık plan ekle</button></div></div>';
   /* bölümler */
   var I=evDsItems(),dn=I.filter(function(i){return evDsSt(i).ok}).length;
-  var cnt={yp:E.yp.length+' plan',gp:E.gp.length+' plan',sl:E.sl.length+' liste',bep:E.bep.length+' öğrenci',nc:E.nc.length+' çizelge',tt:E.tt.length+' tutanak',ds:dn+' / '+I.length+' tamam'};
-  var sub={yp:'Takvime oturan haftalık plan',gp:'Maarif modeli ders planı',sl:'Yoklama, imza, veli, ödev',bep:'UDA · KDA · değerlendirme',nc:'Performans ve proje ölçekleri',tt:'Zümre, veli, şube, kulüp',ds:'Yıl boyu evrak kontrol listesi'};
+  var cnt={dp:evDp().sl.length+' saat',yp:E.yp.length+' plan',gp:E.gp.length+' plan',sl:E.sl.length+' liste',bep:E.bep.length+' öğrenci',nc:E.nc.length+' çizelge',tt:E.tt.length+' tutanak',ds:dn+' / '+I.length+' tamam'};
+  var sub={dp:'Derse dokun → kazanım',yp:'Takvime oturan haftalık plan',gp:'Maarif modeli ders planı',sl:'Yoklama, imza, veli, ödev',bep:'UDA · KDA · değerlendirme',nc:'Performans ve proje ölçekleri',tt:'Zümre, veli, şube, kulüp',ds:'Yıl boyu evrak kontrol listesi'};
   h+='<div class="evmo">Bölümler</div><div class="evgrid">'+EVT.slice(1).map(function(t){return '<button class="evtile '+t[4]+'" data-a="evGo" data-k="'+t[0]+'"><span class="evti">'+t[1]+'</span><b>'+t[2]+'</b><small>'+cnt[t[0]]+' · '+sub[t[0]]+'</small></button>'}).join('')+'</div>';
   /* evrak durumu: geciken ve bu ay teslim edilecekler (özet) */
   var late=I.filter(function(it){return evDsSt(it).late}),soon=I.filter(function(it){return evDsSt(it).soon}),pc=I.length?Math.round(dn/I.length*100):0,top=soon.concat(late).slice(0,3);
