@@ -1326,7 +1326,7 @@ var t0=Date.now(),done=false;window.SPIntroDone=function(){if(done)return;done=t
 <div id="md" class="md" hidden><div class="mb" id="mb"></div></div>
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261129a"></script>
-<script src="cloud.js?v=20261129s"></script>
+<script src="cloud.js?v=20261202a"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -7343,14 +7343,15 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a="k
 /* ---- Öğrencinin kendi eklediği kitaplar: her kitap +1 lig puanı ve görünür akış ---- */
 function bkList(sid){var E=S.sbk&&S.sbk[sid];return E&&Array.isArray(E.b)?E.b.filter(function(b){return b&&b.id&&b.t}):[]}
 function bkDate(sid,b){if(!S.bkD||typeof S.bkD!=='object')S.bkD={};var k=sid+'|'+b.id;if(!S.bkD[k]){var d=/^\d{4}-\d\d-\d\d$/.test(b.d||'')&&b.d<=today()?b.d:today();S.bkD[k]=d}return S.bkD[k]}
-function bkPts(sid,out){bkList(sid).forEach(function(b){var d=bkDate(sid,b),oc=stuById(sid);out.push({id:'k_'+sid+'_'+b.id,cid:oc?oc.c.id:'',sid:sid,k:'okt',v:1,date:d,t:termOfD(d),note:'📚 '+String(b.t).slice(0,60),auto:1})})}
+function bkWk(d){var x=new Date(d+'T12:00');x.setDate(x.getDate()-((x.getDay()+6)%7));return x.toISOString().slice(0,10)}
+function bkPts(sid,out){var W={};bkList(sid).slice().sort(function(a,b){return String(bkDate(sid,a)).localeCompare(String(bkDate(sid,b)))}).forEach(function(b){var d=bkDate(sid,b),oc=stuById(sid),w=bkWk(d);if(W[w])return;W[w]=1;out.push({id:'k_'+sid+'_'+b.id,cid:oc?oc.c.id:'',sid:sid,k:'okt',v:1,date:d,t:termOfD(d),note:'📚 '+String(b.t).slice(0,60),auto:1})})}
 function bkSeen(){if(!S.bkSeen||typeof S.bkSeen!=='object')S.bkSeen={};return S.bkSeen}
 function bkFeed(c){var A=[];c.students.forEach(function(st){bkList(st.id).forEach(function(b){A.push({st:st,b:b,d:bkDate(st.id,b),nw:!bkSeen()[st.id+'|'+b.id]})})});A.sort(function(a,b){return (b.nw-a.nw)||String(b.d).localeCompare(String(a.d))});return A}
 function bkStars(r){r=+r||0;return r?'<span class="bkst">'+'★★★★★'.slice(0,r)+'<i>'+'★★★★★'.slice(0,5-r)+'</i></span>':''}
 function bkFeedH(c){var A=bkFeed(c),nw=A.filter(function(x){return x.nw}).length,hasO=c.students.some(function(st){return S.portal&&S.portal[st.id]&&S.portal[st.id].o});
-  if(!A.length)return hasO?'<div class="card bkfeed"><div class="bkfh"><span class="bkfi">📚</span><b>Öğrencilerin kitapları</b><button class="btn s g" data-a="bkRef" data-id="'+c.id+'">↻ Yenile</button></div><p class="mut">Öğrenciler kendi sayfalarından “Kitaplığım”a kitap ekledikçe burada görünür; her kitap lig puanına +1 eklenir.</p></div>':'';
+  if(!A.length)return hasO?'<div class="card bkfeed"><div class="bkfh"><span class="bkfi">📚</span><b>Öğrencilerin kitapları</b><button class="btn s g" data-a="bkRef" data-id="'+c.id+'">↻ Yenile</button></div><p class="mut">Öğrenciler kendi sayfalarından “Kitaplığım”a kitap ekledikçe burada görünür; haftada en fazla bir kitap eklenebilir ve +1 lig puanı getirir.</p></div>':'';
   var by={};A.forEach(function(x){by[x.st.id]=(by[x.st.id]||0)+1});var top=Object.keys(by).sort(function(a,b){return by[b]-by[a]}).slice(0,3);
-  return '<div class="card bkfeed"><div class="bkfh"><span class="bkfi">📚</span><b>Öğrencilerin kitapları</b>'+(nw?'<span class="bkfn">'+nw+' yeni</span>':'')+'<small class="mut">'+A.length+' kitap · her biri +1 lig puanı</small><button class="btn s g" data-a="bkRef" data-id="'+c.id+'">↻</button></div>'+
+  return '<div class="card bkfeed"><div class="bkfh"><span class="bkfi">📚</span><b>Öğrencilerin kitapları</b>'+(nw?'<span class="bkfn">'+nw+' yeni</span>':'')+'<small class="mut">'+A.length+' kitap · haftada 1 kitap +1 lig puanı</small><button class="btn s g" data-a="bkRef" data-id="'+c.id+'">↻</button></div>'+
    '<div class="bkfr">'+A.slice(0,8).map(function(x){return '<button class="bkfc'+(x.nw?' nw':'')+'" data-a="bkOne" data-sid="'+x.st.id+'" data-b="'+esc(x.b.id)+'"><span class="bkfav">'+(PH[x.st.id]?'<img src="'+PH[x.st.id]+'" alt="">':esc(ini(x.st.name)))+'</span><span class="bkft"><b>'+esc(x.b.t)+'</b><small>'+esc(x.st.name.split(' ')[0])+(x.b.a?' · '+esc(x.b.a):'')+'</small>'+bkStars(x.b.r)+'</span>'+(x.nw?'<i class="bkfdot">YENİ</i>':'')+'</button>'}).join('')+'</div>'+
    '<div class="bkfa"><span class="mut">En çok okuyan: '+top.map(function(sid){var o=stuById(sid);return esc(o?o.st.name.split(' ')[0]:'')+' <b>'+by[sid]+'</b>'}).join(' · ')+'</span><button class="btn s y" data-a="bkAll" data-id="'+c.id+'">Tümünü gör</button>'+(nw?'<button class="btn s g" data-a="bkSeenAll" data-id="'+c.id+'">✓ Gördüm</button>':'')+'</div></div>'}
 function bkFeedMount(v,c){var old=v.querySelector('.bkfeed');if(old)old.remove();var h=bkFeedH(c);if(!h)return;var w=document.createElement('div');w.innerHTML=h;var el=w.firstChild,hub=v.querySelector('.hub');if(hub&&hub.nextSibling)v.insertBefore(el,hub.nextSibling);else v.insertBefore(el,v.firstChild);
