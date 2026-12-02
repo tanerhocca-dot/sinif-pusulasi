@@ -6938,7 +6938,7 @@ async function rpCanvas(c,st,tk,bw,o,pi,pn){await fontsReady();var MM=1240/210,W
   var hwT=D.hw.y+D.hw.e+D.hw.n;if(o.hw)boxes.push(['ÖDEV',hwT?'%'+Math.round(D.hw.y*100/hwT):'—','g']);if(o.rd)boxes.push(['KİTAP',String(D.rd.y),'a']);
   if(o.tr&&D.tr&&trAvg(D.tr)!=null)boxes.push(['TÜRKÇE ORT.',trF(trAvg(D.tr)),'n']);else if(o.gr&&D.ga!=null)boxes.push(['GENEL ORT.',trF(D.ga),'n']);
   boxes=boxes.slice(0,4);var bw1=m(25),bgap=m(2.4),bx0=L+Wd-m(3.5)-boxes.length*bw1-(boxes.length-1)*bgap;
-  x.fillStyle=NAVY;fitFont(x,st.name,bx0-nx-m(3),'900',m(6.4),m(3.6));x.fillText(st.name,nx,y+m(13.2));txt('No: '+(st.no||'—')+'   ·   '+c.name+(st.parent?'   ·   Veli: '+st.parent:''),nx,y+m(20),'700',2.9,GR);
+  x.fillStyle=NAVY;fitFont(x,st.name,bx0-nx-m(3),'900',m(6.4),m(3.6));x.fillText(st.name,nx,y+m(13.2));var iw2=bx0-nx-m(3),l2='No: '+(st.no||'—')+'   ·   '+c.name;x.fillStyle=GR;fitFont(x,l2,iw2,'700',m(2.9),m(2));x.fillText(l2,nx,y+m(19.6));if(st.parent){var l3='Veli: '+st.parent+(st.rel?' ('+st.rel+')':'');fitFont(x,l3,iw2,'700',m(2.9),m(2));x.fillText(l3,nx,y+m(24.8))}
   boxes.forEach(function(b,i){var X=bx0+i*(bw1+bgap),Y=y+m(4),hb=sh2-m(8);glass(X,Y,bw1,hb,m(3.5),b[2]);txt(b[0],X+bw1/2,Y+m(6.4),'900',2.3,bw?'#000':C[b[2]][0],'center');x.fillStyle=NAVY;fitFont(x,b[1],bw1-m(3),'900',m(7),m(4));x.textAlign='center';x.fillText(b[1],X+bw1/2,Y+m(16.8));x.textAlign='left'});
   y+=sh2+m(3);
   if(o.lg){var br=D.br,pl=[['Ödül',br.od,br.nOd],['Yaptırım',br.ya,br.nYa],['Ödev / Kitap',br.li],['Rozet',br.ro],['Süper etiket',br.su]];var ph2=m(8.4);rrect(x,L,y,Wd,ph2,ph2/2);if(!bw){x.fillStyle='#FFFBEA';x.fill();x.lineWidth=2;x.strokeStyle='#F3DC8F';x.stroke()}else{x.lineWidth=1.2;x.strokeStyle='#000';x.stroke()}
@@ -6975,12 +6975,12 @@ async function rpCanvas(c,st,tk,bw,o,pi,pn){await fontsReady();var MM=1240/210,W
         else txt(b.next?'Henüz yok · sıradaki: '+b.next.t+' ('+Math.min(b.cur,b.next.n)+'/'+b.next.n+')':'Henüz yok',bx,Y+m(3.4),'700',2.6,GR)});X6+=cw6+m(3)}
     if(o.sup){sec++;glass(X6,y,cw6,h6,m(5),'r');head(X6+m(4),y+m(3.2),sec,'Süper Etiketler','r');SUPK.forEach(function(K,i){var Y=y+m(13.5)+i*m(8),R=D.sup.filter(function(r){return r.k===K[0]});txt((bw?'':K[1]+' ')+K[2],X6+m(5),Y+m(3.4),'900',2.8,bw?'#000':K[3]);
         var cnt=R.length;txt(cnt?cnt+' kez':'—',X6+m(52),Y+m(3.4),'900',3,NAVY);if(cnt){var ds=R.map(function(r){return new Date(r.date+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short'})}).slice(-4).join(', ');x.fillStyle=GR;fitFont(x,ds,cw6-m(70),'700',m(2.5),m(1.8));x.fillText(ds,X6+m(66),Y+m(3.4))}});
-      if(!D.sup.length)txt('Bu dönem süper etiket yok',X6+m(5),y+m(37)-m(2),'700',2.4,GR)}
+}
     y+=h6+m(3)}
   // 7) öğretmen görüşü + imzalar
   var fh=m(11.5),bottom=H-m(9)-fh-m(9.5);
   if(o.nt){sec++;var hN=Math.max(m(26),bottom-m(9)-y);glass(L,y,Wd,hN,m(5),null);head(L+m(4),y+m(3.2),sec,'Öğretmen Görüşü','n');
-    if(D.note){x.font='700 '+m(3.1)+'px '+F;x.fillStyle=NAVY;wrapL(x,D.note,L+m(5),y+m(15),Wd-m(10),m(5.4))}else{x.strokeStyle=bw?'#000':'#C9D6EA';x.lineWidth=1.2;for(var yy=y+m(17);yy<y+hN-m(3);yy+=m(7.5)){x.beginPath();x.moveTo(L+m(5),yy);x.lineTo(L+Wd-m(5),yy);x.stroke()}}
+    if(D.note){var fs=3.1,mwN=Wd-m(10),avH=hN-m(15),cntL=function(sz){x.font='700 '+m(sz)+'px '+F;var w=D.note.split(/\s+/),l='',n=1;w.forEach(function(q){var tt=l?l+' '+q:q;if(x.measureText(tt).width>mwN&&l){n++;l=q}else l=tt});return n};while(fs>2.2&&cntL(fs)*m(fs*1.74)>avH)fs-=.1;x.font='700 '+m(fs)+'px '+F;x.fillStyle=NAVY;wrapL(x,D.note,L+m(5),y+m(11)+m(fs*1.3),mwN,m(fs*1.74))}else{x.strokeStyle=bw?'#000':'#C9D6EA';x.lineWidth=1.2;for(var yy=y+m(17);yy<y+hN-m(3);yy+=m(7.5)){x.beginPath();x.moveTo(L+m(5),yy);x.lineTo(L+Wd-m(5),yy);x.stroke()}}
     y+=hN+m(3)}
   ['Veli','Öğretmen · '+(S.set.teacherFull||S.set.teacher||'')].forEach(function(t,i){var X=L+m(4)+i*(Wd/2),w=Wd/2-m(12);x.strokeStyle=bw?'#000':'#9FB2CF';x.lineWidth=1.5;x.beginPath();x.moveTo(X,bottom);x.lineTo(X+w,bottom);x.stroke();txt(t,X,bottom+m(4.6),'800',2.7,MUT);txt('imza',X+w,bottom+m(4.6),'italic 700',2.4,GR,'right')});
   // alt bilgi hapı
@@ -8526,6 +8526,77 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a="h
  '.hxmr{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:12px;cursor:pointer;border-bottom:1px solid #EEF3FA}.hxmr:hover{background:#F5F9FE}.hxmr .hxav{width:32px;height:32px}.hxsp{width:64px;height:22px;flex:0 0 auto}'+
  '.hxpv.bad{background:#FDECE8;color:#C4503F}'+
  '.hxzc{display:flex;flex-wrap:wrap;gap:5px}.hxzc span{font-size:12px;font-weight:800;color:#25406B;background:#FFF;border:1px solid #F4C9C0;border-radius:999px;padding:3px 9px;cursor:pointer}.hxzc i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}';document.head.appendChild(c)})();
+
+/* ---- Veli raporu: verilerden ve profil anketinden otomatik öğretmen görüşü (yerel kurallar, dış servise veri gitmez) ---- */
+var AGQ=[
+ ['kat','Derse katılımı',0,['Çok etkin','Etkin','Ara sıra','Pasif']],
+ ['dav','Sınıf kurallarına uyumu',0,['Örnek','Uyumlu','Zaman zaman uyarı alıyor','Sık uyarı alıyor']],
+ ['ark','Arkadaş ilişkileri',0,['Çok iyi','İyi','Çekingen','Zaman zaman sorun yaşıyor']],
+ ['duz','Sorumluluk ve düzen (araç-gereç)',0,['Çok düzenli','Düzenli','Bazen unutuyor','Sık unutuyor']],
+ ['oku','Okuma, anlama ve ifade',0,['Çok iyi','İyi','Gelişiyor','Desteğe ihtiyacı var']],
+ ['gu','Güçlü yönleri',1,['Meraklı','Yaratıcı','Yardımsever','Liderlik','Konuşma becerisi','Yazma becerisi','Sanat','Spor','Teknoloji','Sabırlı ve kararlı']],
+ ['ge','Gelişime açık alanları',1,['Dikkat ve odaklanma','Okuma alışkanlığı','Ödev düzeni','Özgüven','Yazım ve noktalama','Söz alma','Zaman yönetimi','Kurallara uyum','El yazısı']],
+ ['on','Veliye önerileri',1,['Her gün 20 dakika kitap okuma','Ödevleri birlikte kontrol etme','Ekran süresini sınırlama','Düzenli uyku','Başarılarını övgüyle destekleme','Okulla düzenli iletişim','Rehberlik servisiyle görüşme']]];
+var AG={sid:null,q:{}};
+function agQ(sid){if(!S.rpQ||typeof S.rpQ!=='object')S.rpQ={};return S.rpQ[sid]||{}}
+function agFacts(c,st){var tk=UI.rpT||curTerm(),D;try{D=rpData(c,st,tk)}catch(e){return null}var ts=tk.split('/')[1]==='1'?tk.slice(0,4)+'-09-01':tk.slice(5,9)+'-02-01';
+  var hwT=D.hw.y+D.hw.e+D.hw.n,lib=bkList(st.id).filter(function(b){var d=bkDate(st.id,b);return termOfD(d)===tk}).length,bk=D.rd.y+lib,rT=D.rd.y+D.rd.n;
+  var got=[];(D.bd||[]).forEach(function(b){(b.got||[]).forEach(function(t){got.push(t.t)})});
+  var trA=null;try{if(D.tr&&trAvg(D.tr)!=null)trA=trAvg(D.tr)}catch(e){}
+  return {D:D,hwT:hwT,hwP:hwT?Math.round((D.hw.y+D.hw.e*.5)/hwT*100):null,hwN:D.hw.n,bk:bk,rT:rT,rP:rT?Math.round(D.rd.y/rT*100):null,od:D.br.nOd,ya:D.br.nYa,net:D.net,rk:D.rk,got:got,trA:trA,ga:D.ga,abs:D.abs,kind:D.kind,ex:D.ex,sup:(D.sup||[]).length}}
+function agJoin(a){a=a.filter(Boolean);if(a.length<2)return a.join('');return a.slice(0,-1).join(', ')+' ve '+a[a.length-1]}
+function agLow(t){return t.charAt(0).toLocaleLowerCase('tr-TR')+t.slice(1)}
+function agCompose(c,st,q){var F=agFacts(c,st);if(!F)return '';var ad=st.name.trim().split(/\s+/)[0],P=[],pos=0,neg=0;q=q||{};
+  var o1={'Çok etkin':'derslere çok etkin katılan','Etkin':'derslere etkin katılan','Ara sıra':'derse ara sıra katılan','Pasif':'derslerde daha çok dinleyici kalan'}[q.kat],o2={'Örnek':'davranışlarıyla arkadaşlarına örnek olan','Uyumlu':'sınıf kurallarına uyumlu','Zaman zaman uyarı alıyor':'zaman zaman uyarı alsa da gayretli','Sık uyarı alıyor':'kurallara uyum konusunda desteğe ihtiyaç duyan'}[q.dav];
+  if(o1||o2)P.push(ad+', '+agJoin([o1,o2].filter(Boolean))+' bir öğrencidir.');else P.push(ad+' bu dönem genel olarak '+(F.hwP!=null&&F.hwP>=80&&F.ya<2?'olumlu':'gelişime açık')+' bir tablo ortaya koydu.');
+  if(F.hwT>=3){var h=F.hwP;if(h>=90){P.push('Ödevlerini düzenli ve zamanında yapıyor (%'+h+'); sorumluluk bilinci gelişmiş.');pos++}else if(h>=75){P.push('Ödevlerinin büyük kısmını yapıyor (%'+h+'); biraz daha düzenle hepsini tamamlayabilir.');pos++}else if(h>=50){P.push('Ödev düzeninde dalgalanmalar var (%'+h+', '+F.hwN+' kez yapılmadı); evde günlük kontrol çok faydalı olacaktır.');neg++}else{P.push('Ödevlerini çoğunlukla aksatıyor (%'+h+'); ödev takibini birlikte sıkılaştırmamız gerekiyor.');neg++}}
+  if(F.bk>=8){P.push('Okumayı seven bir öğrenci; bu dönem '+F.bk+' kitap okudu.');pos++}else if(F.bk>=4){P.push('Bu dönem '+F.bk+' kitap okudu; okuma alışkanlığı gelişiyor.');pos++}else if(F.bk>=1){P.push('Bu dönem '+F.bk+' kitap okudu; okuma alışkanlığını güçlendirmek için daha fazla kitapla buluşmalı.');neg++}else if(F.rT>0||F.hwT>0){P.push('Bu dönem kitap okuma kaydı bulunmuyor; her gün kısa da olsa kitap okuması önemli.');neg++}
+  if(F.trA!=null){if(F.trA>=85)P.push('Türkçe dersinde başarılı (ortalama '+trF(F.trA)+').');else if(F.trA<50)P.push('Türkçe ortalaması '+trF(F.trA)+'; temel becerilerde ek çalışmaya ihtiyaç var.');else if(F.trA<70)P.push('Türkçe ortalaması '+trF(F.trA)+'; düzenli tekrarla daha iyi sonuçlar alabilir.')}
+  if(F.od>=3&&F.ya===0){P.push('Olumlu davranışlarıyla '+F.od+' kez ödüllendirildi ve hiç yaptırım almadı.');pos++}else if(F.od>0&&F.ya>0&&F.ya<3){P.push(F.od+' kez ödül aldı; '+F.ya+' kez uyarı/yaptırım uygulandı.')}else if(F.ya>=3&&(F.od>=F.ya*2||q.dav==='Örnek'||q.dav==='Uyumlu')){P.push('Bu dönem '+F.od+' kez ödüllendirildi; '+F.ya+' kez de uyarı/yaptırım aldı.')}else if(F.ya>=3){P.push('Bu dönem '+F.ya+' kez yaptırım uygulandı'+(F.od?' ('+F.od+' kez de ödül aldı)':'')+'; kurallara uyum konusunda birlikte çalışmalıyız.');neg++}else if(F.od>0)P.push(F.od+' kez ödül aldı.');
+  if(F.got.length)P.push(agJoin(F.got.slice(0,3).map(function(t){return '“'+t+'”'}))+' rozet'+(F.got.length>1?'lerini':'ini')+' kazandı.');
+  if(F.abs!=null&&F.abs>=5)P.push('Devamsızlığı '+F.abs+' gün; derslerin kaçırılmaması önemli.');
+  var ar={'Çok iyi':'arkadaşlarıyla çok iyi ilişkiler kuruyor','İyi':'arkadaşlarıyla iyi anlaşıyor','Çekingen':'arkadaş ilişkilerinde biraz çekingen','Zaman zaman sorun yaşıyor':'arkadaş ilişkilerinde zaman zaman sorun yaşıyor'}[q.ark],du={'Çok düzenli':'araç-gerecinde çok düzenli','Düzenli':'düzenli','Bazen unutuyor':'araç-gerecini bazen unutuyor','Sık unutuyor':'araç-gerecini sık unutuyor'}[q.duz],ok={'Çok iyi':'okuma ve ifade becerisi çok iyi','İyi':'okuma ve ifade becerisi iyi','Gelişiyor':'okuma ve ifade becerisi gelişiyor','Desteğe ihtiyacı var':'okuma ve ifade becerisinde desteğe ihtiyacı var'}[q.oku];
+  var x=[ar,du,ok].filter(Boolean);if(x.length){var t=agJoin(x);P.push(t.charAt(0).toLocaleUpperCase('tr-TR')+t.slice(1)+'.')}
+  if(q.gu&&q.gu.length)P.push('Güçlü yönleri: '+agJoin(q.gu.map(agLow))+'.');
+  if(q.ge&&q.ge.length)P.push(agJoin(q.ge.map(agLow)).replace(/^./,function(z){return z.toLocaleUpperCase('tr-TR')})+' konusunda gelişim gösterebilir.');
+  var on=(q.on||[]).slice();if(!on.length){if(F.bk<4&&(F.rT>0||F.hwT>0))on.push('Her gün 20 dakika kitap okuma');if(F.hwP!=null&&F.hwP<75)on.push('Ödevleri birlikte kontrol etme');if(pos>=2&&!neg)on.push('Başarılarını övgüyle destekleme')}
+  if(on.length)P.push('Evde '+agJoin(on.map(agLow))+' önerilir.');
+  if(q.not&&q.not.trim())P.push(q.not.trim().replace(/([^.!?])$/,'$1.'));
+  P.push(neg>pos?'Birlikte çalışarak çok daha iyi bir dönem geçireceğine inanıyorum.':'Emekleri için kendisini tebrik ediyorum.');
+  var out=P.join(' ');if(out.length>880){while(out.length>880&&P.length>3){P.splice(P.length-2,1);out=P.join(' ')}}return out}
+function agModal(c,st){AG={sid:st.id,cid:c.id,q:JSON.parse(JSON.stringify(agQ(st.id)))};var F=agFacts(c,st)||{},cur=(S.rpN||{})[st.id]||'',nq=AGQ.filter(function(z){var v=AG.q[z[0]];return z[2]?v&&v.length:v}).length;
+  var ch=function(l,v,k){return '<span class="agf'+(k?' '+k:'')+'"><b>'+v+'</b>'+l+'</span>'};
+  var h='<div class="agm"><h3>💬 Öğretmen görüşü · '+esc(st.name)+'</h3>'+
+   '<div class="agfs">'+ch('ödev',F.hwP==null?'—':'%'+F.hwP,F.hwP!=null&&F.hwP<60?'bad':'')+ch('kitap',F.bk||0,'')+ch('ödül',F.od||0,'ok')+ch('yaptırım',F.ya||0,F.ya>=3?'bad':'')+ch('rozet',(F.got||[]).length,'')+(F.abs?ch('devamsızlık',F.abs,F.abs>=5?'bad':''):'')+(F.trA!=null?ch('Türkçe ort.',trF(F.trA),''):'')+'</div>'+
+   '<details class="agq"'+(nq?'':' open')+'><summary>📋 Profil anketi <small>'+nq+'/'+AGQ.length+' · isteğe bağlı, görüşü daha kişisel yapar</small></summary>'+
+   AGQ.map(function(z){var v=AG.q[z[0]];return '<div class="agqi"><div class="agql">'+z[1]+(z[2]?' <small>(birden çok seçilebilir)</small>':'')+'</div><div class="agqo">'+z[3].map(function(o){var on=z[2]?(v||[]).indexOf(o)>=0:v===o;return '<button class="'+(on?'on':'')+'" data-a="agO" data-k="'+z[0]+'" data-v="'+esc(o)+'">'+esc(o)+'</button>'}).join('')+'</div></div>'}).join('')+
+   '<div class="agqi"><div class="agql">Eklemek istediğiniz kısa not</div><input id="agNot" maxlength="160" placeholder="ör. Okul korosunda görev aldı." value="'+esc(AG.q.not||'')+'"></div></details>'+
+   '<div class="row agbar"><b>Görüş metni</b><button class="btn s y" data-a="agMake">✨ Otomatik oluştur</button></div>'+
+   '<textarea id="rpNt" rows="7" maxlength="900" placeholder="“Otomatik oluştur”a basın ya da kendiniz yazın. Boş bırakırsanız raporda el yazısı için çizgili alan basılır.">'+esc(cur)+'</textarea><small class="mut agcnt" id="agCnt">'+cur.length+'/900</small>'+
+   '<div class="acts"><button class="btn y" data-a="agSave">💾 Kaydet</button><button class="btn g" data-a="close">Vazgeç</button></div></div>';
+  openM(h);$('mb').classList.add('agmb');setTimeout(function(){var a=document.activeElement;if(a&&a.id==='agNot')a.blur();$('mb').scrollTop=0},90)}
+function agReadNot(){var i=$('agNot');if(i)AG.q.not=i.value}
+function agStore(){agReadNot();if(!S.rpQ||typeof S.rpQ!=='object')S.rpQ={};var has=Object.keys(AG.q).some(function(k){var v=AG.q[k];return Array.isArray(v)?v.length:v});if(has)S.rpQ[AG.sid]=AG.q;else delete S.rpQ[AG.sid]}
+(function(){var o=rprH;rprH=function(){var h=o(),c=cls(UI.rpC)||S.classes[0];if(!c)return h;var em=c.students.filter(function(st){return !(S.rpN||{})[st.id]}).length,nq=c.students.filter(function(st){return S.rpQ&&S.rpQ[st.id]}).length;
+  var card='<div class="card agall"><div class="row"><span class="ft">✨ Otomatik öğretmen görüşü</span><span class="mut">'+nq+'/'+c.students.length+' anket</span></div><p class="mut">Ödev, kitap, ödül-yaptırım, rozet, not ve devamsızlık verilerine; doldurduysanız profil anketine bakarak her öğrenci için görüş yazar. Öğrenci satırındaki <b>✎ Görüş</b> ile anketi doldurup metni düzenleyebilirsiniz. Veriler cihazınızda işlenir, hiçbir yere gönderilmez.</p><div class="acts"><button class="btn y" data-a="agAll" data-v="0"'+(em?'':' disabled')+'>✨ Boş görüşleri doldur ('+em+')</button><button class="btn g" data-a="agAll" data-v="1">↻ Hepsini yeniden yaz</button></div></div>';
+  h=h.replace('<div class="card lst">',card+'<div class="card lst">');
+  return h.replace(/(data-a="rpNote" data-sid="([^"]+)"[^>]*>)✎ Görüş/g,function(m0,a,sid){return a+(S.rpQ&&S.rpQ[sid]?'📋 ':'')+'✎ Görüş'})}})();
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='rpNt'){var c=$('agCnt');if(c)c.textContent=e.target.value.length+'/900'}});
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a="rpNote"],[data-a^="ag"]');if(!b)return;var a=b.dataset.a,c=cls(UI.rpC)||S.classes[0];if(!c)return;
+  if(a==='rpNote'){e.preventDefault();e.stopImmediatePropagation();var st=c.students.find(function(s){return s.id===b.dataset.sid});if(st)agModal(c,st);return}
+  if(a==='agO'){e.preventDefault();e.stopPropagation();var z=AGQ.find(function(q){return q[0]===b.dataset.k}),v=b.dataset.v;if(!z)return;if(z[2]){var L=AG.q[z[0]]||[],i=L.indexOf(v);if(i>=0)L.splice(i,1);else L.push(v);AG.q[z[0]]=L;b.classList.toggle('on',i<0)}else{var was=AG.q[z[0]]===v;AG.q[z[0]]=was?'':v;b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',!was&&x===b)})}
+    var nq=AGQ.filter(function(q){var w=AG.q[q[0]];return q[2]?w&&w.length:w}).length,sm=document.querySelector('.agq summary small');if(sm)sm.textContent=nq+'/'+AGQ.length+' · isteğe bağlı, görüşü daha kişisel yapar';return}
+  if(a==='agMake'){e.preventDefault();e.stopPropagation();agReadNot();var st2=c.students.find(function(s){return s.id===AG.sid});if(!st2)return;var t=$('rpNt');t.value=agCompose(c,st2,AG.q);var cc=$('agCnt');if(cc)cc.textContent=t.value.length+'/900';t.classList.remove('agfl');void t.offsetWidth;t.classList.add('agfl');return}
+  if(a==='agSave'){e.preventDefault();e.stopPropagation();agStore();S.rpN=S.rpN||{};var v2=String(($('rpNt')||{}).value||'').trim();if(v2)S.rpN[AG.sid]=v2;else delete S.rpN[AG.sid];save();closeM();renderView();toast('💬 Görüş kaydedildi');return}
+  if(a==='agAll'){e.preventDefault();e.stopPropagation();var all=b.dataset.v==='1';if(all&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Emin misiniz? Elle yazılanlar da değişir · tekrar dokunun';setTimeout(function(){if(b.isConnected){delete b.dataset.ok;b.textContent='↻ Hepsini yeniden yaz'}},4000);return}
+    S.rpN=S.rpN||{};var n=0;c.students.forEach(function(st){if(!all&&S.rpN[st.id])return;var t2=agCompose(c,st,agQ(st.id));if(t2){S.rpN[st.id]=t2;n++}});save();renderView();toast('✨ '+n+' öğrencinin görüşü yazıldı');return}},true);
+(function(){var c=document.createElement('style');c.textContent=
+ '#mb.agmb{width:min(720px,96vw)!important;max-width:96vw!important;max-height:92vh;overflow:auto}'+
+ '.agfs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.agf{display:flex;align-items:baseline;gap:4px;font-size:12px;font-weight:700;color:#62789B;background:#F5F9FE;border:1.5px solid #D5E5F8;border-radius:12px;padding:4px 10px}.agf b{font-size:15px;font-weight:900;color:#25406B}.agf.ok b{color:#2E8B6A}.agf.bad{background:#FDECE8;border-color:#F4C9C0}.agf.bad b{color:#C4503F}'+
+ '.agq{border:1.5px solid #D5E5F8;border-radius:16px;padding:8px 12px;background:#FBFDFF;margin-bottom:10px}.agq summary{cursor:pointer;font-weight:900;color:#25406B;font-size:14.5px;list-style:none}.agq summary::-webkit-details-marker{display:none}.agq summary::before{content:"▸ ";color:#3D7CC9}.agq[open] summary::before{content:"▾ "}.agq summary small{font-weight:700;color:#62789B;font-size:11.5px;margin-left:4px}'+
+ '.agqi{margin-top:10px}.agql{font-size:13px;font-weight:900;color:#25406B;margin-bottom:5px}.agql small{font-weight:700;color:#8195B3}.agqo{display:flex;flex-wrap:wrap;gap:5px}.agqo button{border:1.5px solid #D5E5F8;background:#fff;border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:800;color:#4F6A95;cursor:pointer}.agqo button.on{background:#25406B;border-color:#25406B;color:#fff}'+
+ '.agqi input{width:100%;font:inherit;border:1.5px solid #D5E5F8;border-radius:12px;padding:8px 10px}'+
+ '.agbar{margin:4px 0 6px}#rpNt.agfl{animation:agFl .9s ease}@keyframes agFl{0%{background:#FFF6D6}100%{background:#fff}}.agcnt{display:block;text-align:right;font-size:11px;margin-top:2px}';document.head.appendChild(c)})();
 
 load().then(function(){window.SPIntroDone&&SPIntroDone();setTimeout(welcomeMaybe,500);setTimeout(avPull,4000)},function(){window.SPIntroDone&&SPIntroDone();setTimeout(welcomeMaybe,500)});
 })();
