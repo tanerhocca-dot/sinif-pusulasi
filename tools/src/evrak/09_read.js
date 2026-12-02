@@ -10,7 +10,13 @@ async function evReadAny(fl,st){var n=fl.name||'',lo=n.toLowerCase(),ty=fl.type|
   if(/\.docx$/.test(lo)||/wordprocessingml/.test(ty)){evSt(st,'📄 Word belgesi okunuyor…');return evReadDocx(await fl.arrayBuffer())}
   if(/\.doc$/.test(lo))throw new Error('Eski .doc biçimi okunamıyor. Word’de “Farklı kaydet › Word Belgesi (.docx)” yapıp tekrar seçin.');
   if(/^image\//.test(ty)||/\.(jpe?g|png|webp|bmp|gif|heic)$/.test(lo))return evReadImg(fl,st);
-  return evSplit(await fl.text())}
+  if(/\.(pages|numbers|odt)$/.test(lo))throw new Error('Bu biçim okunamıyor. Belgeyi Word (.docx) ya da Excel (.xlsx) olarak dışa aktarıp seçin.');
+  if(/\.pdf$/.test(lo)||ty==='application/pdf')throw new Error('PDF henüz okunamıyor. Word/Excel dosyasını seçin ya da sayfanın ekran görüntüsünü “Fotoğraf” ile yükleyin.');
+  var buf=await fl.arrayBuffer(),u=new Uint8Array(buf.slice(0,4));
+  if(u[0]===0x50&&u[1]===0x4B){var str=new TextDecoder('latin1').decode(new Uint8Array(buf));if(str.indexOf('word/document.xml')>=0){evSt(st,'📄 Word belgesi okunuyor…');return evReadDocx(buf)}if(!window.XLSX)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');var wb2=XLSX.read(buf,{type:'array'});return XLSX.utils.sheet_to_json(wb2.Sheets[wb2.SheetNames[0]],{header:1,defval:'',blankrows:false})}
+  if(u[0]===0xD0&&u[1]===0xCF){if(/\.xls$/.test(lo)){}throw new Error('Eski Word/Excel (.doc/.xls) biçimi. Dosyayı .docx ya da .xlsx olarak kaydedip tekrar seçin.')}
+  if(u[0]===0xFF&&u[1]===0xD8||u[0]===0x89&&u[1]===0x50)return evReadImg(fl,st);
+  return evSplit(new TextDecoder('utf-8').decode(new Uint8Array(buf)))}
 
 /* Word: belgedeki tablolar (birleştirilmiş hücreler korunur: yatay birleşmede boş hücre, dikey birleşmede üstteki değer) */
 async function evReadDocx(buf){if(!window.XLSX)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
