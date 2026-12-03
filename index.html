@@ -1510,11 +1510,13 @@ function safeMerge(b,L0,R0,hadLocal,legacy){var nl=m3n(L0),nr=m3n(R0);
   var M=merge3(b,L0,R0),nm=m3n(M),rc=((R0&&R0.classes)||[]).length,mc=((M&&M.classes)||[]).length;
   if((rc>0&&mc===0)||(nr>=10&&nm<nr*0.2))return {M:merge3(undefined,L0,R0),g:'toplu-silme'};
   return {M:M}}
-function lsPut(js){try{localStorage.setItem(LS,js);return true}catch(e){try{localStorage.removeItem('sp-base');localStorage.setItem(LS,js);return true}catch(x){return false}}}
+function lsPut(js){try{localStorage.setItem(LS,js);return true}catch(e){try{['sp-base','sp-supvid','sp-supimg'].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem(LS,js);return true}catch(x){try{localStorage.removeItem(LS)}catch(y){}return false}}}
 var DEVID=(function(){try{var d=localStorage.getItem('sp-devid');if(!d){d=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('sp-devid',d)}return d}catch(e){return 'x'+Math.random()}})();
 var BASE=null,CUID=null,RW='',SYNCB=false;
 function noSync(o){var c={};Object.keys(o||{}).forEach(function(k){if(k!=='_sync')c[k]=o[k]});return c}
-function baseSet(o){BASE=JSON.parse(JSON.stringify(noSync(o)));try{if(localStorage.getItem(LS))localStorage.setItem('sp-base',JSON.stringify({u:CUID,s:BASE}))}catch(e){try{localStorage.removeItem('sp-base')}catch(x){}}}
+function idbOp(mode,fn){return new Promise(function(res){try{var q=indexedDB.open('sp-sync',1);q.onupgradeneeded=function(){q.result.createObjectStore('kv')};q.onsuccess=function(){try{var tx=q.result.transaction('kv',mode),st=tx.objectStore('kv'),r=fn(st);tx.oncomplete=function(){res(r&&r.result)};tx.onerror=function(){res(null)}}catch(e){res(null)}};q.onerror=function(){res(null)}}catch(e){res(null)}})}
+function baseSet(o){BASE=JSON.parse(JSON.stringify(noSync(o)));var v={u:CUID,s:BASE};idbOp('readwrite',function(st){return st.put(v,'base')});try{localStorage.removeItem('sp-base')}catch(e){}}
+async function baseLoad(){if(BASE)return;try{var x=await idbOp('readonly',function(st){return st.get('base')});if(x&&CUID&&x.u===CUID){BASE=x.s;return}var y=JSON.parse(localStorage.getItem('sp-base')||'null');if(y&&CUID&&y.u===CUID)BASE=y.s}catch(e){}}
 function baseGet(){if(BASE)return BASE;try{var x=JSON.parse(localStorage.getItem('sp-base')||'null');if(x&&CUID&&x.u===CUID)return x.s}catch(e){}return null}
 function adopt(o){Object.keys(S).forEach(function(k){delete S[k]});Object.assign(S,o);fix()}
 function withTo(p,ms){return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no('to')},ms)})])}
@@ -1562,7 +1564,7 @@ async function load(){
       var localOnly=Object.keys(PH).some(function(k){return !o[k]});Object.keys(PH).forEach(function(k){if(!o[k])o[k]=PH[k]});
       var changed=Object.keys(o).length!==Object.keys(PH).length||Object.keys(o).some(function(k){return PH[k]!==o[k]});PH=o;
       try{localStorage.setItem(LSP,JSON.stringify(PH))}catch(e){}if(changed)render();if(localOnly)phPush()}).catch(function(e){console.warn('foto yükle',e)});
-    CUID=id;
+    CUID=id;await baseLoad();
     var snap=await ref.get();
     if(snap.exists){var d=snap.data();if(d&&d.data){var Rm=JSON.parse(d.data),R0=noSync(Rm),sm=safeMerge(baseGet(),noSync(S),R0,hadLocal,!(Rm._sync&&Rm._sync.w)),M=sm.M;RW=(Rm._sync&&Rm._sync.w)||'';var dirty=!m3eq(M,R0)&&m3n(M)>0;S=M;fix();lsPut(JSON.stringify(S));baseSet(Rm);applyTheme();render();if(sm.g==='bos-bulut')setTimeout(function(){toast('☁️ Bulut boş görünüyordu, bu cihazdaki veriler geri yüklendi')},1500);if(dirty)save()}}
     else if(S.classes.length){save()}
