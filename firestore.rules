@@ -74,6 +74,47 @@ service cloud.firestore {
         && request.resource.data.j is string && request.resource.data.j.size() < 900000
         && request.resource.data.at is int;
     }
+    // BireBir Kütüphanesi: koçun sanal etüt salonu. Oda belgesini ve üyeleri yalnız koç yazar;
+    // öğrenci yalnız kendi durumunu (u/{üye}) ve tepkilerini (rx/{kimden_kime}) yazar. Serbest yazışma yoktur.
+    match /kroom/{room} {
+      function own() {
+        return request.auth != null && get(/databases/$(db)/documents/kroom/$(room)).data.owner == request.auth.uid;
+      }
+      function mem(li) {
+        return exists(/databases/$(db)/documents/kroom/$(room)/m/$(li));
+      }
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid && member()
+        && request.resource.data.keys().hasOnly(['owner', 'j', 'at']);
+      allow update: if request.auth != null && resource.data.owner == request.auth.uid && member()
+        && request.resource.data.owner == resource.data.owner
+        && request.resource.data.keys().hasOnly(['owner', 'j', 'at']) && request.resource.data.j.size() < 20000;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      match /m/{li} {
+        allow get: if true;
+        allow list: if false;
+        allow write: if own();
+      }
+      match /u/{li} {
+        allow get, list: if true;
+        allow create, update: if mem(li)
+          && request.resource.data.keys().hasOnly(['j', 'at'])
+          && request.resource.data.j is string && request.resource.data.j.size() < 6000
+          && request.resource.data.at is int;
+        allow delete: if mem(li) || own();
+      }
+      match /rx/{rid} {
+        allow get, list: if true;
+        allow create, update: if request.resource.data.keys().hasOnly(['k', 'at'])
+          && request.resource.data.k in ['clap', 'heart', 'star', 'fire', 'rocket']
+          && request.resource.data.at is int
+          && rid.split('_').size() == 2
+          && ((rid.split('_')[0] == 'koc' && own())
+              || (rid.split('_')[0] != 'koc' && mem(rid.split('_')[0]) && mem(rid.split('_')[1])));
+        allow delete: if own();
+      }
+    }
     // Bildirim abonelikleri: her cihaz kendi aboneliğini yazar; yalnız gönderici (sunucu) okur
     match /push/{id} {
       allow get, list: if false;
