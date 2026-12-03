@@ -1501,34 +1501,54 @@ function merge3(b,l,r){
       else v=(hb&&m3eq(bo[k],r[k]))?undefined:r[k];
       if(v!==undefined)o[k]=v});return o}
   return l}
+function m3n(o){return ((o&&o.classes)||[]).length+((o&&o.lists)||[]).length}
+/* Veri kaybı koruması: boş/eksik görünen taraf hiçbir zaman dolu tarafı silemez */
+function safeMerge(b,L0,R0,hadLocal,legacy){var nl=m3n(L0),nr=m3n(R0);
+  if(nr===0&&nl>0)return {M:L0,g:'bos-bulut'};
+  if(!hadLocal||nl===0)return {M:R0};
+  if(legacy||!b)return {M:merge3(undefined,L0,R0),g:legacy?'eski':''};
+  var M=merge3(b,L0,R0),nm=m3n(M),rc=((R0&&R0.classes)||[]).length,mc=((M&&M.classes)||[]).length;
+  if((rc>0&&mc===0)||(nr>=10&&nm<nr*0.2))return {M:merge3(undefined,L0,R0),g:'toplu-silme'};
+  return {M:M}}
+function lsPut(js){try{localStorage.setItem(LS,js);return true}catch(e){try{localStorage.removeItem('sp-base');localStorage.setItem(LS,js);return true}catch(x){return false}}}
 var DEVID=(function(){try{var d=localStorage.getItem('sp-devid');if(!d){d=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('sp-devid',d)}return d}catch(e){return 'x'+Math.random()}})();
 var BASE=null,CUID=null,RW='',SYNCB=false;
 function noSync(o){var c={};Object.keys(o||{}).forEach(function(k){if(k!=='_sync')c[k]=o[k]});return c}
-function baseSet(o){BASE=JSON.parse(JSON.stringify(noSync(o)));try{localStorage.setItem('sp-base',JSON.stringify({u:CUID,s:BASE}))}catch(e){}}
+function baseSet(o){BASE=JSON.parse(JSON.stringify(noSync(o)));try{if(localStorage.getItem(LS))localStorage.setItem('sp-base',JSON.stringify({u:CUID,s:BASE}))}catch(e){try{localStorage.removeItem('sp-base')}catch(x){}}}
 function baseGet(){if(BASE)return BASE;try{var x=JSON.parse(localStorage.getItem('sp-base')||'null');if(x&&CUID&&x.u===CUID)return x.s}catch(e){}return null}
 function adopt(o){Object.keys(S).forEach(function(k){delete S[k]});Object.assign(S,o);fix()}
 function withTo(p,ms){return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no('to')},ms)})])}
 async function cloudMergeIn(){var snap=await withTo(ref.get(),6000);if(!snap||!snap.exists)return null;var d=snap.data();if(!d||!d.data)return null;var Rm=JSON.parse(d.data),rs=Rm._sync||{};
-  if(!rs.w||rs.w===RW)return null;var b=baseGet(),M=b?merge3(b,noSync(S),noSync(Rm)):noSync(Rm);RW=rs.w;var dirty=!m3eq(M,noSync(Rm));adopt(M);baseSet(Rm);return {dirty:dirty}}
+  if(rs.w&&rs.w===RW)return null;var R0=noSync(Rm),sm=safeMerge(baseGet(),noSync(S),R0,true,!rs.w),M=sm.M;RW=rs.w||('eski.'+Date.now());var dirty=!m3eq(M,R0);if(M!==noSync(S)||!m3eq(M,noSync(S)))adopt(M);baseSet(Rm);if(sm.g)console.warn('eşitleme koruması',sm.g);return {dirty:dirty,g:sm.g}}
 async function cloudWrite(){if(!ref)return;if(SYNCB){clearTimeout(tm);tm=setTimeout(cloudWrite,500);return}SYNCB=true;
   try{try{var mi=await cloudMergeIn();if(mi)render()}catch(e){}
-    S._sync={at:Date.now(),dev:DEVID,w:DEVID+'.'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};RW=S._sync.w;var js=JSON.stringify(S);try{localStorage.setItem(LS,js)}catch(e){}
-    await ref.set({data:js});baseSet(S)}
+    S._sync={at:Date.now(),dev:DEVID,w:DEVID+'.'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};RW=S._sync.w;var js=JSON.stringify(S);lsPut(js);
+    await ref.set({data:js});baseSet(S);cbakMaybe(js)}
   catch(e){toast('Buluta kaydedilemedi, cihazda duruyor')}SYNCB=false}
 async function cloudPull(){if(!ref||SYNCB||!$('md').hidden||document.querySelector('#tb:not([hidden])')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))return;SYNCB=true;var mi=null;try{mi=await cloudMergeIn()}catch(e){}SYNCB=false;
-  if(mi){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render();toast('☁️ Diğer cihazdaki değişiklikler alındı');if(mi.dirty)save()}}
+  if(mi){lsPut(JSON.stringify(S));render();toast(mi.g==='bos-bulut'?'☁️ Bulut boş görünüyordu, bu cihazdaki veriler geri yüklendi':'☁️ Diğer cihazdaki değişiklikler alındı');if(mi.dirty)save()}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(cloudPull,800)});
-window.SPSyncNow=async function(){if(!ref){toast('Giriş yapılmamış: veriler sadece bu cihazda');return}if(SYNCB){toast('Eşitleniyor…');return}SYNCB=true;var mi=null;try{mi=await cloudMergeIn()}catch(e){SYNCB=false;toast('Buluta ulaşılamadı, internet bağlantını kontrol et');return}SYNCB=false;if(mi){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render();toast('☁️ Güncel veriler alındı');if(mi.dirty)save()}else toast('✓ Bu cihaz güncel')};
+/* Otomatik bulut yedeği: günde bir kez, haftanın günü adıyla (7 günlük döngü) */
+function cbakMaybe(js){try{if(!phRef||m3n(S)===0)return;var t=+(localStorage.getItem('sp-bakat')||0);if(Date.now()-t<6*3600e3)return;localStorage.setItem('sp-bakat',String(Date.now()));
+  phRef.doc('bak'+new Date().getDay()).set({data:js}).catch(function(){try{localStorage.removeItem('sp-bakat')}catch(x){}})}catch(e){}}
+async function cbakList(){var o=[];for(var i=0;i<7;i++){try{var d=await phRef.doc('bak'+i).get();if(!d.exists)continue;var x=JSON.parse(d.data().data||'null');if(!x)continue;o.push({i:i,at:(x._sync&&x._sync.at)||0,c:(x.classes||[]).length,l:(x.lists||[]).length,st:(x.classes||[]).reduce(function(a,c){return a+((c.students||[]).length)},0)})}catch(e){}}return o.sort(function(a,b){return b.at-a.at})}
+document.addEventListener('click',async function(ev){var b=ev.target.closest&&ev.target.closest('[data-a="cbak"],[data-cbr]');if(!b)return;ev.preventDefault();ev.stopPropagation();
+  if(!ref||!phRef){toast('Giriş yapılmamış: bulut yedeği yok');return}
+  if(b.dataset.a==='cbak'){openM('<h3>☁️ Otomatik bulut yedekleri</h3><p class="mut">Yükleniyor…</p>');var L=await cbakList();
+    $('mb').innerHTML='<h3>☁️ Otomatik bulut yedekleri</h3><p class="mut">Uygulama her gün verilerinizin bir kopyasını hesabınıza saklar (son 7 gün). Geri yüklediğiniz yedek şu anki verilerle birleştirilir; hiçbir şey silinmez.</p>'+(L.length?'<div class="qpick">'+L.map(function(x){return '<button class="qpb" data-cbr="'+x.i+'"><span class="qpe">🗂️</span><span class="qpt"><b>'+(x.at?new Date(x.at).toLocaleString('tr-TR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Tarihsiz')+'</b><small>'+x.c+' sınıf · '+x.st+' öğrenci · '+x.l+' kayıt</small></span><span class="qpa">›</span></button>'}).join('')+'</div>':'<p>Henüz otomatik yedek yok. İlk yedek bugünkü ilk kayıttan sonra oluşur.</p>')+'<div class="mf"><button class="btn g" data-a="close">Kapat</button></div>';return}
+  var i=b.dataset.cbr;if(!confirm('Bu yedek şu anki verilerinizle birleştirilsin mi? Silinen kayıtlar geri gelir, yeni kayıtlarınız korunur.'))return;
+  try{var d=await phRef.doc('bak'+i).get();var x=JSON.parse(d.data().data);var M=merge3(undefined,noSync(S),noSync(x));adopt(M);save();closeM();render();toast('✓ Yedek birleştirildi: '+(S.classes||[]).length+' sınıf, '+(S.lists||[]).length+' kayıt')}catch(e){toast('Yedek yüklenemedi')}},true);
+window.SPSyncNow=async function(){if(!ref){toast('Giriş yapılmamış: veriler sadece bu cihazda');return}if(SYNCB){toast('Eşitleniyor…');return}SYNCB=true;var mi=null;try{mi=await cloudMergeIn()}catch(e){SYNCB=false;toast('Buluta ulaşılamadı, internet bağlantını kontrol et');return}SYNCB=false;if(mi){lsPut(JSON.stringify(S));render();toast('☁️ Güncel veriler alındı');if(mi.dirty)save()}else toast('✓ Bu cihaz güncel')};
 setInterval(function(){if(document.visibilityState==='visible')cloudPull()},90000);
 function save(){
-  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  lsPut(JSON.stringify(S));
   if(!ref)return;clearTimeout(tm);
   tm=setTimeout(cloudWrite,600);
 }
 function migrateTrk(){S.lists.forEach(function(l){if(l.trk&&S.trackers.some(function(t){return t.id===l.trk}))return;var tt=typ(l.tid),t=S.trackers.find(function(z){return z.cid===l.cid&&z.tid===l.tid});if(!t){t={id:uid(),cid:l.cid,tid:l.tid,title:(tt.name&&tt.name!=='?'?tt.name:l.title),cr:Date.now()};S.trackers.push(t)}l.trk=t.id;if(l.saved==null)l.saved=true})}
 function fix(){if(S.set&&!S.set.pbMig){S.set.perfBase=100;S.set.pbMig=1}if(!Array.isArray(S.pts))S.pts=[];var strip=function(x){return typeof x==='string'?x.replace(/\s*\(\+\/[−-]\)/g,'').trim():x};(S.types||[]).forEach(function(t){t.name=strip(t.name)});(S.trackers||[]).forEach(function(t){t.title=strip(t.title)});(S.lists||[]).forEach(function(l){l.title=strip(l.title)});['classes','lists','types','exams','trackers'].forEach(function(k){if(!Array.isArray(S[k]))S[k]=DEF[k].slice()});if(!S.types.length)S.types=JSON.parse(JSON.stringify(DEF.types));if(!S.types.some(function(t){return t.id==='kitappm'}))S.types.unshift(Object.assign({},DEF.types[1]));if(!S.types.some(function(t){return t.mode==='att'}))S.types.push({id:'yoklama',name:'Yoklama',emoji:'🗓',mode:'att'});S.set=Object.assign({},DEF.set,S.set||{});migrateTrk()}
 async function load(){
-  try{var r=localStorage.getItem(LS);if(r){S=JSON.parse(r);fix()}}catch(e){}
+  var hadLocal=false;try{var r=localStorage.getItem(LS);if(r){S=JSON.parse(r);fix();hadLocal=true}}catch(e){}
   applyTheme();render();
   try{
     var db=await claude.use('db'),user=await claude.use('user');
@@ -1544,7 +1564,7 @@ async function load(){
       try{localStorage.setItem(LSP,JSON.stringify(PH))}catch(e){}if(changed)render();if(localOnly)phPush()}).catch(function(e){console.warn('foto yükle',e)});
     CUID=id;
     var snap=await ref.get();
-    if(snap.exists){var d=snap.data();if(d&&d.data){var Rm=JSON.parse(d.data),b=baseGet(),M=b?merge3(b,noSync(S),noSync(Rm)):noSync(Rm);RW=(Rm._sync&&Rm._sync.w)||'';var dirty=b&&!m3eq(M,noSync(Rm));S=M;fix();baseSet(Rm);try{localStorage.setItem(LS,JSON.stringify(S))}catch(x){}applyTheme();render();if(dirty)save()}}
+    if(snap.exists){var d=snap.data();if(d&&d.data){var Rm=JSON.parse(d.data),R0=noSync(Rm),sm=safeMerge(baseGet(),noSync(S),R0,hadLocal,!(Rm._sync&&Rm._sync.w)),M=sm.M;RW=(Rm._sync&&Rm._sync.w)||'';var dirty=!m3eq(M,R0)&&m3n(M)>0;S=M;fix();lsPut(JSON.stringify(S));baseSet(Rm);applyTheme();render();if(sm.g==='bos-bulut')setTimeout(function(){toast('☁️ Bulut boş görünüyordu, bu cihazdaki veriler geri yüklendi')},1500);if(dirty)save()}}
     else if(S.classes.length){save()}
   }catch(e){}
 }
@@ -1818,7 +1838,7 @@ function setBody(k){var s=S.set,qc=s.qcats&&s.qcats.length?s.qcats:QCATS,h='';
   else if(k==='types')h='<h3>🗂 Kontrol listesi türleri</h3>'+S.types.map(function(t){return '<div class="row" style="padding:6px 0;border-bottom:1px solid var(--bd)"><span>'+t.emoji+' <b>'+esc(t.name)+'</b> <span class="mut">'+(t.mode==='att'?'geldi / izinli / gelmedi':t.mode==='count'?'sayı ('+esc(t.unit||'')+')':t.mode==='pm'?'+ / − · her '+ST()+' artıda ⭐':'yaptı / eksik / yapmadı')+'</span></span><button class="x" data-a="delT" data-id="'+t.id+'" aria-label="Sil">×</button></div>'}).join('')+'<div class="sec">Yeni tür ekle</div>'+'<div class="g2" style="margin-top:8px"><input id="ntE" placeholder="Simge ör. 🧮" maxlength="4"><input id="ntN" placeholder="Tür adı ör. Ezber"></div><div class="g2"><select id="ntM"><option value="status">Yaptı / Eksik / Yapmadı</option><option value="att">Yoklama (geldi / izinli / gelmedi)</option><option value="pm">Artı / Eksi (+ / −) · yıldızlı</option><option value="count">Sayı girişi (sayfa, dk…)</option></select><input id="ntU" placeholder="Birim ör. sayfa"></div><button class="btn y w" data-a="addT">Tür ekle</button>';
   else if(k==='quote')h='<h3>💬 Günün sözü</h3>'+'<p class="mut">'+QUOTES.length+' söz · edebiyat, bilim, sanat, felsefe ve eğitim alanlarından. Gösterilecek alanları seçin:</p><div class="chips">'+QCATS.map(function(c){return '<button class="chip'+(qc.indexOf(c)>=0?' on':'')+'" data-a="qcat" data-v="'+c+'">'+c+' ('+QUOTES.filter(function(q){return q[2]===c}).length+')</button>'}).join('')+'</div><label>Kendi sözleriniz (her satıra: Söz — Kişi)</label><textarea rows="4" data-set="myq" placeholder="Okumak, ruhun gıdasıdır. — Öğretmeniniz">'+esc(s.myq||'')+'</textarea>';
   else if(k==='sch')h='<h3>🏫 LGS hedef okulları</h3>'+'<p class="mut">Her satır: Okul adı ; taban puan ; yüzdelik. Deneme analizinde “bu puanla” ve “sıradaki hedef” için kullanılır.</p><textarea rows="10" data-set="schools">'+esc(s.schools||SCH26)+'</textarea><button class="btn s g" data-a="resetSch">2026 listesine dön</button>';
-  else if(k==='bak')h='<h3>💾 Yedek</h3><p class="mut">Verileriniz '+(ref?'hesabınıza bağlı olarak buluta':'bu cihaza')+' kaydediliyor. Yine de ara ara yedek alın. Yedek fotoğrafları da içerir; başka bir adrese/cihaza taşımak için de kullanabilirsiniz.</p>'+(window.SPCloud?SPCloud.panel():'')+'<div class="qpick"><button class="qpb" data-a="bak"><span class="qpe">💾</span><span class="qpt"><b>Yedeği kopyala</b><small>Tüm veriler panoya kopyalanır</small></span><span class="qpa">›</span></button><button class="qpb" data-a="rest"><span class="qpe">📥</span><span class="qpt"><b>Yedekten yükle</b><small>Kopyaladığınız yedeği geri getirin</small></span><span class="qpa">›</span></button></div>';
+  else if(k==='bak')h='<h3>💾 Yedek</h3><p class="mut">Verileriniz '+(ref?'hesabınıza bağlı olarak buluta':'bu cihaza')+' kaydediliyor. Yine de ara ara yedek alın. Yedek fotoğrafları da içerir; başka bir adrese/cihaza taşımak için de kullanabilirsiniz.</p>'+(window.SPCloud?SPCloud.panel():'')+'<div class="qpick"><button class="qpb" data-a="bak"><span class="qpe">💾</span><span class="qpt"><b>Yedeği kopyala</b><small>Tüm veriler panoya kopyalanır</small></span><span class="qpa">›</span></button><button class="qpb" data-a="cbak"><span class="qpe">☁️</span><span class="qpt"><b>Otomatik bulut yedekleri</b><small>Son 7 günün kopyasından geri yükle</small></span><span class="qpa">›</span></button><button class="qpb" data-a="rest"><span class="qpe">📥</span><span class="qpt"><b>Yedekten yükle</b><small>Kopyaladığınız yedeği geri getirin</small></span><span class="qpa">›</span></button></div>';
   else if(k==='tpl')h='<h3>✉️ Mesaj şablonları</h3>'+'<label>Kontrol listesi mesajı</label><textarea rows="6" data-set="msgList">'+esc(s.msgList)+'</textarea><label>Dönem raporu mesajı</label><textarea rows="6" data-set="msgReport">'+esc(s.msgReport)+'</textarea><p class="mut">Kullanılabilir alanlar: {veli} {ogrenci} {liste} {tarih} {durum} {not} {donem} {ozet} {ogretmen}. *kalın* WhatsApp’ta kalın görünür.</p><button class="btn s g" data-a="resetTpl">Varsayılana dön</button>';
   return h+'<div class="acts"><button class="btn g" data-a="close" style="flex:1">Tamam</button></div>'}
 function setRow(a,ic,t,sub,extra){return '<button class="srw" data-a="'+a+'"'+(extra||'')+'><span class="sri">'+ic+'</span><span class="srt"><b>'+t+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span><span class="sra">›</span></button>'}
