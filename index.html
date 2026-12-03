@@ -1326,7 +1326,7 @@ var t0=Date.now(),done=false;window.SPIntroDone=function(){if(done)return;done=t
 <div id="md" class="md" hidden><div class="mb" id="mb"></div></div>
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261129a"></script>
-<script src="cloud.js?v=20261203a"></script>
+<script src="cloud.js?v=20261203b"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -8510,7 +8510,7 @@ var OPEN=false,LASTN=-1;
 function draw(){if(off()){var e0=document.getElementById('wzP');if(e0)e0.remove();return}var n=done(),e=el(),all=n===WZ.length;
   if(!OPEN){e.className='wzchip'+(all?' ok':'');e.innerHTML='<button class="wzc" data-wz="open" aria-label="Kurulum rehberini aç"><span class="wzr" style="--p:'+(n/WZ.length*100)+'"><b>'+n+'/'+WZ.length+'</b></span><span class="wzct"><b>'+(all?'Kurulum tamam!':'Pusulanı kuralım')+'</b><small>'+(all?'Rehberi kapatabilirsin':'Sıradaki: '+WZ.find(function(x){return !x.ok()}).t)+'</small></span></button>';LASTN=n;return}
   var nx=WZ.findIndex(function(x){return !x.ok()});
-  e.className='wzpanel';e.innerHTML='<div class="wzh"><div><small>KURULUM REHBERİ</small><b>'+(all?'Her şey hazır 🎉':'Pusulanı birlikte kuralım')+'</b></div><button class="wzx" data-wz="min" aria-label="Küçült">–</button></div>'+
+  e.className='wzpanel';e.innerHTML='<img class="wzart" src="img/wel-kurulum.webp" alt="">'+'<div class="wzh"><div><small>KURULUM REHBERİ</small><b>'+(all?'Her şey hazır 🎉':'Pusulanı birlikte kuralım')+'</b></div><button class="wzx" data-wz="min" aria-label="Küçült">–</button></div>'+
    '<p class="wzp">'+(all?'Ana sayfan artık her sabah günün özetini, kontrol bekleyen sınıfları ve dikkat isteyen öğrencileri gösterecek.':'Beş kısa adım. Her adımda seni doğru yere götürüp ne yapacağını gösteriyorum.')+'</p>'+
    '<div class="wzbar"><i style="width:'+(n/WZ.length*100)+'%"></i></div>'+
    '<div class="wzl">'+WZ.map(function(x,i){var ok=x.ok(),cur=i===nx;return '<div class="wzs'+(ok?' ok':'')+(cur?' cur':'')+'"><span class="wzn">'+(ok?'✓':i+1)+'</span><span class="wzt"><b>'+x.t+'</b>'+(cur||!ok?'<small>'+x.d+'</small>':'')+'</span>'+(ok?'':'<button class="wzg'+(cur?' y':'')+'" data-wz="go" data-i="'+i+'">'+(cur?'Başla':'Göster')+'</button>')+'</div>'}).join('')+'</div>'+
@@ -8545,7 +8545,7 @@ var c=document.createElement('style');c.textContent=
  '.wzr{flex:0 0 42px;height:42px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#2E8B6A calc(var(--p)*1%),#E6EEF8 0)}.wzr b{width:32px;height:32px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:12px;font-weight:900}'+
  '.wzct{display:flex;flex-direction:column;text-align:left;min-width:0}.wzct b{font-size:14px;font-weight:900}.wzct small{font-size:12px;font-weight:700;color:#4F6A95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wzchip.ok .wzc{border-color:#BFE3CF;background:#F5FBF8}'+
  '.wzpanel{width:min(380px,calc(100vw - 28px));max-height:min(78vh,640px);overflow:auto;background:#fff;border:1.5px solid #C6DDF5;border-radius:22px;box-shadow:0 18px 48px rgba(37,64,107,.22);padding:16px;animation:wzIn .3s cubic-bezier(.2,1.2,.4,1)}@keyframes wzIn{from{opacity:0;transform:translateY(16px) scale(.97)}}'+
- '.wzh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.wzh small{font-size:11.5px;font-weight:900;letter-spacing:.06em;color:#4F6A95}.wzh b{display:block;font-size:19px;font-weight:900;line-height:1.2}.wzx{width:34px;height:34px;border-radius:50%;border:1.5px solid #D5E5F8;background:#fff;font:inherit;font-size:18px;font-weight:900;color:#25406B;cursor:pointer}'+
+ '.wzart{display:block;width:100%;height:132px;object-fit:contain;margin:-4px 0 6px;filter:drop-shadow(0 10px 12px rgba(30,58,102,.12))}@media(max-height:700px){.wzart{height:92px}}'+'.wzh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.wzh small{font-size:11.5px;font-weight:900;letter-spacing:.06em;color:#4F6A95}.wzh b{display:block;font-size:19px;font-weight:900;line-height:1.2}.wzx{width:34px;height:34px;border-radius:50%;border:1.5px solid #D5E5F8;background:#fff;font:inherit;font-size:18px;font-weight:900;color:#25406B;cursor:pointer}'+
  '.wzp{margin:6px 0 10px;font-size:13.5px;font-weight:700;color:#4F6A95;line-height:1.45}.wzbar{height:9px;border-radius:6px;background:#E6EEF8;overflow:hidden;margin-bottom:12px}.wzbar i{display:block;height:100%;background:linear-gradient(90deg,#34C38F,#2E8B6A);border-radius:6px;transition:width .5s}'+
  '.wzl{display:flex;flex-direction:column;gap:7px}.wzs{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;border:1.5px solid #E6EEF8}.wzs.ok{background:#F5FBF8;border-color:#BFE3CF}.wzs.cur{background:#FFFBEA;border-color:#E9C454}'+
  '.wzn{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:13px;background:#E6EEF8;color:#62789B}.wzs.ok .wzn{background:#2E8B6A;color:#fff}.wzs.cur .wzn{background:#FFE08A;color:#25406B}'+
