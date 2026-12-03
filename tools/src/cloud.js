@@ -452,7 +452,7 @@ function openMenu(btn) {
   const it = (ic, lab, act, cls) => `<button class="spm-it ${cls || ''}" data-m="${act}"><span>${ic}</span>${lab}</button>`;
   m.innerHTML = `<div class="spm-mn" role="menu">
     <div class="spm-mh"><div class="spm-a">${u ? ini1(u) : '👤'}</div><div><b>${u ? (u.email || '').replace(/[<>&"]/g, '') : 'Giriş yapılmadı'}</b><small class="${u ? '' : 'off'}">${u ? (navigator.onLine ? '☁️ Bütün cihazlarınızla eşitleniyor' : '📴 Çevrimdışı · bağlantı gelince eşitlenir') : 'Veriler kalıcı değil · tanıtım modu'}</small></div></div>
-    ${u ? (isAdmin(u) ? it('🛡️', 'Üyelik onayları' + (PENDN ? ' (' + PENDN + ')' : ''), 'adm') : '') + it('⚙️', 'Ayarlar', 'set') + it('👪', 'Veli ve öğrenci girişi', 'pt') + it('💾', 'Yedek al / yükle', 'bak') + it('🎬', 'Tanıtım turu', 'tour') + '<div class="spm-sep"></div>' + it('🚪', 'Çıkış yap', 'out', 'out')
+    ${u ? (isAdmin(u) ? it('🛡️', 'Üyelik onayları' + (PENDN ? ' (' + PENDN + ')' : ''), 'adm') : '') + it('🔄', 'Şimdi eşitle', 'sync') + it('⚙️', 'Ayarlar', 'set') + it('👪', 'Veli ve öğrenci girişi', 'pt') + it('💾', 'Yedek al / yükle', 'bak') + it('🎬', 'Tanıtım turu', 'tour') + '<div class="spm-sep"></div>' + it('🚪', 'Çıkış yap', 'out', 'out')
       : it('🔑', 'Giriş yap / Hesap oluştur', 'in') + it('🎬', 'Tanıtım turu', 'tour') + '<div class="spm-sep"></div>' + it('↺', 'Tanıtımdan çık', 'reset', 'out')}
   </div>`;
   document.body.appendChild(m);
@@ -461,7 +461,8 @@ function openMenu(btn) {
   m.addEventListener('click', ev => {
     const b = ev.target.closest('[data-m]'); if (!b) { closeMenu(); return; }
     const a = b.dataset.m; closeMenu();
-    if (a === 'set') { const t = document.querySelector('[data-a="tab"][data-t="settings"]'); if (t) t.click(); }
+    if (a === 'sync') { if (window.SPSyncNow) window.SPSyncNow(); }
+    else if (a === 'set') { const t = document.querySelector('[data-a="tab"][data-t="settings"]'); if (t) t.click(); }
     else if (a === 'pt') fire('', { 'data-a': 'ptOpen' });
     else if (a === 'bak') { const t = document.querySelector('[data-a="tab"][data-t="settings"]'); if (t) t.click(); setTimeout(() => fire('', { 'data-a': 'setOpen', 'data-k': 'bak' }), 250); }
     else if (a === 'tour') fire('', { 'data-tr': 'start' });

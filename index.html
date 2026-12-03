@@ -1326,7 +1326,7 @@ var t0=Date.now(),done=false;window.SPIntroDone=function(){if(done)return;done=t
 <div id="md" class="md" hidden><div class="mb" id="mb"></div></div>
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261129a"></script>
-<script src="cloud.js?v=20261203c"></script>
+<script src="cloud.js?v=20261203d"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -1518,6 +1518,7 @@ async function cloudWrite(){if(!ref)return;if(SYNCB){clearTimeout(tm);tm=setTime
 async function cloudPull(){if(!ref||SYNCB||!$('md').hidden||document.querySelector('#tb:not([hidden])')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))return;SYNCB=true;var mi=null;try{mi=await cloudMergeIn()}catch(e){}SYNCB=false;
   if(mi){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render();toast('☁️ Diğer cihazdaki değişiklikler alındı');if(mi.dirty)save()}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(cloudPull,800)});
+window.SPSyncNow=async function(){if(!ref){toast('Giriş yapılmamış: veriler sadece bu cihazda');return}if(SYNCB){toast('Eşitleniyor…');return}SYNCB=true;var mi=null;try{mi=await cloudMergeIn()}catch(e){SYNCB=false;toast('Buluta ulaşılamadı, internet bağlantını kontrol et');return}SYNCB=false;if(mi){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}render();toast('☁️ Güncel veriler alındı');if(mi.dirty)save()}else toast('✓ Bu cihaz güncel')};
 setInterval(function(){if(document.visibilityState==='visible')cloudPull()},90000);
 function save(){
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
