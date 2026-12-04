@@ -3,6 +3,11 @@ name: Bildirimler
 on:
   schedule:
     - cron: '*/5 * * * *'
+    # zamanlı hatırlatmalar için hedef saatten biraz önce ek çalışmalar (UTC; Türkiye = UTC+3)
+    - cron: '19 5 * * *'
+    - cron: '19 14 * * *'
+    - cron: '49 16 * * *'
+    - cron: '49 17 * * *'
   workflow_dispatch:
 
 permissions:

@@ -4,6 +4,7 @@
 // Gerekli gizli anahtar: FIREBASE_SA (Firebase hizmet hesabı JSON'u). Depoya asla yazılmaz.
 import admin from 'firebase-admin';
 import webpush from 'web-push';
+import { zamanli } from './sched.mjs';
 import { h, first, classItems, bbItems, reqItems, libItems, squash } from './lib.mjs';
 
 const SA = process.env.FIREBASE_SA;
@@ -55,6 +56,9 @@ async function main() {
   const pc = await db.collection('pubcfg').doc('vapid').get();
   if (!pc.exists || pc.data().k !== v.pub) await db.collection('pubcfg').doc('vapid').set({ k: v.pub });
   webpush.setVapidDetails('mailto:sinifppusulasi@gmail.com', v.pub, v.priv);
+
+  // zamanlı hatırlatmalar (08:30 · 17:30 · 20:00 öğrenci, 21:00 koç özeti)
+  try { const z = await zamanli(db, { dry: DRY, force: process.env.ZFORCE || '' }); if (z.slots.length) console.log('zamanlı:', JSON.stringify(z)); } catch (e) { console.warn('zamanlı bildirim hatası', e && e.message); }
 
   const mref = db.collection('pushst').doc('_meta'), meta = (await mref.get()).data() || {}, now = Date.now();
   const since = meta.t ? meta.t - 3 * 60e3 : 0;

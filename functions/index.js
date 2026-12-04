@@ -8,6 +8,7 @@ import { setGlobalOptions } from 'firebase-functions/v2';
 import admin from 'firebase-admin';
 import webpush from 'web-push';
 import * as ff from '@google-cloud/functions-framework';
+import { zamanli } from './sched.mjs';
 import { h, first, classItems, bbItems, reqItems, libItems, squash } from './lib.mjs';
 
 setGlobalOptions({ region: process.env.REGION || 'europe-west1', maxInstances: 5, memory: '256MiB', timeoutSeconds: 60 });
@@ -104,3 +105,6 @@ ff.cloudEvent('bildirim', async ce => {
   const snap = await db.collection(m[1]).doc(m[2]).get(); if (!snap.exists) return;
   await RUN[m[1]](m[2], snap.data());
 });
+
+// 3) zamanlı hatırlatmalar: Cloud Scheduler 5 dakikada bir sp-zaman konusuna ileti yollar
+ff.cloudEvent('zamanli', async () => { await vapid(); const z = await zamanli(db); if (z.slots.length) console.log('zamanlı', JSON.stringify(z)); });

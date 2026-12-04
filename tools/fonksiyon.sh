@@ -9,7 +9,7 @@ case "$L" in eur3|"") R=europe-west1 ;; nam5) R=us-central1 ;; nam7) R=us-east4 
 [ -z "$L" ] && L=eur3
 echo "▶ Veritabanı: $L · işlev bölgesi: $R"
 echo "▶ Gerekli Google servisleri açılıyor (1-2 dk)…"
-gcloud services enable cloudfunctions.googleapis.com run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com eventarc.googleapis.com pubsub.googleapis.com firestore.googleapis.com --quiet
+gcloud services enable cloudfunctions.googleapis.com run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com eventarc.googleapis.com pubsub.googleapis.com cloudscheduler.googleapis.com firestore.googleapis.com --quiet
 SA=$PN-compute@developer.gserviceaccount.com
 for ROLE in roles/cloudbuild.builds.builder roles/eventarc.eventReceiver roles/run.invoker roles/datastore.user roles/artifactregistry.writer roles/logging.logWriter; do
   gcloud projects add-iam-policy-binding $P --member=serviceAccount:$SA --role=$ROLE --condition=None --quiet >/dev/null 2>&1
@@ -32,3 +32,14 @@ for X in "bildirim-sayfa portal" "bildirim-birebir bbreq" "bildirim-kitap bkreq"
   if dep $1 $2 || { echo "⏳ İzinlerin yerleşmesi bekleniyor, 60 sn sonra tekrar…"; sleep 60; dep $1 $2; }; then OK=$((OK+1)); else echo "❌ $1 kurulamadı (yukarıdaki son satırları gönderin)"; fi
 done
 [ $OK = 3 ] && echo "✅ Anlık bildirimler yayında" || echo "⚠️ $OK/3 işlev kuruldu"
+
+# zamanlı hatırlatmalar (08:30 · 17:30 · 20:00 öğrenci, 21:00 koç özeti): 5 dakikada bir tetiklenir
+echo "▶ Zamanlı bildirim işlevi kuruluyor (2-4 dk)…"
+gcloud pubsub topics create sp-zaman --quiet >/dev/null 2>&1
+zdep() { gcloud functions deploy bildirim-zaman --gen2 --runtime=nodejs22 --region=$R --source=. --entry-point=zamanli \
+    --memory=256Mi --max-instances=1 --timeout=120s --service-account=$SA --trigger-topic=sp-zaman --quiet; }
+if zdep || { sleep 60; zdep; }; then
+  gcloud scheduler jobs delete sp-zaman --location=$R --quiet >/dev/null 2>&1
+  if gcloud scheduler jobs create pubsub sp-zaman --location=$R --schedule="*/5 * * * *" --time-zone="Europe/Istanbul" --topic=sp-zaman --message-body=x --quiet >/dev/null; then
+    echo "✅ Zamanlı bildirimler yayında (5 dakikada bir denetlenir)"; else echo "❌ Zamanlayıcı kurulamadı (yukarıdaki son satırları gönderin)"; fi
+else echo "❌ bildirim-zaman kurulamadı (yukarıdaki son satırları gönderin)"; fi

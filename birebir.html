@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" href="icons/birebir-128.png">
 <link rel="apple-touch-icon" href="icons/birebir-apple.png">
 <script src="config.js"></script>
-<script src="push.js?v=20261204n"></script>
+<script src="push.js?v=20261204z"></script>
 <style>
 :root{--bg:#F6F2E8;--card:#fff;--tx:#1F2430;--mut:#6B7180;--bd:#E7E1D2;--g1:#C9A227;--g2:#F3D77A;--k:#161616;--ok:#23845F;--warn:#B9741F;--bad:#C4503F;--okb:#DDF3E9;--warnb:#FCEBCF;--badb:#F9DED9;color-scheme:light}
 
@@ -825,15 +825,15 @@ function bkOpenSheet(b){var o=sheet(bbBookDetail(b,rlogs(),'a')+'<div class="act
 function chats(){var o={},L=[];(DOC&&DOC.ch||[]).forEach(function(c){o[c.id]=c});PEND.m.forEach(function(c){if(!o[c.id])o[c.id]=Object.assign({p:1},c)});Object.keys(o).forEach(function(k){L.push(o[k])});return L.sort(function(a,b){return (a.at||0)-(b.at||0)})}
 function unread(){return (DOC&&DOC.ch||[]).filter(function(c){return c.f==='t'&&(c.at||0)>SEEN}).length}
 function markSeen(){var mx=0;(DOC&&DOC.ch||[]).forEach(function(c){if(c.f==='t'&&c.at>mx)mx=c.at});if(mx>SEEN){SEEN=mx;try{localStorage.setItem('bb-seen-'+SES.id,SEEN)}catch(e){}push()}}
-async function push(){if(!SES||BUSY)return;if(!PEND.e.length&&!PEND.dn.length&&!PEND.m.length&&!PEND.bk.length&&!PEND.rl.length&&!(PEND.vm||[]).length&&!Object.keys(PEND.vw||{}).length&&!PEND.claim&&SEEN<=MRS)return;BUSY=true;
-  try{var sentMr=SEEN,j=JSON.stringify({e:PEND.e.slice(-400),dn:PEND.dn.slice(-60),m:PEND.m.slice(-100),bk:PEND.bk.slice(-80),rl:PEND.rl.slice(-400),vm:(PEND.vm||[]).slice(-100),vw:PEND.vw&&Object.keys(PEND.vw).length?PEND.vw:undefined,claim:PEND.claim||undefined,mr:SEEN}),at=Date.now();
+var LSP=0;async function push(){if(!SES||BUSY)return;try{LSP=LSP||+localStorage.getItem('bb-ls-'+SES.id)||0}catch(e){}var hb=!PDOC&&Date.now()-LSP>3*36e5;if(!hb&&!PEND.e.length&&!PEND.dn.length&&!PEND.m.length&&!PEND.bk.length&&!PEND.rl.length&&!(PEND.vm||[]).length&&!Object.keys(PEND.vw||{}).length&&!PEND.claim&&SEEN<=MRS)return;BUSY=true;
+  try{var sentMr=SEEN,j=JSON.stringify({e:PEND.e.slice(-400),dn:PEND.dn.slice(-60),m:PEND.m.slice(-100),bk:PEND.bk.slice(-80),rl:PEND.rl.slice(-400),vm:(PEND.vm||[]).slice(-100),vw:PEND.vw&&Object.keys(PEND.vw).length?PEND.vw:undefined,claim:PEND.claim||undefined,mr:SEEN,ls:PDOC?(LSP||undefined):Date.now()}),at=Date.now();
     var r=await fetch(API+'bbreq/'+SES.id+'?key='+K,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{j:{stringValue:j},at:{integerValue:String(at)}}})});
-    if(!r.ok)throw new Error('http '+r.status);LAST.ok=at;LAST.err=0;MRS=sentMr;try{localStorage.setItem('bb-mrs-'+SES.id,MRS)}catch(e){}}
+    if(!r.ok)throw new Error('http '+r.status);LAST.ok=at;LAST.err=0;MRS=sentMr;if(!PDOC){LSP=at;try{localStorage.setItem('bb-ls-'+SES.id,at)}catch(e){}}try{localStorage.setItem('bb-mrs-'+SES.id,MRS)}catch(e){}}
   catch(e){LAST.err=Date.now();console.warn('gönderilemedi',e)}BUSY=false;paintSync()}
 function addE(e){e.at=Date.now();var i=PEND.e.findIndex(function(x){return x.id===e.id});if(i>=0)PEND.e[i]=e;else PEND.e.push(e);saveP();push()}
 function addD(e){e.at=Date.now();var i=PEND.dn.findIndex(function(x){return x.id===e.id});if(i>=0)PEND.dn[i]=e;else PEND.dn.push(e);saveP();push()}
 async function refresh(){if(!SES)return;try{var x=null;if(SES.pend){try{x=await getPortal(SES.pend);var old=SES.id;SES.id=SES.pend;delete SES.pend;localStorage.setItem(SK,JSON.stringify(SES));migrate(old)}catch(e){if(e.code!=='nf')throw e;x=null}}
-  if(!x)x=await getPortal(SES.id);if(x.role!=='b'){logout('Bu bilgiler Birebir girişi değil.');return}setDoc(x);if(!PDOC)newMsgs();try{localStorage.setItem('bb-cache-'+SES.id,JSON.stringify({x:{d:x.d,at:x.at}}))}catch(e){}ack();draw();if(!PDOC)celCheck();if(PEND.e.length||PEND.dn.length||PEND.m.length||PEND.bk.length||PEND.rl.length||(PEND.vm||[]).length||PEND.claim)push()}
+  if(!x)x=await getPortal(SES.id);if(x.role!=='b'){logout('Bu bilgiler Birebir girişi değil.');return}setDoc(x);if(!PDOC)newMsgs();try{localStorage.setItem('bb-cache-'+SES.id,JSON.stringify({x:{d:x.d,at:x.at}}))}catch(e){}ack();draw();if(!PDOC)celCheck();push()}
   catch(e){if(e.code==='den')e.code='nf';if(e.code==='nf'){logout(SES&&SES.pend?'Davetin süresi dolmuş ya da iptal edilmiş. Koçundan yeni kod iste.':'Giriş bilgilerin değişmiş. Koçundan yenisini iste.');return}paintSync()}}
 function newMsgs(){var ids=(DOC.ch||[]).filter(function(c){return c.f==='t'}).map(function(c){return c.id});if(KNOWN===null)KNOWN=[];var nw=(DOC.ch||[]).filter(function(c){return c.f==='t'&&KNOWN.indexOf(c.id)<0&&c.at>SEEN});KNOWN=ids;if(!nw.length)return;
   var viewing=TAB==='msg'&&document.visibilityState==='visible';if(viewing)return;var last=nw[nw.length-1];beep();var o=document.getElementById('nt');if(o)o.remove();var n=document.createElement('button');n.id='nt';n.type='button';n.innerHTML='<img src="icons/birebir-128.png" alt=""><span><b>💬 Koçundan '+(nw.length>1?nw.length+' yeni mesaj':'mesaj')+'</b><small>'+esc(last.t.slice(0,120))+'</small></span><i>Aç ›</i>';n.onclick=function(){n.remove();TAB='msg';draw()};document.body.appendChild(n);setTimeout(function(){n.remove()},7000);

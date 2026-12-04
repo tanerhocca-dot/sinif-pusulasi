@@ -1325,7 +1325,7 @@ var t0=Date.now(),done=false;window.SPIntroDone=function(){if(done)return;done=t
 <div id="bd" class="board" hidden></div>
 <div id="md" class="md" hidden><div class="mb" id="mb"></div></div>
 <script src="config.js?v=20261129a"></script>
-<script src="push.js?v=20261204n"></script>
+<script src="push.js?v=20261204z"></script>
 <script src="cloud.js?v=20261204n"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
@@ -4939,7 +4939,7 @@ function bbWkStat(sid,wk){var T=bbTasks(sid,wk),L=bbLogs(sid),y=0,e=0,n=0,q=0,dk
 function bbLast(sid){var L=bbS().log[sid]||[],m=0;L.forEach(function(l){if(l.by==='o'&&(l.at||0)>m)m=l.at});return m}
 function bbAgo(t){if(!t)return 'henüz yok';var m=Math.round((bbNowMs()-t)/60000);if(m<1)return 'az önce';if(m<60)return m+' dk önce';var h=Math.round(m/60);if(h<24)return h+' sa önce';var d=Math.round(h/24);return d===1?'dün':d+' gün önce'}
 function bbAlerts(st){var sid=st.id,o=[],wk=bbW0(st),ws=bbWkStat(sid,wk),last=bbLast(sid);
-  if(st.lg&&st.lg.id){if(!last)o.push(['🔔','Öğrenci henüz sisteme giriş yapmadı']);else if(bbNowMs()-last>3*864e5)o.push(['🔔','Son öğrenci kaydı '+bbAgo(last)])}
+  if(st.lg&&st.lg.id&&st.ls&&bbNowMs()-st.ls>=2*864e5)o.push(['😴','Son giriş '+bbAgo(st.ls)]);if(st.lg&&st.lg.id){if(!last)o.push(['🔔','Öğrenci henüz sisteme giriş yapmadı']);else if(bbNowMs()-last>3*864e5)o.push(['🔔','Son öğrenci kaydı '+bbAgo(last)])}
   if(ws.t&&(new Date(bbTd())-new Date(wk))/864e5>=3&&ws.pct!=null&&ws.pct<50)o.push(['⏳','Bu hafta tamamlama %'+ws.pct]);
   if(!ws.t)o.push(['📅','Bu hafta için program yok']);
   var D=bbDns(sid);if(D.length>1){var a=bbDnTot(D[D.length-1]),b2=bbDnTot(D[D.length-2]);if(a!=null&&b2!=null&&a-b2<=-3)o.push(['🚨','Son deneme neti '+bbFmt(a-b2)])}
@@ -5307,9 +5307,9 @@ function bbMerge(sid,J){var b=bbS(),n=0;var put=function(arr,e){var i=arr.findIn
   var st0=bbStu(sid);if(st0&&+J.mr>(st0.omr||0)){st0.omr=Math.min(Date.now(),+J.mr);n++}
   return n}
 var bbPulling=false;
-async function bbPull(manual){if(bbPulling)return 0;if(bbSimOn()){if(S.set.bbSimLg&&Object.keys(S.set.bbSimLg).length&&ptOn())return bbSimPull(manual);if(manual)toast('Sanal öğrenci modunda bulut kapalı');return 0}if(!ptOn()||!window.claude){if(manual)toast('Öğrenci girişleri için hesabınızla giriş yapın');return 0}bbPulling=true;var n=0;
-  try{var db=await claude.use('db');if(!db)throw 0;for(var st of bbS().st){if(!st.lg||!st.lg.id)continue;try{var d=await db.collection('bbreq').doc(st.lg.id).get();if(!d.exists)continue;var x=d.data();if(!x||!x.j||!(x.at>(st.rq||0)))continue;n+=bbMerge(st.id,JSON.parse(x.j));st.rq=x.at}catch(er){}}try{n+=await bbUyePull(db)}catch(er){}}catch(er){}
-  bbPulling=false;var NW=BBNEW.splice(0);if(n){var chatOpen=UI.tab==='bb'&&BBU.tab==='msg'&&!BBU.mlist&&document.visibilityState==='visible';NW.forEach(function(x){if(chatOpen&&BBU.sid===x.sid){var s0=bbStu(x.sid);if(s0)s0.mr=Date.now()}});save();if(UI.tab==='bb'&&$('md').hidden)render();else renderNav();
+async function bbPull(manual){if(bbPulling)return 0;if(bbSimOn()){if(S.set.bbSimLg&&Object.keys(S.set.bbSimLg).length&&ptOn())return bbSimPull(manual);if(manual)toast('Sanal öğrenci modunda bulut kapalı');return 0}if(!ptOn()||!window.claude){if(manual)toast('Öğrenci girişleri için hesabınızla giriş yapın');return 0}bbPulling=true;var n=0,lsc=0;
+  try{var db=await claude.use('db');if(!db)throw 0;for(var st of bbS().st){if(!st.lg||!st.lg.id)continue;try{var d=await db.collection('bbreq').doc(st.lg.id).get();if(!d.exists)continue;var x=d.data();if(!x||!x.j||!(x.at>(st.rq||0)))continue;var J0=JSON.parse(x.j);if(+J0.ls>(st.ls||0)){st.ls=+J0.ls;lsc=1}n+=bbMerge(st.id,J0);st.rq=x.at}catch(er){}}try{n+=await bbUyePull(db)}catch(er){}}catch(er){}
+  bbPulling=false;if(lsc&&!n)save();var NW=BBNEW.splice(0);if(n){var chatOpen=UI.tab==='bb'&&BBU.tab==='msg'&&!BBU.mlist&&document.visibilityState==='visible';NW.forEach(function(x){if(chatOpen&&BBU.sid===x.sid){var s0=bbStu(x.sid);if(s0)s0.mr=Date.now()}});save();if(UI.tab==='bb'&&$('md').hidden)render();else renderNav();
     var shown=NW.filter(function(x){return !(chatOpen&&BBU.sid===x.sid)});if(shown.length)bbNotify(shown);else if(!NW.length||manual)toast('📥 Yeni öğrenci kaydı alındı');bbSync()}else if(manual)toast('Yeni öğrenci kaydı yok · hepsi güncel ✓');return n}
 var bbTick=0;setInterval(function(){bbTick++;if(!bbHasAcc()&&!(bbSimOn()&&S.set.bbSimLg&&Object.keys(S.set.bbSimLg).length))return;var chat=UI.tab==='bb'&&BBU.tab==='msg'&&BBU.sid;if(chat&&document.visibilityState==='visible'){bbPull();return}if(bbTick%4===0)bbPull()},12000);
 
