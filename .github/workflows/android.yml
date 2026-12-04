@@ -13,6 +13,12 @@ on:
       - 'config.js'
       - 'mobile.css'
       - 'mobile.js'
+      - 'birebir.webmanifest'
+      - 'manifest.webmanifest'
+      - 'icons/**'
+      - 'img/**'
+      - 'kutup/**'
+      - 'av3d/**'
       - '.github/workflows/android.yml'
 
 permissions:

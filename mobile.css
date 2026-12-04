@@ -52,6 +52,17 @@
   body.mbar .cmp{left:var(--mgap)!important;width:48px!important;height:48px!important}
   body.mbar .ts{bottom:calc(var(--mbar) + 6px + 8px + 12px + var(--msafe))!important}
 
+  /* kurulum rehberi: pencerelerin ve "Daha"nın altında, kenarlar hizalı, kompakt */
+  html body.mbar #wzP{z-index:38!important;left:var(--mgap)!important;right:var(--mgap)!important}
+  html body.mbar #wzP .wzpanel{width:auto!important;max-height:calc(100vh - 210px)!important;padding:14px!important;border-radius:24px!important}
+  html body.mbar #wzP .wzpanel .wzart{display:none!important}
+  html body.mbar #wzP.wzpanel{width:auto!important;max-height:calc(100vh - 210px)!important;padding:14px!important;border-radius:24px!important}
+  html body.mbar #wzP.wzpanel .wzart{display:none!important}
+  /* kapalıyken yalnız ilerleme halkası; pusulanın üstünde, solda */
+  html body.mbar #wzP.wzchip{right:auto!important;bottom:calc(var(--mbar) + 6px + 8px + 12px + var(--msafe))!important}
+  html body.mbar #wzP.wzchip .wzct{display:none!important}
+  html body.mbar #wzP.wzchip .wzc{padding:3px!important;border-radius:50%!important;gap:0!important;width:auto!important}
+
   /* "Daha" sayfası */
   #mmore{position:fixed;inset:0;z-index:45;background:rgba(20,40,80,.24);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:flex-end;padding:0 var(--mgap) calc(8px + var(--msafe))}
   #mmore[hidden]{display:none}
@@ -169,24 +180,24 @@
   html body #view .bbmrow .bbstc b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
   html body #view .bbmrow .bbstc .bbnc{position:absolute!important;top:-6px;right:-4px}
   /* program: hafta ve görev ekle yan yana */
-  html body #view .bbtb2{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:6px!important;align-items:stretch!important;margin-bottom:10px;padding-right:0!important}
+  html body #view .bbtb2{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:5px!important;align-items:stretch!important;margin-bottom:10px;padding-right:0!important}
   html body .bbtb2>.bbdt{flex:1 1 auto!important}
   html body .bbtb2>.bbaddw,html body .bbtb2>.bbfx{flex:none!important}
   html body .bbtb2>*{margin:0!important;min-width:0}
   html body .bbtb2 .bbdt{width:auto!important;height:44px;display:flex!important;align-items:center}
-  html body .bbtb2 .bbdt .bbwl b{font-size:12.5px!important;white-space:nowrap;letter-spacing:-.01em}
+  html body .bbtb2 .bbdt .bbwl b{font-size:12px!important;white-space:nowrap;letter-spacing:-.01em}
   html body .bbtb2 .bbdt .bbwl small{font-size:10.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-  html body #view .bbtb2 .bbaddw{width:auto!important;display:flex!important;gap:6px;align-items:stretch}
+  html body #view .bbtb2 .bbaddw{width:auto!important;display:flex!important;gap:5px;align-items:stretch}
   html body .bbtb2 .bbaddw>button{height:44px!important;min-height:44px!important;padding:0 12px!important;font-size:13.5px!important;white-space:nowrap;margin:0!important}
-  html body #view .bbtb2 .bbfx{position:relative!important;top:auto!important;right:auto!important;align-self:stretch;display:flex!important;align-items:center;justify-content:center;width:38px!important;min-width:38px!important;padding:0!important}
-  html body .bbtb2 .bbfx>button{width:38px!important;height:44px!important;min-width:38px!important;padding:0!important;border-radius:14px!important}
+  html body #view .bbtb2 .bbfx{position:relative!important;top:auto!important;right:auto!important;align-self:stretch;display:flex!important;align-items:center;justify-content:center;width:34px!important;min-width:34px!important;padding:0!important}
+  html body .bbtb2 .bbfx>button{width:34px!important;height:44px!important;min-width:34px!important;padding:0!important;border-radius:14px!important}
   html body .bbtb2 .bbdt{padding:0 2px!important;gap:0!important}
-  html body .bbtb2 .bbdt .bbnv{width:26px!important;min-width:26px!important;height:40px!important;padding:0!important;flex:none}
+  html body .bbtb2 .bbdt .bbnv{width:22px!important;min-width:22px!important;height:40px!important;padding:0!important;flex:none}
   html body .bbtb2 .bbdt .bbwl{flex:1;min-width:0;text-align:center}
-  html body #view .bbtb2 .bbaddw>.bbadd{width:auto!important;flex:none!important;font-size:0!important;padding:0 10px!important;gap:0!important}
+  html body #view .bbtb2 .bbaddw>.bbadd{width:auto!important;flex:none!important;font-size:0!important;padding:0 9px!important;gap:0!important}
   html body .bbtb2 .bbaddw>.bbadd>*{display:none!important}
-  html body .bbtb2 .bbaddw>.bbadd:before{content:"＋ Görev";font-size:13.5px;font-weight:800}
-  html body .bbtb2 .bbaddw>button:not(.bbadd){width:38px!important;min-width:38px!important;padding:0!important;justify-content:center}
+  html body .bbtb2 .bbaddw>.bbadd:before{content:"＋ Görev";font-size:12.5px;font-weight:800}
+  html body .bbtb2 .bbaddw>button:not(.bbadd){width:34px!important;min-width:34px!important;padding:0!important;justify-content:center}
   /* program: bir gün tam görünür, yanındaki gün ucundan görünür; kaydırınca güne oturur */
   html body .bbwgw{overflow-x:auto!important;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 calc(-1 * var(--mgap));padding:0 var(--mgap)!important;scroll-padding:0 var(--mgap)}
   html body .bbwgw::-webkit-scrollbar{display:none}
