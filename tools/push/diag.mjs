@@ -16,3 +16,9 @@ const subs = S.docs.map(d => d.data()).filter(x => x.role === 'o' || x.role === 
 for (const x of subs) { const p = await db.collection('portal').doc(x.pid).get(); const st = await db.collection('pushst').doc('p_' + x.pid).get();
   let n = '-'; if (p.exists) { try { const D = JSON.parse(p.data().d || '{}'); n = 'np=' + JSON.stringify(D.np || []) + ' lg=' + (((D.lg || {}).h || []).length); } catch (e) {} }
   console.log('ABONE-PORTAL', x.role, String(x.pid).slice(0, 6), 'portal', p.exists ? iso(p.data().at) + ' rol ' + p.data().role : 'YOK', 'pushst', st.exists ? iso(st.data().at) : 'YOK', n); }
+try {
+  const tok = (await admin.credential.cert(JSON.parse(process.env.FIREBASE_SA)).getAccessToken()).access_token;
+  const r = await fetch('https://logging.googleapis.com/v2/entries:list', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ resourceNames: ['projects/sinif-pusulasi'], filter: 'resource.type="cloud_run_revision" AND timestamp>="' + new Date(now - 3600e3).toISOString() + '"', orderBy: 'timestamp desc', pageSize: 60 }) });
+  const j = await r.json(); if (!r.ok) console.log('LOG-HATA', r.status, JSON.stringify(j).slice(0, 200));
+  (j.entries || []).forEach(e => console.log('LOG', e.timestamp.slice(11, 19), e.resource.labels.service_name, e.severity, String(e.textPayload || (e.jsonPayload && JSON.stringify(e.jsonPayload)) || (e.httpRequest && e.httpRequest.status) || '').replace(/[0-9a-f]{20,}/g, '…').slice(0, 220)));
+} catch (e) { console.log('LOG-HATA', e.message); }
