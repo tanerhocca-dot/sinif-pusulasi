@@ -1,5 +1,6 @@
 // Sınıf Pusulası · veli / öğrenci sayfası (salt okunur)
 import { doc, getDoc } from 'firebase/firestore';
+import { classItems } from '../push/lib.mjs';
 
 export const PKEY = 'sp-portal', PCACHE = 'sp-portal-cache';
 export async function portalId(u, p) {
@@ -28,7 +29,7 @@ const fd = (d, o) => { try { return new Date(d + 'T12:00').toLocaleDateString('t
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 
 const CSS = `
-body.spport > *:not(#spP):not(#spL):not(#ppAvO):not(#sppO):not(script):not(style){display:none!important}
+body.spport > *:not(#spP):not(#spL):not(#ppAvO):not(#sppO):not(#ppNbO):not(script):not(style){display:none!important}
 body.spport,html.spport{background:#FFF7D9;overflow:hidden!important}
 #spP{position:fixed;inset:0;z-index:9000;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:linear-gradient(180deg,#BFE0FA,#DCEBFB 220px,#FFF7D9 520px);color:#25406B;font-family:Nunito,system-ui,-apple-system,sans-serif;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(30px + env(safe-area-inset-bottom,0px))}
 #spP *{box-sizing:border-box}#spP svg,#spP img{max-width:100%}#spP .pp-hero>div{min-width:0!important}#spP .pp-hero h1,#spP .pp-hero p{overflow-wrap:anywhere}
@@ -333,8 +334,67 @@ body.spport,html.spport{background:#EAF2FB}
 #ppAvO .pp-ave{border:0;box-shadow:0 4px 12px rgba(233,176,74,.3);background:linear-gradient(180deg,#FFF6CF,#FFE08A)}#ppAvO .pp-lbx{background:#fff!important;border:1.5px solid #D5E5F8!important;box-shadow:none!important}
 #ppAvO .pp-lbf input,#ppAvO .pp-lbf textarea{border:1.5px solid #D5E5F8;border-radius:12px}
 #spP .pp-foot{display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:12px;font-weight:700;color:var(--mut);margin:4px 0 0}#spP .pp-foot .pp-i{width:14px;height:14px}
+
+#spP .pp-ib{position:relative}
+#spP .pp-bdg{position:absolute;top:-5px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#E5484D;color:#fff;font-size:11px;font-weight:900;line-height:19px;text-align:center;box-shadow:0 0 0 2px #fff;animation:ppBdg 1.6s ease-in-out infinite}
+@keyframes ppBdg{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+#ppNbO{position:fixed;inset:0;z-index:10050;background:rgba(20,35,60,.38);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Nunito,system-ui,sans-serif;color:#25406B}
+#ppNb{background:#fff;border-radius:22px;width:min(520px,100%);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(20,35,60,.25);overflow:hidden}
+#ppNb .nbh{display:flex;align-items:center;gap:10px;padding:16px 18px 10px;border-bottom:1.5px solid #EDF3FB}
+#ppNb .nbh b{font-size:18px;font-weight:900;flex:1}
+#ppNb .nbh button{font:inherit;font-weight:800;font-size:13px;border:1.5px solid #D5E5F8;background:#F6FAFF;color:#25406B;border-radius:12px;padding:7px 11px;cursor:pointer}
+#ppNb .nbh .nbx{width:34px;height:34px;padding:0;border-radius:50%;font-size:16px}
+#ppNb .nbl{overflow:auto;padding:6px 10px 14px}
+#ppNb .nbg{font-size:11.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#62789B;margin:12px 8px 4px}
+#ppNb .nbi{display:flex;gap:11px;align-items:flex-start;padding:11px 10px;border-radius:14px;position:relative}
+#ppNb .nbi+.nbi{border-top:1px solid #F0F4FA}
+#ppNb .nbi.new{background:#FFF6DC}
+#ppNb .nbi.new::after{content:"";position:absolute;right:12px;top:16px;width:9px;height:9px;border-radius:50%;background:#E5484D}
+#ppNb .nbi em{font-style:normal;font-size:22px;line-height:1;width:30px;text-align:center;flex:none}
+#ppNb .nbi span{display:flex;flex-direction:column;gap:2px;min-width:0;padding-right:16px}
+#ppNb .nbi span b{font-size:14.5px;font-weight:900;line-height:1.3}
+#ppNb .nbi span small{font-size:13px;color:#4F6A95;font-weight:700;line-height:1.4}
+#ppNb .nbi span i{font-style:normal;font-size:11.5px;color:#8A9BB5;font-weight:800}
+#ppNb .nbe{text-align:center;padding:34px 16px;color:#62789B;font-weight:700}
+@media(max-width:599px){#ppNbO{align-items:flex-end;padding:0}#ppNb{width:100%;max-height:88vh;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom)}}
 `;
 let PTAB = 'oz'; try { PTAB = sessionStorage.getItem('sp-ptab') || 'oz'; } catch (e) {}
+
+/* ---- bildirim kutusu: sayfa verisinden kalemler, okunmamış sayacı (cihazda saklanır) ---- */
+const NBE = { puan: '⭐', yaptirim: '⚠️', rozet: '🏅', kontrol: '📋', yoklama: '🗓️', not: '📝' };
+const NBAY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+function nbKey(D) { const c = window.SPPushCtx || {}; return 'sp-nbox-' + (c.pid || String(D.name || 'x')).slice(0, 40); }
+function nbItems(D) {
+  let I = {}; try { I = classItems(D); } catch (e) {}
+  const np = Array.isArray(D.np) ? D.np : [], out = [];
+  Object.keys(I).forEach(m => { if (np.includes(m)) return; (I[m] || []).forEach(x => { const dm = /(\d{4}-\d\d-\d\d)/.exec(x.k); out.push({ k: m + ':' + x.k, mod: m, t: x.title, b: x.body, d: dm ? dm[1] : '' }); }); });
+  return out;
+}
+function nbState(D) {
+  const key = nbKey(D), L = nbItems(D); let st = null; try { st = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+  const now = Date.now();
+  if (!st) { // ilk açılış: yalnız son 2 günün kayıtları okunmamış sayılsın
+    const lim = new Date(now - 2 * 864e5).toISOString().slice(0, 10); st = { r: {}, f: {} };
+    L.forEach(x => { st.f[x.k] = now; if (!x.d || x.d < lim) st.r[x.k] = 1; });
+  }
+  L.forEach(x => { if (!st.f[x.k]) st.f[x.k] = now; });
+  const keep = new Set(L.map(x => x.k)); Object.keys(st.f).forEach(k => { if (!keep.has(k)) { delete st.f[k]; delete st.r[k]; } });
+  try { localStorage.setItem(key, JSON.stringify(st)); } catch (e) {}
+  L.forEach(x => { x.new = !st.r[x.k]; x.ts = st.f[x.k]; });
+  L.sort((a, b) => (b.d || '').localeCompare(a.d || '') || b.ts - a.ts);
+  return { key, st, L, n: L.filter(x => x.new).length };
+}
+function nbRead(S) { S.L.forEach(x => { S.st.r[x.k] = 1; }); try { localStorage.setItem(S.key, JSON.stringify(S.st)); } catch (e) {} }
+function nbDay(d) { if (!d) return 'Diğer'; const t = new Date().toISOString().slice(0, 10), y = new Date(Date.now() - 864e5).toISOString().slice(0, 10); if (d === t) return 'Bugün'; if (d === y) return 'Dün'; const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d); return m ? (+m[3]) + ' ' + NBAY[+m[2] - 1] : d; }
+function nbOpen(D, role, onClose) {
+  const S = nbState(D), o = document.createElement('div'); o.id = 'ppNbO';
+  let g = '', last = null;
+  const rows = S.L.slice(0, 80).map(x => { const gg = nbDay(x.d); const head = gg !== last ? `<div class="nbg">${esc(gg)}</div>` : ''; last = gg; return head + `<div class="nbi${x.new ? ' new' : ''}"><em>${NBE[x.mod] || '🔔'}</em><span><b>${esc(String(x.t || '').replace(/^\S+\s/, m => /[A-Za-zÇĞİÖŞÜçğıöşü0-9]/.test(m) ? m : ''))}</b>${x.b ? `<small>${esc(x.b)}</small>` : ''}</span></div>`; }).join('');
+  o.innerHTML = `<div id="ppNb" role="dialog" aria-modal="true" aria-label="Bildirimler"><div class="nbh"><b>🔔 Bildirimler</b>${window.SPPush ? '<button data-nb="set">⚙️ Ayarlar</button>' : ''}<button class="nbx" data-nb="x" aria-label="Kapat">✕</button></div><div class="nbl">${rows || '<div class="nbe">Henüz bildirim yok.<br>Öğretmenin yeni bir şey girdiğinde burada görünecek.</div>'}</div></div>`;
+  document.body.appendChild(o); nbRead(S);
+  const close = () => { o.remove(); onClose && onClose(); };
+  o.addEventListener('click', e => { if (e.target === o) return close(); const b = e.target.closest('[data-nb]'); if (!b) return; if (b.dataset.nb === 'x') return close(); if (b.dataset.nb === 'set') { close(); const c = window.SPPushCtx || {}; window.SPPush && SPPush.open({ pid: c.pid, role: c.role || role, np: D.np || [] }); } });
+}
 export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   if (!document.getElementById('spPcss')) { const s = document.createElement('style'); s.id = 'spPcss'; s.textContent = CSS + CSS2; document.head.appendChild(s); }
   document.body.classList.add('spport');
@@ -401,8 +461,9 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   };
   const body = { oz: secOz, od: secOd, nt: secNt, dn: () => '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
   const g2 = PTAB === 'oz' || PTAB === 'nt' || PTAB === 'rz';
+  const NBN = nbState(D).n;
   const tb = tabs.map(t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}" aria-current="${t[0] === PTAB ? 'page' : 'false'}">${I(t[1])}<em>${t[2]}</em></button>`).join('');
-  let h = `<div class="pp-w"><div class="pp-top2"><div class="pp-tin"><div class="pp-brand">${ic ? `<img src="${ic}" alt="">` : ''}<div><small>${lab.toLocaleUpperCase('tr-TR')}</small><b>${PTAB === 'oz' ? 'Sınıf Pusulası' : esc(D.name || 'Sınıf Pusulası')}</b></div></div><div class="pp-tabs" role="navigation" aria-label="Bölümler">${tb.replace(/<em>/g, '<span>').replace(/<\/em>/g, '</span>')}</div><div class="pp-acts">${window.SPPush ? `<button class="pp-ib" data-pp="nt" aria-label="Bildirimler" title="Bildirimler">${I('bell')}</button>` : ''}<button class="pp-ib" data-pp="re" aria-label="Yenile" title="Yenile">${I('reset')}</button><button class="pp-ib" data-pp="out" aria-label="Çıkış" title="Çıkış">${I('out')}</button></div></div></div>`;
+  let h = `<div class="pp-w"><div class="pp-top2"><div class="pp-tin"><div class="pp-brand">${ic ? `<img src="${ic}" alt="">` : ''}<div><small>${lab.toLocaleUpperCase('tr-TR')}</small><b>${PTAB === 'oz' ? 'Sınıf Pusulası' : esc(D.name || 'Sınıf Pusulası')}</b></div></div><div class="pp-tabs" role="navigation" aria-label="Bölümler">${tb.replace(/<em>/g, '<span>').replace(/<\/em>/g, '</span>')}</div><div class="pp-acts"><button class="pp-ib" data-pp="nt" aria-label="Bildirimler${NBN ? ' (' + NBN + ' yeni)' : ''}" title="Bildirimler">${I('bell')}${NBN ? `<span class="pp-bdg">${NBN > 99 ? '99+' : NBN}</span>` : ''}</button><button class="pp-ib" data-pp="re" aria-label="Yenile" title="Yenile">${I('reset')}</button><button class="pp-ib" data-pp="out" aria-label="Çıkış" title="Çıkış">${I('out')}</button></div></div></div>`;
   h += `<div class="pp-sec${g2 ? ' pp-g2' : ''}">${body}</div>`;
   h += `<p class="pp-foot">${I('compass')}Bilgileri öğretmeniniz paylaşır, kayıt girdikçe güncellenir. ${veli ? 'Giriş bilgilerinizi kimseyle paylaşmayın.' : 'Şifreni kimseye söyleme.'}</p></div>`;
   h += `<div class="pp-nav" role="navigation" aria-label="Bölümler">${tb}</div>`;
@@ -418,7 +479,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
     const b = ev.target.closest('[data-pp]'); if (!b) return;
     if (b.dataset.pp === 'av') return openAv(av, async spec => { await onAvatar(spec); try { localStorage.setItem('sp-portal-av', JSON.stringify({ av: spec, at: Date.now() })); } catch (e) {} again(); });
     if (b.dataset.pp && b.dataset.pp.indexOf('lb') === 0) return;
-    if (b.dataset.pp === 'nt') { const c = window.SPPushCtx || {}; return window.SPPush && SPPush.open({ pid: c.pid, role: c.role || role, np: D.np || [] }); }
+    if (b.dataset.pp === 'nt') { const bd = b.querySelector('.pp-bdg'); if (bd) bd.remove(); return nbOpen(D, role); }
     if (b.dataset.pp === 'out') onOut(); else onRefresh();
   };
 }
