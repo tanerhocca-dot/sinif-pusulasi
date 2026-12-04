@@ -293,6 +293,7 @@ const css = `
 #spL .spor{display:flex;align-items:center;gap:10px;margin:16px 0 12px;color:#8EA0BC;font-size:12px;font-weight:800}#spL .spor::before,#spL .spor::after{content:"";flex:1;height:1px;background:rgba(160,190,225,.6)}
 #spL .spdemo{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px dashed #E7C35A;background:linear-gradient(135deg,rgba(255,246,207,.85),rgba(255,255,255,.7));border-radius:16px;padding:11px 12px;font:inherit;color:#25406B;cursor:pointer;transition:transform .15s,box-shadow .2s}#spL .spdemo:hover{box-shadow:0 10px 22px -12px rgba(224,168,0,.6)}
 #spL .spdemo b{width:36px;height:36px;flex:none;border-radius:12px;display:grid;place-items:center;background:#FFE08A;color:#8A5A00}#spL .spdemo b svg{width:19px;height:19px}
+#spL .spbb{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;text-decoration:none;border:1px solid #1E1E1E;background:linear-gradient(135deg,#1B1B1B,#2B2620);border-radius:16px;padding:10px 12px;color:#FBF6EC;box-sizing:border-box;transition:transform .12s,box-shadow .2s}#spL .spbb:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.18)}#spL .spbb img{width:40px;height:40px;flex:none;border-radius:12px;background:#FBF6EC}#spL .spbb span{flex:1;min-width:0;font-weight:900;font-size:14.5px;color:#FFD84D}#spL .spbb small{display:block;font-weight:700;font-size:12.5px;color:#D9CFBF}#spL .spbb em{font-style:normal;font-weight:900;color:#FFD84D;font-size:18px}
 #spL .spdemo span{flex:1;min-width:0;font-weight:900;font-size:14.5px}#spL .spdemo small{display:block;font-weight:700;font-size:12.5px;color:#62789B}#spL .spdemo em{font-style:normal;font-weight:900;color:#8A5A00;font-size:18px}
 #spL .sper{min-height:20px;color:#C4503F;font-weight:800;font-size:13.5px;margin:2px 0 6px;text-align:center}
 #spL .spok{color:#1E8E5A}
@@ -333,6 +334,7 @@ function showLogin() {
     <button type="button" class="spg" id="spUp">Yeni hesap oluştur</button>
     <div class="spor">ya da</div>
     <button type="button" class="spdemo" id="spSk"><b>${I('sparkle')}</b><span>Giriş yapmadan dene<small>Hazır tanıtım sınıfıyla 3 dakikada keşfedin</small></span><em>›</em></button>
+    <a class="spbb" id="spBB" href="birebir.html"><img src="icons/birebir-192.png" alt="" width="40" height="40"><span>BireBir Koçluk girişi<small>Koçluk öğrencisi ve velisi buradan girer</small></span><em>›</em></a>
     </form>
     <div class="spfoot">sinifpusulasi.com.tr · Ücretsiz</div>
   </div></div>`;
