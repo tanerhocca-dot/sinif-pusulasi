@@ -4949,7 +4949,7 @@ function bbAlerts(st){var sid=st.id,o=[],wk=bbW0(st),ws=bbWkStat(sid,wk),last=bb
 /* ---------- ana görünüm ---------- */
 function bbLogo(n){return '<img class="bblg" src="icons/birebir-128.png" alt="" width="'+n+'" height="'+n+'">'}
 function bbHead(sub){return '<div class="bbhd">'+bbLogo(40)+'<div class="bbht0"><div class="bbtt"><span class="bbwm"><span class="bbB">B</span>ireBir</span></div><small>'+(sub||'Birebir koçluk')+'</small></div></div>'}
-function vBB(v){bbCss();if(typeof kutAutoMembers==='function')setTimeout(kutAutoMembers,500);var b=bbS(),h,foc=document.activeElement&&document.activeElement.id==='bbMt';v.className='bbv';
+function vBB(v){bbCss();bbV3Css();if(typeof kutAutoMembers==='function')setTimeout(kutAutoMembers,500);var b=bbS(),h,foc=document.activeElement&&document.activeElement.id==='bbMt';v.className='bbv';
   if(BBU.sid&&!bbStu(BBU.sid))BBU.sid=null;if(!BBU.sid&&b.st.length)BBU.sid=b.st[0].id;if(!BBU.tab||(!BBU.sid&&BBU.tab!=='msg'&&BBU.tab!=='mh'&&BBU.tab!=='lig'&&BBU.tab!=='vid'&&BBU.tab!=='kut'))BBU.tab='dash';
   var st=BBU.sid&&bbStu(BBU.sid),c;
   if(BBU.tab==='kut')c=kutView(b);else if(BBU.tab==='mh')c=dtView();else if(BBU.tab==='vid')c=bbVidV();else if(BBU.tab==='lig')c=bbLegV();else if(BBU.tab==='dash')c=bbDash2(b);else if(BBU.tab==='msg')c=bbMsgPage(b);else c=bbDetail(st);
@@ -5687,6 +5687,39 @@ window.SPBirebir={pull:function(){return bbPull(true)},data:function(i){var s=bb
  'nav,.bbside,.bbsb{background:var(--card)!important}'+
  'img{image-rendering:auto}'+
  '}';document.head.appendChild(st)})();
+/* ===== Koç arayüzü · Tasarım v3 (4 Aralık 2026): öğrenci/veli sayfasıyla aynı renk, ton ve ince yazı ===== */
+function bbV3Css(){if(document.getElementById('bbv3css'))return;var F=function(w,f,e,r){return '@font-face{font-family:BBUI;src:url(fonts/pjs-'+f+(e?'-ext':'')+'.woff2) format("woff2");font-weight:'+w+';font-display:swap;unicode-range:'+(e?'U+0100-024F':'U+0000-00FF,U+2000-206F,U+20AC,U+2122')+'}'};
+  var ff='';[['100 499','400'],['500 599','500'],['600 799','600'],['800 1000','700']].forEach(function(x){ff+=F(x[0],x[1],0)+F(x[0],x[1],1)});
+  var s=document.createElement('style');s.id='bbv3css';s.textContent=ff+
+ 'body:has(#view.bbv){background:radial-gradient(1200px 460px at 50% -240px,rgba(255,214,90,.30),transparent 70%) no-repeat,radial-gradient(900px 600px at 100% 100%,rgba(222,206,172,.42),transparent 70%) no-repeat,#F5F2EC!important;background-attachment:fixed!important}'+
+ 'html body #view.bbv{--bg:#F5F2EC;--card:#fff;--tx:#1E1D1A;--mut:#7D786E;--bd:rgba(48,38,16,.09);--ac:#FFF3C4;--acx:#1E1D1A;--acb:rgba(222,170,50,.45);--yl:#FFD86A;--ylx:#1E1D1A;--bbsoft:#F6F2EA;--bbsh:0 1px 1px rgba(48,38,16,.03),0 12px 32px -16px rgba(70,52,16,.22);--bbsh2:0 2px 6px rgba(48,38,16,.05),0 28px 60px -24px rgba(70,52,16,.38);--bbgold:linear-gradient(135deg,#FFDE6A,#F5A524);font-family:BBUI,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:-.008em;color:var(--tx);-webkit-font-smoothing:antialiased}'+
+ 'html body #view.bbv button,html body #view.bbv input,html body #view.bbv select,html body #view.bbv textarea{font-family:inherit;letter-spacing:inherit}'+
+ /* kartlar */
+ 'html body #view.bbv .card,html body #view.bbv .ktCard,html body #view.bbv section.card{background:#fff;border:1px solid var(--bd);border-radius:22px;box-shadow:var(--bbsh)}'+
+ /* sol menü */
+ 'html body #view.bbv .bbside{background:rgba(255,255,255,.74)!important;-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);border:1px solid var(--bd)!important;border-radius:22px!important;box-shadow:var(--bbsh)!important;padding:8px!important}'+
+ 'html body #view.bbv .bbsi{color:var(--mut);font-weight:600;border-radius:12px!important;transition:background .2s,color .2s}html body #view.bbv .bbsi:hover{background:rgba(255,214,90,.14);color:var(--tx)}html body #view.bbv .bbsi.on{background:rgba(255,214,90,.32)!important;color:var(--tx)!important;box-shadow:inset 0 0 0 1px rgba(222,170,50,.25)}'+
+ 'html body #view.bbv .bbsep{background:var(--bd)!important}html body #view.bbv .bbsh b{font-weight:700}'+
+ /* düğmeler ve çipler */
+ 'html body #view.bbv .btn{border:1px solid var(--bd);border-radius:14px;font-weight:600;box-shadow:0 1px 2px rgba(48,38,16,.05);transition:transform .12s,box-shadow .2s}html body #view.bbv .btn:active{transform:scale(.97)}'+
+ 'html body #view.bbv .btn.y{background:var(--bbgold);border-color:transparent;color:#1E1D1A;box-shadow:0 10px 22px -12px rgba(200,130,10,.85)}html body #view.bbv .btn.g{background:#fff;color:var(--tx);border-color:var(--bd)}'+
+ 'html body #view.bbv .chip{border:1px solid var(--bd);font-weight:600;box-shadow:0 1px 2px rgba(48,38,16,.04)}html body #view.bbv .chip.on{background:var(--bbgold);border-color:transparent;color:#1E1D1A;box-shadow:0 8px 18px -10px rgba(200,130,10,.8)}'+
+ 'html body #view.bbv .bbstc{background:var(--bbgold)!important;border:0!important;color:#1E1D1A!important;font-weight:700!important;border-radius:14px!important;box-shadow:0 10px 22px -12px rgba(200,130,10,.8)!important}'+
+ 'html body #view.bbv .bbhubt{background:#fff;border:1px solid var(--bd);box-shadow:var(--bbsh)}html body #view.bbv .bbhubt button.on{background:rgba(255,214,90,.32)}'+
+ 'html body #view.bbv .bbadd,html body #view.bbv .bbaib,html body #view.bbv .bbrmtop{background:linear-gradient(135deg,#FFF7DA,#FDE9AE)!important;border:1px solid rgba(233,180,60,.35)!important;color:#5C4500!important;font-weight:600!important;box-shadow:0 8px 18px -12px rgba(200,140,20,.6)!important}'+
+ 'html body #view.bbv .bbaib b,html body #view.bbv .bbadd b{font-weight:600}'+
+ /* formlar */
+ 'html body #view.bbv input,html body #view.bbv select,html body #view.bbv textarea{background:var(--bbsoft);border:1px solid var(--bd);border-radius:14px;font-weight:500}html body #view.bbv input:focus,html body #view.bbv select:focus,html body #view.bbv textarea:focus{background:#fff;border-color:#F5A524;box-shadow:0 0 0 4px rgba(245,165,36,.18);outline:none}'+
+ 'html body #view.bbv label{font-weight:600}'+
+ /* başlıklar ve metin */
+ 'html body #view.bbv h2,html body #view.bbv h3,html body #view.bbv .sec{letter-spacing:-.015em}html body #view.bbv .mut{color:var(--mut);font-weight:500}'+
+ /* çubuklar ve izler */
+ 'html body #view.bbv .bbbar{background:rgba(150,135,100,.14)}html body #view.bbv .bbbar i{background:var(--bbgold)}'+
+ /* program ızgarası */
+ 'html body #view.bbv .bbday,html body #view.bbv .bbdc{border-radius:20px}html body #view.bbv .bbtkt{border-radius:14px}'+
+ /* açılır pencereler BireBir açıkken */
+ 'body:has(#view.bbv) #md .mdb,body:has(#view.bbv) .md>div{font-family:BBUI,-apple-system,system-ui,sans-serif}'+
+ '@media (prefers-reduced-motion:reduce){html body #view.bbv *{transition:none!important}}';document.head.appendChild(s)}
 
 /* ---------- sanal koçluk grubu (simülasyon · 6 Mayıs 2027, LGS'ye 38 gün) ----------
    10 sanal öğrenci, farklı seviye ve karakterlerde. Veriler bellekte, sabit tohumla üretilir (her açılışta aynı);
