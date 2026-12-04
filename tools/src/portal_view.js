@@ -357,6 +357,45 @@ body.spport,html.spport{background:#EAF2FB}
 #ppNb .nbi span i{font-style:normal;font-size:11.5px;color:#8A9BB5;font-weight:800}
 #ppNb .nbe{text-align:center;padding:34px 16px;color:#62789B;font-weight:700}
 @media(max-width:599px){#ppNbO{align-items:flex-end;padding:0}#ppNb{width:100%;max-height:88vh;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom)}}
+@font-face{font-family:BBUI;src:url(fonts/pjs-400.woff2) format("woff2");font-weight:100 499;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:BBUI;src:url(fonts/pjs-400-ext.woff2) format("woff2");font-weight:100 499;font-display:swap;unicode-range:U+0100-024F}
+@font-face{font-family:BBUI;src:url(fonts/pjs-500.woff2) format("woff2");font-weight:500 599;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:BBUI;src:url(fonts/pjs-500-ext.woff2) format("woff2");font-weight:500 599;font-display:swap;unicode-range:U+0100-024F}
+@font-face{font-family:BBUI;src:url(fonts/pjs-600.woff2) format("woff2");font-weight:600 799;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:BBUI;src:url(fonts/pjs-600-ext.woff2) format("woff2");font-weight:600 799;font-display:swap;unicode-range:U+0100-024F}
+@font-face{font-family:BBUI;src:url(fonts/pjs-700.woff2) format("woff2");font-weight:800 1000;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:BBUI;src:url(fonts/pjs-700-ext.woff2) format("woff2");font-weight:800 1000;font-display:swap;unicode-range:U+0100-024F}
+
+/* ===== Tasarım dili v3 (5 Aralık 2026): ana sayfa ve BireBir ile aynı — krem zemin, sade beyaz kartlar, ince yazı, altın vurgu ===== */
+body.spport,html.spport{background:#F5F2EC!important}
+#spP{--tx:#1E1D1A;--mut:#7D786E;--bdw:rgba(48,38,16,.09);--glb:rgba(48,38,16,.08);--gls:0 1px 1px rgba(48,38,16,.03),0 12px 32px -16px rgba(70,52,16,.22);--glh:0 0 0 transparent;--gold:linear-gradient(135deg,#FFDE6A,#F5A524);
+ background:radial-gradient(1200px 460px at 50% -240px,rgba(255,214,90,.28),transparent 70%) no-repeat,radial-gradient(900px 600px at 100% 100%,rgba(222,206,172,.40),transparent 70%) no-repeat,#F5F2EC!important;background-attachment:fixed!important;
+ font-family:BBUI,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:-.008em;color:var(--tx)}
+#spP button,#spP input,#spP select{font-family:inherit!important}
+#spP .pp-c,#spP .pp-kt{background:#fff!important;border:1px solid var(--bdw)!important;box-shadow:var(--gls)!important}
+#spP .pp-c::before,#spP .pp-kt::before{display:none!important}
+#spP .pp-ch{color:var(--tx)!important}#spP .pp-ch .pp-i{color:var(--pt,#B9741F)}
+#spP .pp-ch h2{font-weight:700!important}
+#spP h1,#spP h2,#spP h3,#spP b,#spP strong{font-weight:700}
+#spP .pp-tin{background:rgba(255,255,255,.82)!important;-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--bdw)!important;box-shadow:var(--gls)!important}
+#spP .pp-brand small{color:var(--mut)!important;font-weight:600!important}#spP .pp-brand b{color:var(--tx)!important;font-weight:700!important}
+#spP .pp-tabs button,#spP .pp-nav button{color:var(--mut)!important;font-weight:600!important}
+#spP .pp-tabs button.on,#spP .pp-nav button.on{background:var(--gold)!important;color:#1E1D1A!important;box-shadow:0 8px 18px -10px rgba(200,130,10,.85)!important}
+#spP .pp-nav{background:rgba(255,255,255,.86)!important;border:1px solid var(--bdw)!important;box-shadow:0 12px 30px -12px rgba(70,52,16,.30)!important}
+#spP .pp-ib{background:#fff!important;border:1px solid var(--bdw)!important;color:var(--tx)!important}
+#spP .pp-btn{background:var(--gold)!important;color:#1E1D1A!important;font-weight:700!important;box-shadow:0 8px 18px -10px rgba(200,130,10,.85)!important}
+#spP .pp-id{background:#fff!important;border:1px solid var(--bdw)!important}
+#spP .pp-idb{background:linear-gradient(135deg,#1E1D1A,#3A3122)!important;color:#FFD86A!important;font-weight:700!important}
+#spP .pp-idt h1{font-weight:700!important;color:var(--tx)}
+#spP .pp-idt p,#spP .mut,#spP small{color:var(--mut)}
+#spP .pp-kt b{color:var(--tx)!important;font-weight:700!important}
+#spP .pp-ln{border-top-color:rgba(48,38,16,.08)!important}
+#spP .pp-em{background:#FBF8F2!important;box-shadow:none!important;border:1px solid var(--bdw)}
+#spP table th{background:#FBF8F2!important;color:var(--tx)!important;font-weight:700!important}#spP table td{border-color:rgba(48,38,16,.08)!important}
+#spP .pp-foot{color:var(--mut)!important;font-weight:500!important}
+#ppNb,#sppB{font-family:BBUI,-apple-system,system-ui,sans-serif!important;color:#1E1D1A}
+#ppNb .nbi.new{background:#FFF6DA!important}#ppNb .nbh button{background:#FBF8F2!important;border-color:rgba(48,38,16,.1)!important;color:#1E1D1A!important}
+#ppAvO .ppav-b,#ppAvO>div{font-family:BBUI,-apple-system,system-ui,sans-serif}
 `;
 let PTAB = 'oz'; try { PTAB = sessionStorage.getItem('sp-ptab') || 'oz'; } catch (e) {}
 
