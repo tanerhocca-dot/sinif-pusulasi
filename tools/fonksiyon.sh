@@ -1,29 +1,34 @@
 #!/bin/bash
 # Sınıf Pusulası · anlık bildirim işlevlerini yayınlar (Google Cloud Shell'de çalıştırın)
-# Kullanım: curl -fsSL https://raw.githubusercontent.com/tanerhocca-dot/sinif-pusulasi/main/tools/fonksiyon.sh | bash
-set -e
+# gcloud ile kurar: Cloud Shell zaten hesabınla açık olduğu için ayrıca giriş bağlantısı gerekmez.
 P=sinif-pusulasi
 gcloud config set project $P >/dev/null 2>&1
-echo "▶ Proje: $P"
-L=$(gcloud firestore databases describe --database='(default)' --format='value(locationId)' 2>/dev/null || true)
-case "$L" in
-  eur3|"") R=europe-west1 ;;
-  nam5) R=us-central1 ;;
-  nam7) R=us-east4 ;;
-  *) R=$L ;;
-esac
-echo "▶ Veritabanı konumu: ${L:-bilinmiyor} → işlev bölgesi: $R"
+PN=$(gcloud projects describe $P --format='value(projectNumber)')
+L=$(gcloud firestore databases describe --database='(default)' --format='value(locationId)' 2>/dev/null)
+case "$L" in eur3|"") R=europe-west1 ;; nam5) R=us-central1 ;; nam7) R=us-east4 ;; *) R=$L ;; esac
+[ -z "$L" ] && L=eur3
+echo "▶ Veritabanı: $L · işlev bölgesi: $R"
+echo "▶ Gerekli Google servisleri açılıyor (1-2 dk)…"
+gcloud services enable cloudfunctions.googleapis.com run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com eventarc.googleapis.com pubsub.googleapis.com firestore.googleapis.com --quiet
+SA=$PN-compute@developer.gserviceaccount.com
+for ROLE in roles/cloudbuild.builds.builder roles/eventarc.eventReceiver roles/run.invoker roles/datastore.user roles/artifactregistry.writer roles/logging.logWriter; do
+  gcloud projects add-iam-policy-binding $P --member=serviceAccount:$SA --role=$ROLE --condition=None --quiet >/dev/null 2>&1
+done
+gcloud projects add-iam-policy-binding $P --member=serviceAccount:service-$PN@gcp-sa-pubsub.iam.gserviceaccount.com --role=roles/iam.serviceAccountTokenCreator --condition=None --quiet >/dev/null 2>&1
 rm -rf ~/sp-fn && git clone -q --depth 1 https://github.com/tanerhocca-dot/sinif-pusulasi.git ~/sp-fn
-cd ~/sp-fn/functions && echo "REGION=$R" > .env && npm ci --no-audit --no-fund --silent
-cd ~/sp-fn
-FB="npx -y firebase-tools@latest"
-dep() { $FB deploy --only functions --project $P --non-interactive --force; }
-if ! dep; then
-  echo "⏳ İlk kurulumda Google'ın izinleri yerleşmesi birkaç dakika sürebilir. 90 saniye sonra tekrar deneniyor…"
-  sleep 90
-  if ! dep; then
-    echo "🔑 Firebase girişi gerekiyor olabilir. Aşağıdaki bağlantıyı açıp kodu yapıştırın:"
-    $FB login --no-localhost && dep
-  fi
-fi
-echo "✅ Anlık bildirimler yayında"
+cd ~/sp-fn/functions || exit 1
+dep() { # ad, koleksiyon
+  gcloud functions deploy $1 --gen2 --runtime=nodejs22 --region=$R --source=. --entry-point=bildirim \
+    --memory=256Mi --max-instances=5 --timeout=60s --service-account=$SA \
+    --trigger-location=$L --trigger-service-account=$SA \
+    --trigger-event-filters="type=google.cloud.firestore.document.v1.written" \
+    --trigger-event-filters="database=(default)" \
+    --trigger-event-filters-path-pattern="document=$2/{id}" --quiet
+}
+OK=0
+for X in "bildirim-sayfa portal" "bildirim-birebir bbreq" "bildirim-kitap bkreq"; do
+  set -- $X
+  echo "▶ $1 kuruluyor (2-4 dk)…"
+  if dep $1 $2 || { echo "⏳ İzinlerin yerleşmesi bekleniyor, 60 sn sonra tekrar…"; sleep 60; dep $1 $2; }; then OK=$((OK+1)); else echo "❌ $1 kurulamadı (yukarıdaki son satırları gönderin)"; fi
+done
+[ $OK = 3 ] && echo "✅ Anlık bildirimler yayında" || echo "⚠️ $OK/3 işlev kuruldu"

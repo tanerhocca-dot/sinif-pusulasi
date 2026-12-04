@@ -7,6 +7,7 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import admin from 'firebase-admin';
 import webpush from 'web-push';
+import * as ff from '@google-cloud/functions-framework';
 import { h, first, classItems, bbItems, reqItems, libItems, squash } from './lib.mjs';
 
 setGlobalOptions({ region: process.env.REGION || 'europe-west1', maxInstances: 5, memory: '256MiB', timeoutSeconds: 60 });
@@ -66,9 +67,7 @@ async function toTeacher(id, items, pref, nm) {
 }
 const after = e => (e.data && e.data.after && e.data.after.exists) ? e.data.after.data() : null;
 
-// öğretmenden öğrenci / veliye
-export const bildirimSayfa = onDocumentWritten('portal/{id}', async e => {
-  const x = after(e); if (!x) return; const id = e.params.id;
+async function onPortal(id, x) {
   let D; try { D = JSON.parse(x.d || '{}'); } catch (er) { return; }
   await vapid();
   let ev = await diff('p_' + id, x.role === 'b' ? bbItems(D) : classItems(D));
@@ -76,16 +75,26 @@ export const bildirimSayfa = onDocumentWritten('portal/{id}', async e => {
   if (!ev.length) return;
   const subs = (await subsFor('pid', id)).filter(s => s.role === x.role);
   if (subs.length) await deliver(subs, squash(ev), { who: x.role === 'v' ? first(D.name) : '', url: x.role === 'b' ? 'birebir.html' : './', icon: x.role === 'b' ? 'icons/birebir-192.png' : 'icons/icon-192.png', tag: 'sp-' + id.slice(0, 8) });
-});
-// BireBir öğrencisinden öğretmene
-export const bildirimBirebir = onDocumentWritten('bbreq/{id}', async e => {
-  const x = after(e); if (!x) return; const id = e.params.id;
+}
+async function onBb(id, x) {
   const p = await portalOf(id); let j = {}, D = {}; try { j = JSON.parse(x.j || '{}'); D = JSON.parse((p && p.d) || '{}'); } catch (er) {}
   await vapid(); await toTeacher(id, reqItems(j, first(D.name) || 'Öğrenci'), 'b_', first(D.name));
-});
-// kitaplıktan öğretmene
-export const bildirimKitap = onDocumentWritten('bkreq/{id}', async e => {
-  const x = after(e); if (!x) return; const id = e.params.id;
+}
+async function onBk(id, x) {
   const p = await portalOf(id); let L = [], D = {}; try { L = JSON.parse(x.j || '[]'); D = JSON.parse((p && p.d) || '{}'); } catch (er) {}
   await vapid(); await toTeacher(id, libItems(L, first(D.name) || 'Öğrenci'), 'k_', first(D.name));
+}
+const RUN = { portal: onPortal, bbreq: onBb, bkreq: onBk };
+
+// 1) firebase deploy ile (firebase-functions)
+export const bildirimSayfa = onDocumentWritten('portal/{id}', async e => { const x = after(e); if (x) await onPortal(e.params.id, x); });
+export const bildirimBirebir = onDocumentWritten('bbreq/{id}', async e => { const x = after(e); if (x) await onBb(e.params.id, x); });
+export const bildirimKitap = onDocumentWritten('bkreq/{id}', async e => { const x = after(e); if (x) await onBk(e.params.id, x); });
+
+// 2) gcloud functions deploy ile (giriş bağlantısı gerektirmez): olay verisini çözmeden,
+// yalnız konu satırından (documents/portal/ID) belgeyi bulup güncel hâlini okur
+ff.cloudEvent('bildirim', async ce => {
+  const m = /documents\/(portal|bbreq|bkreq)\/([^/]+)$/.exec(String(ce.subject || '')); if (!m) return;
+  const snap = await db.collection(m[1]).doc(m[2]).get(); if (!snap.exists) return;
+  await RUN[m[1]](m[2], snap.data());
 });
