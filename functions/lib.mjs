@@ -9,8 +9,10 @@ const sgn = v => (v > 0 ? '+' : '') + v;
 // ---- değişiklikleri anahtarlara çevir: {modül: [{k, title, body}]} ----
 function classItems(d) {
   const o = { puan: [], yaptirim: [], rozet: [], kontrol: [], yoklama: [], not: [] };
-  for (const p of (d.lg && d.lg.h) || []) {
-    const k = String(p.k || ''), v = +p.v || 0, key = ['p', p.d, p.t, v, p.n, k].join('|');
+  // aynı gün aynı ödül birden çok kez verilebilir: eskiden yeniye sayıp tekrarlara #2, #3 ekle
+  const HL = ((d.lg && d.lg.h) || []).slice().reverse(), seenK = {};
+  for (const p of HL) {
+    const k = String(p.k || ''), v = +p.v || 0, base = ['p', p.d, p.t, v, p.n, k].join('|'), nth = (seenK[base] = (seenK[base] || 0) + 1), key = nth > 1 ? base + '#' + nth : base;
     if (v > 0 && !/^[lb]/.test(k)) o.puan.push({ k: key, title: (/^s/.test(k) ? '🌟 Süper etiket: ' : '⭐ ') + cut(p.t, 40) + ' (' + sgn(v) + ')', body: cut(p.n, 120) || 'Lig puanına eklendi · ' + fd(p.d) });
     else if (v < 0 && !/^l/.test(k)) o.yaptirim.push({ k: key, title: '⚠️ Yaptırım: ' + cut(p.t, 40) + ' (' + v + ')', body: cut(p.n, 120) || fd(p.d) });
   }

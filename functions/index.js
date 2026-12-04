@@ -45,19 +45,23 @@ async function subsFor(field, val) {
 }
 const quiet = () => { const hr = (new Date().getUTCHours() + 3) % 24; return hr >= 22 || hr < 7; };
 async function deliver(list, ev, o) {
+  const R = [];
   for (const s of list) {
     const off = String(s.off || '').split(',').filter(Boolean), E = ev.filter(e => !off.includes(e.mod));
-    if (!E.length) continue;
-    if (s.q && quiet()) continue;
+    if (!E.length) { R.push(s.role + ':kapali'); continue; }
+    if (s.q && quiet()) { R.push(s.role + ':sessiz'); continue; }
     const one = E.length === 1, p = {
       title: one ? E[0].title : (o.who ? o.who + ' · ' : '') + E.length + ' yeni bildirim',
       body: one ? (o.who && s.role === 'v' ? o.who + ' · ' : '') + E[0].body : E.slice(0, 4).map(e => { const t = o.who && e.title.endsWith(' ' + o.who) ? e.title.slice(0, -o.who.length - 1) : e.title; return (t + (e.body ? (/[A-Za-zÇĞİÖŞÜçğıöşü0-9]/.test(t) ? ' — ' : ' ') + e.body : '')).slice(0, 90); }).join('\n') + (E.length > 4 ? '\n+' + (E.length - 4) + ' daha' : ''),
       url: o.url, icon: o.icon, tag: o.tag
     };
-    try { await webpush.sendNotification(JSON.parse(s.s), JSON.stringify(p), { TTL: 6 * 3600, urgency: 'normal' }); }
-    catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) await db.collection('push').doc(s._id).delete().catch(() => {}); else console.warn('gönderilemedi', e && e.statusCode); }
+    try { const r = await webpush.sendNotification(JSON.parse(s.s), JSON.stringify(p), { TTL: 6 * 3600, urgency: 'high' }); R.push(s.role + ':' + (r && r.statusCode)); }
+    catch (e) { R.push(s.role + ':hata' + (e && e.statusCode) + ' ' + String((e && (e.body || e.message)) || '').slice(0, 120)); if (e && (e.statusCode === 404 || e.statusCode === 410)) await db.collection('push').doc(s._id).delete().catch(() => {}); else console.warn('gönderilemedi', e && e.statusCode); }
   }
+  return R;
 }
+// tanı için son işlem özeti (isim/içerik yok)
+async function note(o) { try { await db.collection('pushst').doc('_son').set(Object.assign({ at: Date.now() }, o)); } catch (e) {} }
 async function portalOf(id) { const s = await db.collection('portal').doc(id).get(); return s.exists ? s.data() : null; }
 async function toTeacher(id, items, pref, nm) {
   const p = await portalOf(id); if (!p || !p.owner) return;
@@ -70,11 +74,13 @@ const after = e => (e.data && e.data.after && e.data.after.exists) ? e.data.afte
 async function onPortal(id, x) {
   let D; try { D = JSON.parse(x.d || '{}'); } catch (er) { return; }
   await vapid();
-  let ev = await diff('p_' + id, x.role === 'b' ? bbItems(D) : classItems(D));
+  const IT = x.role === 'b' ? bbItems(D) : classItems(D);
+  let ev = await diff('p_' + id, IT);
   const np = Array.isArray(D.np) ? D.np : []; ev = ev.filter(k => !np.includes(k.mod));
-  if (!ev.length) return;
   const subs = (await subsFor('pid', id)).filter(s => s.role === x.role);
-  if (subs.length) await deliver(subs, squash(ev), { who: x.role === 'v' ? first(D.name) : '', url: x.role === 'b' ? 'birebir.html' : './', icon: x.role === 'b' ? 'icons/birebir-192.png' : 'icons/icon-192.png', tag: 'sp-' + id.slice(0, 8) });
+  if (subs.length) await note({ id: id.slice(0, 6), rol: x.role, kalem: Object.keys(IT).map(k => k + IT[k].length).join(' '), yeni: ev.map(e => e.mod).join(','), abone: subs.length });
+  if (!ev.length) return;
+  if (subs.length) await note({ id: id.slice(0, 6), rol: x.role, yeni: ev.map(e => e.mod).join(','), abone: subs.length, sonuc: (await deliver(subs, squash(ev), { who: x.role === 'v' ? first(D.name) : '', url: x.role === 'b' ? 'birebir.html' : './', icon: x.role === 'b' ? 'icons/birebir-192.png' : 'icons/icon-192.png', tag: 'sp-' + id.slice(0, 8) })).join(' | ') });
 }
 async function onBb(id, x) {
   const p = await portalOf(id); let j = {}, D = {}; try { j = JSON.parse(x.j || '{}'); D = JSON.parse((p && p.d) || '{}'); } catch (er) {}
