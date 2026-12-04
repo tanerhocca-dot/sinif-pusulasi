@@ -6645,107 +6645,149 @@ function kutAccess(b){var L=bbS().st.filter(function(s){return !s.demo&&!s.sim})
 document.addEventListener('click',function(e){var x=e.target.closest('[data-kt="relink"]');if(!x)return;x.disabled=true;x.textContent='Bağlanıyor…';KUT_MS=0;kutMembers(true).then(function(){toast('Öğrenciler kütüphaneye bağlandı');render()}).catch(function(er){toast(kutErr(er))})});
 (function(){var s=document.createElement('style');s.textContent='.ktAccP{font-size:13px;line-height:1.5;color:#5A4B36;margin:0 4px 10px}.ktAccL{display:flex;flex-wrap:wrap;gap:6px;margin:0 4px 8px}.kta{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 10px;font-weight:800;font-size:12.5px;background:#F3ECDD}.kta em{font-style:normal;font-size:11px;font-weight:800;opacity:.8}.kta.ok{background:#E2F4EC;color:#1F6E52}.kta.wt{background:#FFF1CC;color:#8A6D12}.kta.no{background:#FDE7E4;color:#9C2F24}.ktAcc .btn{margin:0 4px 4px}';document.head.appendChild(s)})();
 
-/* ================= BİREBİR · MUHASEBE (Ders Takibi uygulamasından taşındı) =================
-   Veri: S.dt = {students:[{id,name,rate}], lessons:[{id,sid,date,time,status:'planned'|'done'|'cancel',fee,series?}], payments:[{id,sid,date,amount}]}
-   İşleme mantığı Ders Takibi ile birebir aynıdır (ders yapıldı → öğrencinin ücreti işlenir, ödemeler eskiden yeniye derslere dağıtılır).
-   Ana uygulamanın kaydı/bulut eşitlemesi S ile birlikte S.dt'yi de taşır. */
-function dtS(){if(typeof bbSimOn==='function'&&bbSimOn()){bbS();return BBSIM.dt}if(!S.dt||typeof S.dt!=='object'||Array.isArray(S.dt))S.dt={};var d=S.dt;['students','lessons','payments'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[]});return d}
-var DT={tab:'lessons',payStu:'',bbrStu:'',bbrMo:'',wk:0,mo:''};
+/* ================= BİREBİR · MUHASEBE (v2: aylar ve haftalar, alacak takibi, gider, rehber) =================
+   Veri: S.dt = {students:[{id,name,rate}], lessons:[{id,sid,date,time,status:'planned'|'done'|'cancel',fee,series?}],
+                 payments:[{id,sid,date,amount,note?}], expenses:[{id,date,amount,note,cat}]}
+   İşleme: ders "yapıldı" olunca öğrencinin o anki ücreti derse yazılır (hak edilen). Ödemeler eskiden yeniye derslere
+   dağıtılır; kalan tutar o dersin "açık" (alacak) kısmıdır. Ana uygulamanın kaydı/bulut eşitlemesi S.dt'yi de taşır. */
+function dtS(){var d;if(typeof bbSimOn==='function'&&bbSimOn()){bbS();d=BBSIM.dt}else{if(!S.dt||typeof S.dt!=='object'||Array.isArray(S.dt))S.dt={};d=S.dt}['students','lessons','payments','expenses'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[]});return d}
+var DT={tab:'ozet',payStu:'',bbrStu:'',bbrMo:'',wk:0,mo:'',wo:'',sim:null,gd:0};
 function dtToday(){if(typeof bbSimOn==='function'&&bbSimOn())return BB_SIMD;var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-DT.mo=dtToday().slice(0,7);DT.bbrMo=DT.mo;
+function dtSync(){var sm=typeof bbSimOn==='function'&&bbSimOn();if(DT.sim!==sm||!DT.mo){DT.sim=sm;DT.mo=dtToday().slice(0,7);DT.bbrMo=DT.mo;DT.wk=0;DT.wo=''}}
 function dtTL(n){return new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',minimumFractionDigits:0,maximumFractionDigits:2}).format(n||0)}
+function dtK(n){n=Math.round(n||0);return Math.abs(n)>=10000?(Math.round(n/100)/10).toLocaleString('tr-TR')+' bin ₺':dtTL(n)}
 function dtFd(s){try{return new Date(s+'T00:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short',weekday:'short'})}catch(e){return s}}
+function dtDm(s){try{return new Date(s+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'short'})}catch(e){return s}}
 function dtIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dtAdd(s,n){var d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return dtIso(d)}
+function dtMon(s){var d=new Date(s+'T12:00');return dtAdd(s,-((d.getDay()+6)%7))}
+function dtMoAdd(m,n){var q=new Date(+m.slice(0,4),+m.slice(5)-1+n,1);return q.getFullYear()+'-'+String(q.getMonth()+1).padStart(2,'0')}
+function dtMoShort(m){return new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleDateString('tr-TR',{month:'short'})}
 function dtUid(){return Math.random().toString(36).slice(2,9)}
 function dtStu(id){return dtS().students.find(function(s){return s.id===id})}
-function dtEarned(sid){return dtS().lessons.filter(function(l){return l.sid===sid&&l.status==='done'}).reduce(function(a,l){return a+l.fee},0)}
-function dtPaid(sid){return dtS().payments.filter(function(p){return p.sid===sid}).reduce(function(a,p){return a+p.amount},0)}
-function dtLstat(sid){var D=dtS(),L=D.lessons.filter(function(l){return l.sid===sid&&l.status==='done'}).sort(function(a,b){return (a.date+a.time)<(b.date+b.time)?-1:1}),pd=dtPaid(sid),m={};L.forEach(function(l){if(pd>=l.fee-0.005){m[l.id]='paid';pd-=l.fee}else if(pd>0.005){m[l.id]='part';pd=0}else m[l.id]='unpaid'});return m}
+function dtEarned(sid){return dtS().lessons.filter(function(l){return l.sid===sid&&l.status==='done'}).reduce(function(a,l){return a+(+l.fee||0)},0)}
+function dtPaid(sid){return dtS().payments.filter(function(p){return p.sid===sid}).reduce(function(a,p){return a+(+p.amount||0)},0)}
+function dtSrt(a,b){return (a.date+(a.time||''))<(b.date+(b.time||''))?-1:1}
+/* ödemeleri eskiden yeniye derslere dağıt: {rem:{dersId:açık tutar}, st:{dersId:'paid'|'part'|'unpaid'}} */
+function dtAlloc(){var D=dtS(),rem={},st={};D.students.forEach(function(s){var pd=dtPaid(s.id);D.lessons.filter(function(l){return l.sid===s.id&&l.status==='done'}).sort(dtSrt).forEach(function(l){var f=+l.fee||0,p=Math.min(f,Math.max(pd,0));pd-=p;rem[l.id]=Math.round((f-p)*100)/100;st[l.id]=f-p<0.005?'paid':p>0.005?'part':'unpaid'})});return {rem:rem,st:st}}
+function dtLstat(sid){var a=dtAlloc().st,m={};dtS().lessons.forEach(function(l){if(l.sid===sid&&a[l.id])m[l.id]=a[l.id]});return m}
 function dtMlabel(m){return new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleDateString('tr-TR',{month:'long',year:'numeric'})}
 function dtDlabel(d){return new Date(d+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'})}
+function dtNm(sid){var s=dtStu(sid);return s?esc(s.name):'(silinmiş)'}
+function dtIni(n){return esc((String(n||'').trim().charAt(0)||'?').toLocaleUpperCase('tr-TR'))}
+/* bir tarih aralığının hesabı */
+function dtRange(a,b,A){var D=dtS(),r={n:0,earn:0,can:0,pl:0,plAmt:0,paid:0,exp:0,open:0,L:[],P:[],E:[]};
+  D.lessons.forEach(function(l){if(l.date<a||l.date>b)return;r.L.push(l);if(l.status==='done'){r.n++;r.earn+=+l.fee||0;r.open+=A.rem[l.id]||0}else if(l.status==='cancel')r.can++;else{r.pl++;var s=dtStu(l.sid);r.plAmt+=s?+s.rate||0:0}});
+  D.payments.forEach(function(p){if(p.date>=a&&p.date<=b){r.paid+=+p.amount||0;r.P.push(p)}});
+  D.expenses.forEach(function(x){if(x.date>=a&&x.date<=b){r.exp+=+x.amount||0;r.E.push(x)}});
+  r.L.sort(dtSrt);return r}
+function dtMoEnd(m){return dtAdd(dtMoAdd(m,1)+'-01',-1)}
+function dtDebtors(A){var D=dtS();return D.students.map(function(s){var L=D.lessons.filter(function(l){return l.sid===s.id&&l.status==='done'&&(A.rem[l.id]||0)>0.005}).sort(dtSrt),bal=dtEarned(s.id)-dtPaid(s.id),mo={};L.forEach(function(l){var k=l.date.slice(0,7);mo[k]=(mo[k]||0)+A.rem[l.id]});return {s:s,bal:Math.round(bal*100)/100,L:L,old:L[0]?L[0].date:'',mo:mo}}).sort(function(a,b){return b.bal-a.bal})}
 
-function dtView(){dtCss();var D=dtS(),e=0,p=0;D.students.forEach(function(s){e+=dtEarned(s.id);p+=dtPaid(s.id)});
-  var T=[['lessons','Dersler'],['week','Hafta'],['month','Aylık'],['students','Öğrenci'],['pay','Ödeme'],['report','Rapor']],t=DT.tab;
-  var body=t==='lessons'?dtLessons():t==='week'?dtWeek():t==='month'?dtMonth():t==='report'?dtReport():t==='students'?dtStudents():dtPay();
+/* ---------------- görünüm ---------------- */
+function dtView(){dtCss();dtSync();var D=dtS(),A=dtAlloc(),td=dtToday(),m=td.slice(0,7);
+  var e=0,p=0;D.students.forEach(function(s){e+=dtEarned(s.id);p+=dtPaid(s.id)});var M=dtRange(m+'-01',dtMoEnd(m),A);
+  var T=[['ozet','Özet'],['ay','Aylar'],['tk','Takvim'],['al','Alacaklar'],['og','Öğrenciler'],['rp','Rapor']],t=DT.tab;if(!T.some(function(x){return x[0]===t}))t=DT.tab='ozet';
+  var body=!D.students.length&&t!=='og'?dtEmpty():t==='ay'?dtMonth(A):t==='tk'?dtWeek(A):t==='al'?dtDues(A):t==='og'?dtStudents(A):t==='rp'?dtReport():dtOverview(A);
+  setTimeout(dtGdSync,0);
   return '<div class="dtw">'+
-   '<div class="dtsum"><div><small>Toplam ücret</small><b>'+dtTL(e)+'</b></div><div><small>Tahsil edilen</small><b class="ok">'+dtTL(p)+'</b></div><div><small>Kalan</small><b class="'+(e-p>0?'warn':'ok')+'">'+dtTL(e-p)+'</b></div></div>'+
-   '<nav class="dtnav">'+T.map(function(x){return '<button data-dtt="'+x[0]+'" class="'+(t===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</nav>'+
+   '<div class="dthd"><div class="dtti"><b>Muhasebe</b><small>'+esc(dtMlabel(m))+' · '+D.students.length+' öğrenci</small></div>'+
+    '<div class="dtqa"><button class="dtq" data-dt="mLesson">＋ Ders</button><button class="dtq y" data-dt="mPay">＋ Ödeme</button><button class="dtq" data-dt="mExp">＋ Gider</button><button class="dtq h" data-dt="guide" title="Muhasebe rehberi" aria-label="Rehber">?</button></div></div>'+
+   '<div class="dtkpi">'+
+    '<div class="k a"><small>Toplam alacak</small><b>'+dtTL(Math.max(e-p,0))+'</b><em>'+(e-p<-0.005?'Avans '+dtTL(p-e):dtDebtors(A).filter(function(x){return x.bal>0.005}).length+' öğrenciden')+'</em></div>'+
+    '<div class="k"><small>Bu ay hak edilen</small><b>'+dtTL(M.earn)+'</b><em>'+M.n+' ders yapıldı</em></div>'+
+    '<div class="k g"><small>Bu ay tahsil edilen</small><b>'+dtTL(M.paid)+'</b><em>'+(M.exp?'Gider '+dtTL(M.exp)+' · net '+dtTL(M.paid-M.exp):M.P.length+' ödeme')+'</em></div>'+
+    '<div class="k"><small>Ay sonuna beklenen</small><b>'+dtTL(M.plAmt)+'</b><em>'+M.pl+' planlı ders</em></div></div>'+
+   '<nav class="dtnav">'+T.map(function(x){return '<button data-dtt="'+x[0]+'" class="'+(t===x[0]?'on':'')+'">'+x[1]+(x[0]==='al'&&e-p>0.005?' <i>'+dtDebtors(A).filter(function(y){return y.bal>0.005}).length+'</i>':'')+'</button>'}).join('')+'</nav>'+
    '<div class="dtview v-'+t+'">'+body+'</div></div>'}
+function dtEmpty(){return '<div class="card dtemp"><div class="dtei">💼</div><b>Muhasebeye hoş geldiniz</b><p class="mut">Önce öğrencinizi ve ders ücretini ekleyin. Sonra dersleri takvime koyup ders bitince “✓ Yapıldı” deyin; ödemeler geldikçe kaydedin. Hepsi aylara ve haftalara kendiliğinden ayrılır.</p><div class="acts c"><button class="btn y" data-dtt="og">＋ Öğrenci ekle</button><button class="btn g" data-dt="guide">📘 Rehberi aç</button></div></div>'}
 
-function dtLessons(){var D=dtS();
-  var opts=D.students.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+' ('+dtTL(s.rate)+')</option>'}).join('');
-  var h='';
-  if(!D.students.length)h+='<div class="empty">Önce "Öğrenci" sekmesinden öğrenci ekleyin ya da Ders Takibi verinizi aktarın.</div>';
-  else h+='<div class="card fm"><b class="ft">Yeni ders randevusu</b><div class="fr"><div class="fd"><label>Öğrenci</label><select id="dtls">'+opts+'</select></div><div class="fd half"><label>Tarih</label><input type="date" id="dtld" value="'+dtToday()+'"></div><div class="fd half"><label>Saat</label><input type="time" id="dtlt" value="16:00"></div><div class="fd"><label class="ck"><input type="checkbox" id="dtlr"> Her hafta tekrarla</label></div><div class="fd"><label>Tekrar bitiş tarihi</label><input type="date" id="dtle" value="'+dtIso(new Date(Date.now()+90*864e5))+'"></div><button class="btn" data-dt="addLesson">Randevu ekle</button></div></div>';
-  var L=D.lessons.slice().sort(function(a,b){return (a.date+a.time)<(b.date+b.time)?1:-1});
-  var lim=dtIso(new Date(Date.now()+14*864e5)),pl=L.filter(function(l){return l.status==='planned'}),up=pl.filter(function(l){return l.date<=lim}).reverse(),hid=pl.length-up.length,rest=L.filter(function(l){return l.status!=='planned'});
-  function card(l){
-    var s=dtStu(l.sid),nm=s?esc(s.name):'(silinmiş öğrenci)';
-    var rp=l.series?' <span class="mut">🔁</span>':'';var st=l.status==='done'?'<span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><span class="tag ok">Yapıldı '+dtTL(l.fee)+'</span>'+(function(){var ps=dtLstat(l.sid)[l.id];return ps==='paid'?'<span class="tag ok">✓ Ödendi</span>':ps==='part'?'<span class="tag warn">Kısmen ödendi</span>':'<span class="tag warn">Ödenmedi</span>'})()+'</span>':l.status==='cancel'?'<span class="tag bad">İptal</span>':'<span class="tag warn">Planlandı</span>';
-    var a='';
-    if(l.status==='planned')a='<button class="btn s" data-dt="done" data-id="'+l.id+'">✓ Ders yapıldı</button><button class="btn s g" data-dt="cancel" data-id="'+l.id+'">İptal</button>';
-    else a='<button class="btn s g" data-dt="reopen" data-id="'+l.id+'">↩ Geri al</button>';
-    if(l.series&&l.status==='planned')a+='<button class="btn s g" data-dt="delSeries" data-id="'+l.id+'">Bundan sonrakileri sil</button>';a+='<button class="btn s g" data-dt="delLesson" data-id="'+l.id+'">Sil</button>';
-    return '<div class="card"><div class="row"><b>'+nm+rp+'</b>'+st+'</div><div class="mut">'+dtFd(l.date)+(l.time?' · '+l.time:'')+'</div><div class="acts">'+a+'</div></div>';
-  }
-  if(up.length)h+='<p class="mut">Yaklaşan / bekleyen</p>'+up.map(card).join('');
-  if(hid>0)h+='<p class="mut">+ '+hid+' ileri tarihli ders daha var (Hafta sekmesinden görebilirsiniz)</p>';if(rest.length)h+='<p class="mut">Geçmiş</p>'+rest.map(card).join('');
+/* ---- ders satırı (tüm sekmelerde ortak) ---- */
+function dtLrow(l,A,o){o=o||{};var s=dtStu(l.sid),st=l.status,ps=A.st[l.id];
+  var tag=st==='done'?(ps==='paid'?'<span class="tag ok">✓ Ödendi</span>':ps==='part'?'<span class="tag warn">Kısmen · '+dtTL(A.rem[l.id])+' açık</span>':'<span class="tag warn">Ödenmedi</span>'):st==='cancel'?'<span class="tag bad">İptal</span>':(l.date<dtToday()?'<span class="tag late">İşaretlenmedi</span>':'<span class="tag pl">Planlı</span>');
+  var act=st==='planned'?'<button class="lb ok" data-dt="done" data-id="'+l.id+'" title="Ders yapıldı">✓</button><button class="lb x" data-dt="cancel" data-id="'+l.id+'" title="İptal">✕</button>':'<button class="lb" data-dt="reopen" data-id="'+l.id+'" title="Geri al">↩</button>';
+  return '<div class="dtl s-'+st+'"><span class="tm">'+(o.d?'<b>'+dtDm(l.date)+'</b>':'')+(l.time||'—')+'</span><span class="nm"><b>'+(s?esc(s.name):'(silinmiş)')+'</b>'+(l.series?' <i class="rp" title="Haftalık tekrar">🔁</i>':'')+(st==='done'?'<small>'+dtTL(l.fee)+'</small>':s&&st==='planned'?'<small class="mut">'+dtTL(s.rate)+'</small>':'')+'</span>'+tag+'<span class="la">'+act+'<button class="lb m" data-dt="lMore" data-id="'+l.id+'" title="Diğer">⋯</button></span></div>'}
+
+/* ---------------- Özet ---------------- */
+function dtOverview(A){var D=dtS(),td=dtToday(),h='';
+  var late=D.lessons.filter(function(l){return l.status==='planned'&&l.date<td}).sort(dtSrt);
+  if(late.length)h+='<div class="card dtwarn"><div class="row"><b>⚠️ '+late.length+' geçmiş ders işaretlenmedi</b><button class="btn s y" data-dt="lateAll">Hepsi yapıldı</button></div><p class="mut">Ders yapıldıysa ✓, yapılmadıysa ✕ deyin; ücret ancak “yapıldı” deyince alacağa eklenir.</p>'+late.slice(-6).reverse().map(function(l){return dtLrow(l,A,{d:1})}).join('')+(late.length>6?'<p class="mut">+'+(late.length-6)+' ders daha · Takvim sekmesinde</p>':'')+'</div>';
+  var TL=D.lessons.filter(function(l){return l.date===td}).sort(dtSrt),nx=D.lessons.filter(function(l){return l.status==='planned'&&l.date>td}).sort(dtSrt)[0];
+  h+='<div class="card"><div class="row"><b>📅 Bugün · '+esc(dtDlabel(td))+'</b><button class="btn s g" data-dtt="tk">Takvim ›</button></div>'+(TL.length?TL.map(function(l){return dtLrow(l,A)}).join(''):'<p class="mut">Bugün ders yok.'+(nx?' Sıradaki: <b>'+dtNm(nx.sid)+'</b> · '+dtFd(nx.date)+(nx.time?' '+nx.time:''):'')+'</p>')+'</div>';
+  var DB=dtDebtors(A).filter(function(x){return x.bal>0.005});
+  h+='<div class="card"><div class="row"><b>💰 Alacaklar</b>'+(DB.length?'<button class="btn s g" data-dtt="al">Tümü ›</button>':'')+'</div>'+(DB.length?DB.slice(0,5).map(function(x){var g=x.old?Math.round((new Date(td)-new Date(x.old))/864e5):0;return '<div class="dtdr"><span class="av">'+dtIni(x.s.name)+'</span><span class="nm"><b>'+esc(x.s.name)+'</b><small class="mut">'+x.L.length+' ders'+(g>=30?' · <span class="warn">'+g+' gündür bekliyor</span>':x.old?' · '+dtDm(x.old)+'’den beri':'')+'</small></span><b class="amt">'+dtTL(x.bal)+'</b><button class="btn s y" data-dt="payall" data-id="'+x.s.id+'">✓ Ödendi</button></div>'}).join(''):'<p class="mut">🎉 Bekleyen alacak yok, tüm ödemeler güncel.</p>')+'</div>';
+  h+='<div class="card dtch"><div class="row"><b>📊 Son 6 ay</b><span class="lg"><i class="e"></i>Hak edilen <i class="p"></i>Tahsil <i class="x"></i>Gider</span></div>'+dtChart(A,6)+'</div>';
   return h}
-function dtStudents(){var D=dtS();
-  var h='<div class="card fm"><b class="ft">Yeni öğrenci</b><div class="fr"><div class="fd"><label>Ad soyad</label><input id="dtsn" placeholder="Ad Soyad"></div><div class="fd"><label>Ders ücreti (₺)</label><input id="dtsr" type="number" inputmode="decimal" min="0" placeholder="Örn. 500"></div><button class="btn" data-dt="addStudent">Öğrenci ekle</button></div></div>';
-  h+='<div class="card fm dtimp"><b class="ft">📥 Ders Takibi verisini aktar</b><p class="mut">Ders Takibi uygulamasından aldığınız aktarım dosyasını (.json) seçin. Öğrenciler, dersler ve ödemeler eklenir; aynı kayıt iki kez eklenmez.</p><label class="btn s dtfile"><input type="file" accept="application/json,.json" id="dtImp" hidden>Dosya seç</label></div>';
-  if(!D.students.length)return h;
-  h+=D.students.map(function(s){
-    var e=dtEarned(s.id),p=dtPaid(s.id),n=D.lessons.filter(function(l){return l.sid===s.id&&l.status==='done'}).length,k=e-p;
-    return '<div class="card"><div class="row"><b>'+esc(s.name)+'</b><span class="mut">'+n+' ders</span></div>'
-    +'<div class="row" style="margin:8px 0 4px"><label>Ders ücreti (₺)</label><input type="number" inputmode="decimal" min="0" style="width:96px;text-align:right;padding:6px 10px;margin:0" value="'+s.rate+'" data-dt="rate" data-id="'+s.id+'"></div>'
-    +'<div class="row mut" style="margin-top:6px"><span>Toplam ders ücreti</span><span>'+dtTL(e)+'</span></div><div class="row mut"><span>Ödenen</span><span>'+dtTL(p)+'</span></div>'
-    +'<div class="row" style="margin-top:8px"><b class="'+(k>0?'warn':k<0?'ok':'')+'">'+(k>0?'Borç: ':k<0?'Fazla ödeme: ':'Bakiye: ')+dtTL(Math.abs(k))+'</b><span style="display:flex;gap:6px"><button class="btn s" data-dt="msg" data-id="'+s.id+'">Veli mesajı</button><button class="btn s g" data-dt="delStudent" data-id="'+s.id+'">Sil</button></span></div></div>';
-  }).join('');
+function dtChart(A,n){var cur=dtToday().slice(0,7),M=[];for(var i=n-1;i>=0;i--){var m=dtMoAdd(cur,-i),r=dtRange(m+'-01',dtMoEnd(m),A);M.push({m:m,e:r.earn,p:r.paid,x:r.exp,o:r.open})}
+  var mx=Math.max.apply(null,M.map(function(x){return Math.max(x.e,x.p,x.x)}).concat([1]));
+  return '<div class="dtbars">'+M.map(function(x){var H=function(v){return v>0?Math.max(3,Math.round(v/mx*100)):0};return '<button class="bc'+(x.m===cur?' on':'')+'" data-dt="goMo" data-m="'+x.m+'" title="'+esc(dtMlabel(x.m))+'"><span class="bs"><i class="e" style="height:'+H(x.e)+'%"></i><i class="p" style="height:'+H(x.p)+'%"></i><i class="x" style="height:'+H(x.x)+'%"></i></span><b>'+dtMoShort(x.m)+'</b><small>'+(x.o>0.005?dtK(x.o)+' açık':x.e?'✓':'')+'</small></button>'}).join('')+'</div>'}
+
+/* ---------------- Aylar (hafta hafta) ---------------- */
+function dtMonth(A){var mo=DT.mo,a=mo+'-01',b=dtMoEnd(mo),R=dtRange(a,b,A),td=dtToday(),D=dtS();
+  var chips='';for(var i=-9;i<=2;i++){var m=dtMoAdd(td.slice(0,7),i);chips+='<button class="chip'+(m===mo?' on':'')+'" data-dt="goMo" data-m="'+m+'">'+dtMoShort(m)+(m.slice(0,4)!==td.slice(0,4)?' '+m.slice(2,4):'')+'</button>'}
+  var h='<div class="card dtmh"><div class="row"><button class="btn s g" data-dt="mop">‹</button><b class="big">'+esc(dtMlabel(mo))+'</b><button class="btn s g" data-dt="mon">›</button></div><div class="chips sc">'+chips+'</div>'+
+   '<div class="dtms"><div><small>Hak edilen</small><b>'+dtTL(R.earn)+'</b><em>'+R.n+' ders'+(R.can?' · '+R.can+' iptal':'')+'</em></div><div><small>Tahsil edilen</small><b class="ok">'+dtTL(R.paid)+'</b><em>'+R.P.length+' ödeme</em></div><div><small>Bu ayın açığı</small><b class="'+(R.open>0.005?'warn':'ok')+'">'+dtTL(R.open)+'</b><em>bu ayın derslerinden</em></div>'+
+   '<div><small>Gider</small><b>'+dtTL(R.exp)+'</b><em>net '+dtTL(R.paid-R.exp)+'</em></div>'+(R.pl?'<div><small>Planlı</small><b>'+dtTL(R.plAmt)+'</b><em>'+R.pl+' ders bekliyor</em></div>':'')+'</div></div>';
+  /* haftalar */
+  h+='<div class="sec">Hafta hafta</div><div class="card dtwk">';var w=dtMon(a),k=1;
+  while(w<=b){var wa=w<a?a:w,we=dtAdd(w,6),wb=we>b?b:we,W=dtRange(wa,wb,A),on=DT.wo===w,cur=td>=wa&&td<=wb,tot=W.n+W.pl+W.can,pct=tot?Math.round(W.n/tot*100):0;
+    h+='<div class="wr'+(on?' on':'')+(cur?' cur':'')+'"><button class="wh" data-dt="wTog" data-w="'+w+'"><span class="wn"><b>'+k+'. hafta</b><small>'+dtDm(wa)+' – '+dtDm(wb)+(cur?' · bu hafta':'')+'</small></span>'+
+     '<span class="wc"><small>Ders</small><b>'+W.n+(W.pl?'<em>+'+W.pl+' planlı</em>':'')+'</b></span><span class="wc"><small>Hak edilen</small><b>'+dtK(W.earn)+'</b></span><span class="wc"><small>Tahsil</small><b class="ok">'+dtK(W.paid)+'</b></span><span class="wc"><small>Açık</small><b class="'+(W.open>0.005?'warn':'mut')+'">'+(W.open>0.005?dtK(W.open):'—')+'</b></span><i class="ch">›</i>'+
+     '<span class="wbar"><i style="width:'+pct+'%"></i></span></button>';
+    if(on){h+='<div class="wd">';for(var d=wa;d<=wb;d=dtAdd(d,1)){var L=W.L.filter(function(l){return l.date===d}),P=W.P.filter(function(p){return p.date===d}),E=W.E.filter(function(x){return x.date===d});if(!L.length&&!P.length&&!E.length)continue;
+        h+='<div class="dd'+(d===td?' td':'')+'"><b class="dl">'+esc(dtFd(d))+'</b>'+L.map(function(l){return dtLrow(l,A)}).join('')+P.map(function(p){return '<div class="dtl pay"><span class="tm">💵</span><span class="nm"><b>'+dtNm(p.sid)+'</b><small>ödeme'+(p.note?' · '+esc(p.note):'')+'</small></span><b class="ok">+'+dtTL(p.amount)+'</b><span class="la"><button class="lb m" data-dt="delPay" data-id="'+p.id+'" title="Sil">🗑</button></span></div>'}).join('')+E.map(function(x){return '<div class="dtl exp"><span class="tm">🧾</span><span class="nm"><b>'+esc(x.note||x.cat||'Gider')+'</b><small>gider</small></span><b class="bad">−'+dtTL(x.amount)+'</b><span class="la"><button class="lb m" data-dt="delExp" data-id="'+x.id+'" title="Sil">🗑</button></span></div>'}).join('')+'</div>'}
+      if(!W.L.length&&!W.P.length&&!W.E.length)h+='<p class="mut">Bu hafta kayıt yok.</p>';h+='</div>'}
+    h+='</div>';w=dtAdd(w,7);k++}
+  h+='</div>';
+  /* öğrenci dökümü */
+  var rows=D.students.map(function(s){var L=R.L.filter(function(l){return l.sid===s.id&&l.status==='done'}),f=L.reduce(function(x,l){return x+(+l.fee||0)},0),o=L.reduce(function(x,l){return x+(A.rem[l.id]||0)},0),p=R.P.filter(function(x){return x.sid===s.id}).reduce(function(x,y){return x+(+y.amount||0)},0),pl=R.L.filter(function(l){return l.sid===s.id&&l.status==='planned'}).length;return {s:s,n:L.length,f:f,o:o,p:p,pl:pl}}).filter(function(x){return x.n||x.p||x.pl}).sort(function(x,y){return y.o-x.o||y.f-x.f});
+  h+='<div class="sec">Öğrenci öğrenci</div>';
+  if(!rows.length)h+='<div class="card"><p class="mut">Bu ay için kayıt yok.</p></div>';
+  else h+='<div class="card dttb"><div class="tr th"><span>Öğrenci</span><span>Ders</span><span>Hak edilen</span><span>Bu ay ödenen</span><span>Açık</span></div>'+rows.map(function(x){return '<div class="tr"><span class="nm"><span class="av">'+dtIni(x.s.name)+'</span><b>'+esc(x.s.name)+'</b></span><span>'+x.n+(x.pl?'<small class="mut"> +'+x.pl+'</small>':'')+'</span><span>'+dtTL(x.f)+'</span><span class="ok">'+dtTL(x.p)+'</span><span class="'+(x.o>0.005?'warn':'mut')+'">'+(x.o>0.005?dtTL(x.o):'✓')+'</span></div>'}).join('')+
+   '<div class="tr tf"><span><b>Toplam</b></span><span>'+R.n+'</span><span>'+dtTL(R.earn)+'</span><span class="ok">'+dtTL(R.paid)+'</span><span class="'+(R.open>0.005?'warn':'mut')+'">'+dtTL(R.open)+'</span></div></div>';
+  h+='<div class="sec">Giderler <button class="btn s g" data-dt="mExp">＋ Gider ekle</button></div>';
+  h+=R.E.length?'<div class="card pl">'+R.E.slice().sort(dtSrt).map(function(x){return '<div class="pr"><div><b>'+esc(x.note||x.cat||'Gider')+'</b><div class="mut">'+dtFd(x.date)+(x.cat&&x.note?' · '+esc(x.cat):'')+'</div></div><div class="pa"><b class="bad">−'+dtTL(x.amount)+'</b><button class="btn s g" data-dt="delExp" data-id="'+x.id+'">Sil</button></div></div>'}).join('')+'</div>':'<div class="card"><p class="mut">Bu ay gider yok. Kitap, yol, kırtasiye gibi harcamaları eklerseniz net kazancınızı görürsünüz.</p></div>';
   return h}
-function dtPay(){var D=dtS();
-  if(!D.students.length)return '<div class="empty">Önce "Öğrenci" sekmesinden öğrenci ekleyin.</div>';
-  var sel=DT.payStu&&dtStu(DT.payStu)?DT.payStu:D.students[0].id;
-  var opts=D.students.map(function(s){return '<option value="'+s.id+'"'+(s.id===sel?' selected':'')+'>'+esc(s.name)+'</option>'}).join('');
-  var h='';
-  D.students.forEach(function(s){
-    var k=dtEarned(s.id)-dtPaid(s.id),m=dtLstat(s.id),n=Object.keys(m).filter(function(i){return m[i]!=='paid'}).length;
-    var av='<span class="av">'+esc((s.name.trim().charAt(0)||'?').toLocaleUpperCase('tr-TR'))+'</span>';
-    if(k>0.005)h+='<div class="pc">'+'<div class="ph">'+av+'<div><b>'+esc(s.name)+'</b><div class="mut">'+n+' ders ödenmedi</div></div></div><div class="pamt"><small>Ödenecek tutar</small>'+dtTL(k)+'</div><button class="btn pay" data-dt="payall" data-id="'+s.id+'">✓ Ödendi</button></div>';
-    else h+='<div class="pc done"><div class="ph">'+av+'<div><b>'+esc(s.name)+'</b><div class="mut"><span class="dot'+(k<-0.005?' y':'')+'"></span>'+(k<-0.005?'Avans '+dtTL(-k):'Ödemeler güncel')+'</div></div></div></div>';
-  });
-  h+='<details class="card fm"><summary>Farklı tutarda ödeme kaydet</summary><div class="fr" style="margin-top:8px"><div class="fd"><label>Öğrenci</label><select id="dtps">'+opts+'</select></div><div class="fd"><label>Alınan tutar (₺)</label><input id="dtpa" type="number" inputmode="decimal" min="0" placeholder="Örn. 250"></div><div class="fd"><label>Ödeme tarihi</label><input id="dtpd" type="date" value="'+dtToday()+'"></div><button class="btn" data-dt="addPay">Ödemeyi kaydet</button></div></details>';
-  var P=D.payments.slice().sort(function(a,b){return a.date<b.date?1:-1});
-  h+='<div class="sec">Alınan ödemeler</div>';
-  if(!P.length)return h+'<div class="empty">Henüz ödeme kaydı yok.</div>';
-  return h+'<div class="card pl">'+P.map(function(p){var s=dtStu(p.sid);return '<div class="pr"><div><b>'+(s?esc(s.name):'(silinmiş)')+'</b><div class="mut">'+dtFd(p.date)+'</div></div><div style="display:flex;align-items:center;gap:10px"><b>'+dtTL(p.amount)+'</b><button class="btn s g" data-dt="delPay" data-id="'+p.id+'">Sil</button></div></div>'}).join('')+'</div>'}
-function dtWeek(){var D=dtS();
-  var d=new Date();d.setHours(12);var dow=(d.getDay()+6)%7;d.setDate(d.getDate()-dow+DT.wk*7);
-  var st=new Date(d),en=new Date(d);en.setDate(en.getDate()+6);
-  var h='<div class="row card"><button class="btn s g" data-dt="wkp">‹</button><b>'+dtFd(dtIso(st))+' – '+dtFd(dtIso(en))+'</b><button class="btn s g" data-dt="wkn">›</button></div>';
-  for(var i=0;i<7;i++){
-    var k=dtIso(d),L=D.lessons.filter(function(l){return l.date===k}).sort(function(a,b){return a.time<b.time?-1:1});
-    h+='<div class="card"><div class="row"><b'+(k===dtToday()?' class="ok"':'')+'>'+dtFd(k)+'</b><span class="mut">'+(L.length?L.filter(function(l){return l.status!=='cancel'}).length+' ders':'—')+'</span></div>';
-    L.forEach(function(l){var s=dtStu(l.sid);h+='<div class="row" style="margin-top:6px"><span>'+(l.time||'')+' '+(s?esc(s.name):'?')+'</span>'+(l.status==='planned'?'<button class="btn s" data-dt="done" data-id="'+l.id+'">✓ Yapıldı</button>':'<span style="display:flex;gap:6px;align-items:center"><span class="tag '+(l.status==='done'?'ok':'bad')+'">'+(l.status==='done'?'Yapıldı':'İptal')+'</span><button class="btn s g" data-dt="reopen" data-id="'+l.id+'">↩ Geri al</button></span>')+'</div>'});
-    h+='</div>';d.setDate(d.getDate()+1);
-  }
+
+/* ---------------- Takvim (haftalık) ---------------- */
+function dtWeek(A){var D=dtS(),td=dtToday(),a=dtAdd(dtMon(td),DT.wk*7),b=dtAdd(a,6),W=dtRange(a,b,A);
+  var h='<div class="card dtmh"><div class="row"><button class="btn s g" data-dt="wkp">‹</button><span class="ctr"><b class="big">'+dtDm(a)+' – '+dtDm(b)+'</b><small class="mut">'+(DT.wk===0?'Bu hafta':DT.wk===1?'Gelecek hafta':DT.wk===-1?'Geçen hafta':'')+'</small></span><button class="btn s g" data-dt="wkn">›</button></div>'+
+   '<div class="dtms"><div><small>Yapılan</small><b>'+W.n+' ders</b><em>'+dtTL(W.earn)+'</em></div><div><small>Planlı</small><b>'+W.pl+' ders</b><em>'+dtTL(W.plAmt)+'</em></div><div><small>Tahsil</small><b class="ok">'+dtTL(W.paid)+'</b><em>'+W.P.length+' ödeme</em></div>'+(W.can?'<div><small>İptal</small><b>'+W.can+'</b><em>ücret yok</em></div>':'')+'</div>'+
+   '<div class="acts">'+(DT.wk?'<button class="btn s g" data-dt="wk0">Bugüne dön</button>':'')+'<button class="btn s y" data-dt="mLesson">＋ Ders ekle</button></div></div><div class="dtgrid">';
+  for(var d=a;d<=b;d=dtAdd(d,1)){var L=W.L.filter(function(l){return l.date===d});
+    h+='<div class="card dday'+(d===td?' td':'')+(L.length?'':' em')+'"><div class="row"><b>'+esc(dtFd(d))+'</b><button class="lb" data-dt="mLesson" data-d="'+d+'" title="Bu güne ders ekle">＋</button></div>'+(L.length?L.map(function(l){return dtLrow(l,A)}).join(''):'<small class="mut">Ders yok</small>')+'</div>'}
+  return h+'</div>'}
+
+/* ---------------- Alacaklar ---------------- */
+function dtDues(A){var D=dtS(),td=dtToday(),DB=dtDebtors(A),due=DB.filter(function(x){return x.bal>0.005}),ok=DB.filter(function(x){return x.bal<=0.005}),tot=due.reduce(function(a,x){return a+x.bal},0);
+  var h='<div class="card dtmh"><div class="dtms"><div><small>Toplam alacak</small><b class="warn">'+dtTL(tot)+'</b><em>'+due.length+' öğrenci</em></div><div><small>30+ gündür bekleyen</small><b>'+dtTL(due.filter(function(x){return x.old&&(new Date(td)-new Date(x.old))/864e5>=30}).reduce(function(a,x){return a+x.bal},0))+'</b><em>en eski dersler</em></div><div><small>Bu ay tahsil</small><b class="ok">'+dtTL(dtRange(td.slice(0,7)+'-01',dtMoEnd(td.slice(0,7)),A).paid)+'</b><em>'+esc(dtMlabel(td.slice(0,7)))+'</em></div></div></div>';
+  if(!due.length)h+='<div class="card"><p class="mut">🎉 Bekleyen alacak yok, tüm ödemeler güncel.</p></div>';
+  h+=due.map(function(x){var g=x.old?Math.round((new Date(td)-new Date(x.old))/864e5):0;
+    return '<div class="card dtdue"><div class="ph"><span class="av">'+dtIni(x.s.name)+'</span><span class="nm"><b>'+esc(x.s.name)+'</b><small class="mut">'+x.L.length+' ders ödenmedi'+(x.old?' · en eskisi '+dtDm(x.old)+' <span class="'+(g>=30?'warn':'')+'">('+g+' gün)</span>':'')+'</small></span><span class="amt"><small>Alacak</small>'+dtTL(x.bal)+'</span></div>'+
+     '<div class="mos">'+Object.keys(x.mo).sort().map(function(m){return '<button class="mo" data-dt="goMo" data-m="'+m+'"><b>'+dtMoShort(m)+'</b>'+dtTL(x.mo[m])+'</button>'}).join('')+'</div>'+
+     '<div class="acts"><button class="btn y" data-dt="payall" data-id="'+x.s.id+'">✓ Tamamı ödendi</button><button class="btn g" data-dt="mPay" data-id="'+x.s.id+'">Farklı tutar</button><button class="btn g" data-dt="remind" data-id="'+x.s.id+'">💬 Hatırlat</button></div></div>'}).join('');
+  if(ok.length)h+='<div class="sec">Ödemesi güncel</div><div class="card dtoks">'+ok.map(function(x){return '<span class="okc"><span class="dot'+(x.bal<-0.005?' y':'')+'"></span>'+esc(x.s.name)+(x.bal<-0.005?' <small class="mut">avans '+dtTL(-x.bal)+'</small>':'')+'</span>'}).join('')+'</div>';
+  var P=D.payments.slice().sort(function(a,b){return a.date<b.date?1:-1}).slice(0,40);
+  h+='<div class="sec">Son ödemeler</div>';
+  h+=P.length?'<div class="card pl">'+P.map(function(p){return '<div class="pr"><div><b>'+dtNm(p.sid)+'</b><div class="mut">'+dtFd(p.date)+(p.note?' · '+esc(p.note):'')+'</div></div><div class="pa"><b class="ok">+'+dtTL(p.amount)+'</b><button class="btn s g" data-dt="delPay" data-id="'+p.id+'">Sil</button></div></div>'}).join('')+'</div>':'<div class="card"><p class="mut">Henüz ödeme kaydı yok.</p></div>';
   return h}
-function dtMonth(){var D=dtS(),mo=DT.mo;
-  var y=+mo.slice(0,4),m=+mo.slice(5),nm=new Date(y,m-1,1).toLocaleDateString('tr-TR',{month:'long',year:'numeric'});
-  var h='<div class="row card"><button class="btn s g" data-dt="mop">‹</button><b>'+nm+'</b><button class="btn s g" data-dt="mon">›</button></div>',tl=0,tp=0,tn=0;
-  D.students.forEach(function(s){
-    var L=D.lessons.filter(function(l){return l.sid===s.id&&l.status==='done'&&l.date.slice(0,7)===mo});
-    var f=L.reduce(function(a,l){return a+l.fee},0),p=D.payments.filter(function(x){return x.sid===s.id&&x.date.slice(0,7)===mo}).reduce(function(a,x){return a+x.amount},0);
-    tl+=f;tp+=p;tn+=L.length;
-    if(L.length||p)h+='<div class="card"><div class="row"><b>'+esc(s.name)+'</b><span class="mut">'+L.length+' ders</span></div><div class="row"><span class="mut">Ders ücreti</span><span>'+dtTL(f)+'</span></div><div class="row"><span class="mut">Bu ay alınan</span><span class="ok">'+dtTL(p)+'</span></div></div>';
-  });
-  if(!tn&&!tp)h+='<div class="empty">Bu ay için kayıt yok.</div>';
-  else h+='<div class="card"><div class="row"><b>Toplam</b><span class="mut">'+tn+' ders</span></div><div class="row"><span class="mut">Ders ücreti</span><b>'+dtTL(tl)+'</b></div><div class="row"><span class="mut">Alınan ödeme</span><b class="ok">'+dtTL(tp)+'</b></div></div>';
+
+/* ---------------- Öğrenciler ---------------- */
+function dtStudents(A){var D=dtS(),td=dtToday(),m=td.slice(0,7);
+  var h='<div class="card fm"><b class="ft">Yeni öğrenci</b><div class="fr"><div class="fd"><label>Ad soyad</label><input id="dtsn" placeholder="Ad Soyad"></div><div class="fd"><label>Ders ücreti (₺)</label><input id="dtsr" type="number" inputmode="decimal" min="0" placeholder="Örn. 500"></div><button class="btn y" data-dt="addStudent">Öğrenci ekle</button></div></div>';
+  h+=D.students.map(function(s){var e=dtEarned(s.id),p=dtPaid(s.id),k=e-p,n=D.lessons.filter(function(l){return l.sid===s.id&&l.status==='done'}).length,nm=D.lessons.filter(function(l){return l.sid===s.id&&l.status==='done'&&l.date.slice(0,7)===m}).length,nx=D.lessons.filter(function(l){return l.sid===s.id&&l.status==='planned'&&l.date>=td}).sort(dtSrt)[0];
+    return '<div class="card dtst"><div class="ph"><span class="av">'+dtIni(s.name)+'</span><span class="nm"><b>'+esc(s.name)+'</b><small class="mut">'+n+' ders · bu ay '+nm+(nx?' · sıradaki '+dtDm(nx.date)+(nx.time?' '+nx.time:''):'')+'</small></span></div>'+
+    '<div class="row rt"><label>Ders ücreti (₺)</label><input type="number" inputmode="decimal" min="0" value="'+s.rate+'" data-dt="rate" data-id="'+s.id+'"></div>'+
+    '<div class="row mut"><span>Toplam hak edilen</span><span>'+dtTL(e)+'</span></div><div class="row mut"><span>Ödenen</span><span>'+dtTL(p)+'</span></div>'+
+    '<div class="row bl"><b class="'+(k>0.005?'warn':k<-0.005?'ok':'')+'">'+(k>0.005?'Alacak: ':k<-0.005?'Avans: ':'Bakiye: ')+dtTL(Math.abs(k))+'</b><span class="acts"><button class="btn s g" data-dt="msg" data-id="'+s.id+'">Veli özeti</button><button class="btn s g" data-dt="delStudent" data-id="'+s.id+'">Sil</button></span></div><p class="mut sm">Ücret değişikliği yalnızca bundan sonra “yapıldı” denen derslere uygulanır.</p></div>'}).join('');
+  h+='<div class="card fm dtimp"><b class="ft">📥 Ders Takibi verisini aktar</b><p class="mut">Ders Takibi uygulamasından aldığınız aktarım dosyasını (.json) seçin. Aynı kayıt iki kez eklenmez.</p><label class="btn s g dtfile"><input type="file" accept="application/json,.json" id="dtImp" hidden>Dosya seç</label></div>';
   return h}
+
+/* ---------------- Rapor ---------------- */
 function dtRepData(sid,m){var D=dtS();
-  var inP=function(d){return m==='all'||d.slice(0,7)===m},srt=function(a,b){return (a.date+a.time)<(b.date+b.time)?-1:1};
-  var Dn=D.lessons.filter(function(l){return l.sid===sid&&l.status==='done'&&inP(l.date)}).sort(srt);
-  var C=D.lessons.filter(function(l){return l.sid===sid&&l.status==='cancel'&&inP(l.date)}).sort(srt);
+  var inP=function(d){return m==='all'||d.slice(0,7)===m};
+  var Dn=D.lessons.filter(function(l){return l.sid===sid&&l.status==='done'&&inP(l.date)}).sort(dtSrt);
+  var C=D.lessons.filter(function(l){return l.sid===sid&&l.status==='cancel'&&inP(l.date)}).sort(dtSrt);
   var fee=Dn.reduce(function(a,l){return a+l.fee},0),pay=D.payments.filter(function(x){return x.sid===sid&&inP(x.date)}).reduce(function(a,x){return a+x.amount},0);
   return {D:Dn,C:C,fee:fee,pay:pay,bal:dtEarned(sid)-dtPaid(sid)}}
 function dtRepText(sid,m){
@@ -6756,21 +6798,59 @@ function dtRepText(sid,m){
   if(d.C.length){t+='\n\nİptal edilen dersler (ücret alınmadı):\n';d.C.forEach(function(l){t+='- '+dtDlabel(l.date)+(l.time?' · '+l.time:'')+'\n'});t=t.replace(/\n$/,'')}
   return t}
 function dtReport(){var D=dtS();
-  if(!D.students.length)return '<div class="empty">Önce "Öğrenci" sekmesinden öğrenci ekleyin.</div>';
   var sid=DT.bbrStu&&dtStu(DT.bbrStu)?DT.bbrStu:D.students[0].id;DT.bbrStu=sid;var bbrMo=DT.bbrMo;
-  var d=dtRepData(sid,bbrMo),cur=dtToday().slice(0,7),pv=new Date(+cur.slice(0,4),+cur.slice(5)-2,1),prev=pv.getFullYear()+'-'+String(pv.getMonth()+1).padStart(2,'0');
+  var d=dtRepData(sid,bbrMo),cur=dtToday().slice(0,7),prev=dtMoAdd(cur,-1);
   var opts=D.students.map(function(x){return '<option value="'+x.id+'"'+(x.id===sid?' selected':'')+'>'+esc(x.name)+'</option>'}).join('');
   var chip=function(a,l,on){return '<button class="chip'+(on?' on':'')+'" data-dt="'+a+'">'+l+'</button>'};
-  var h='<div class="card"><b class="ft">Rapor hazırla</b><label>Öğrenci</label><select id="dtrs">'+opts+'</select>'
+  var h='<div class="card"><b class="ft">Veliye rapor hazırla</b><label>Öğrenci</label><select id="dtrs">'+opts+'</select>'
    +'<label style="display:block;margin-top:6px">Dönem</label><div class="row" style="margin:4px 0 8px"><button class="btn s g" data-dt="rpp">‹</button><b>'+(bbrMo==='all'?'Tüm dönem':dtMlabel(bbrMo))+'</b><button class="btn s g" data-dt="rpn">›</button></div>'
    +'<div class="chips">'+chip('rpm','Bu ay',bbrMo===cur)+chip('rpl','Geçen ay',bbrMo===prev)+chip('rpa','Tümü',bbrMo==='all')+'</div>'
    +'<div class="rsum"><div><small>Ders</small><b>'+d.D.length+'</b></div><div><small>Ders ücreti</small><b>'+dtTL(d.fee)+'</b></div><div><small>Alınan ödeme</small><b>'+dtTL(d.pay)+'</b></div></div>'
-   +'<div class="acts"><button class="btn y" data-dt="rppng" style="flex:1">🖼 Kart (PNG)</button><button class="btn" data-dt="rpsend">Metin gönder</button><button class="btn g" data-dt="rpcopy">Kopyala</button></div></div>';
+   +'<div class="acts"><button class="btn y" data-dt="rppng" style="flex:1">🖼 Kart (PNG)</button><button class="btn g" data-dt="rpsend">Metin gönder</button><button class="btn g" data-dt="rpcopy">Kopyala</button></div></div>';
   h+='<div class="card pl"><b class="ft">'+esc(dtStu(sid).name)+' · '+(bbrMo==='all'?'Tüm dönem':dtMlabel(bbrMo))+'</b>';
-  if(!d.D.length)h+='<div class="empty">Bu dönemde yapılan ders yok.</div>';
+  if(!d.D.length)h+='<p class="mut">Bu dönemde yapılan ders yok.</p>';
   d.D.forEach(function(l){h+='<div class="pr"><div><b>'+dtDlabel(l.date)+'</b><div class="mut">'+(l.time||'Saat girilmedi')+'</div></div><b>'+dtTL(l.fee)+'</b></div>'});
   if(d.C.length){h+='<div class="sec" style="margin:12px 0 2px">İptal edilenler · ücretlendirilmedi</div>';d.C.forEach(function(l){h+='<div class="pr"><div class="mut">'+dtDlabel(l.date)+(l.time?' · '+l.time:'')+'</div></div>'})}
   return h+'</div>'}
+
+/* ---------------- pencereler ---------------- */
+function dtOpts(sel){return dtS().students.map(function(s){return '<option value="'+s.id+'"'+(s.id===sel?' selected':'')+'>'+esc(s.name)+' · '+dtTL(s.rate)+'</option>'}).join('')}
+function dtMLesson(d){var D=dtS();if(!D.students.length){toast('Önce öğrenci ekleyin');DT.tab='og';dtRender();return}
+  openM('<div class="dtm"><h3>＋ Ders ekle</h3><div class="fr"><div class="fd"><label>Öğrenci</label><select id="dtls">'+dtOpts(DT.payStu)+'</select></div><div class="fd half"><label>Tarih</label><input type="date" id="dtld" value="'+(d||dtToday())+'"></div><div class="fd half"><label>Saat</label><input type="time" id="dtlt" value="16:00"></div>'+
+   '<div class="fd"><label class="ck"><input type="checkbox" id="dtlr" checked> Her hafta aynı gün ve saatte tekrarla</label></div><div class="fd" id="dtlew"><label>Tekrar bitişi</label><input type="date" id="dtle" value="'+dtAdd(d||dtToday(),90)+'"><div class="chips"><button class="chip" data-dt="lEnd" data-n="30">1 ay</button><button class="chip" data-dt="lEnd" data-n="90">3 ay</button><button class="chip" data-dt="lEnd" data-n="LGS">LGS’ye kadar</button></div></div>'+
+   '<div class="fd"><label class="ck"><input type="checkbox" id="dtldn"> Bu ders yapıldı (geçmiş tarihli kayıt)</label></div></div><div class="acts"><button class="btn y" data-dt="addLesson" style="flex:1">Ekle</button><button class="btn g" data-a="close">Vazgeç</button></div></div>')}
+function dtMPay(sid){var D=dtS();if(!D.students.length){toast('Önce öğrenci ekleyin');return}var A=dtAlloc(),DB=dtDebtors(A);sid=sid&&dtStu(sid)?sid:(DB[0]&&DB[0].bal>0.005?DB[0].s.id:D.students[0].id);var bal=Math.max(0,dtEarned(sid)-dtPaid(sid)),s=dtStu(sid);
+  openM('<div class="dtm"><h3>💵 Ödeme kaydet</h3><div class="fr"><div class="fd"><label>Öğrenci</label><select id="dtps">'+dtOpts(sid)+'</select><small class="mut" id="dtpb">'+(bal>0.005?'Alacak: <b>'+dtTL(bal)+'</b>':'Alacak yok · fazlası avans olarak kalır')+'</small></div>'+
+   '<div class="fd"><label>Alınan tutar (₺)</label><input id="dtpa" type="number" inputmode="decimal" min="0" value="'+(bal>0.005?Math.round(bal*100)/100:'')+'" placeholder="Örn. 2500"><div class="chips"><button class="chip" data-dt="pAmt" data-v="bal">Tüm alacak</button><button class="chip" data-dt="pAmt" data-v="1">1 ders</button><button class="chip" data-dt="pAmt" data-v="4">4 ders</button></div></div>'+
+   '<div class="fd half"><label>Tarih</label><input id="dtpd" type="date" value="'+dtToday()+'"></div><div class="fd half"><label>Not (isteğe bağlı)</label><input id="dtpn" placeholder="Nakit, EFT…"></div></div>'+
+   '<p class="mut sm">Ödeme en eski ödenmemiş dersten başlayarak kapatılır.</p><div class="acts"><button class="btn y" data-dt="addPay" style="flex:1">Kaydet</button><button class="btn g" data-a="close">Vazgeç</button></div></div>')}
+function dtMExp(){var C=['Kitap/kaynak','Yol','Kırtasiye','Kira/mekân','İnternet/uygulama','Diğer'];
+  openM('<div class="dtm"><h3>🧾 Gider ekle</h3><div class="fr"><div class="fd"><label>Tutar (₺)</label><input id="dtxa" type="number" inputmode="decimal" min="0" placeholder="Örn. 350"></div><div class="fd"><label>Tür</label><div class="chips" id="dtxc">'+C.map(function(c,i){return '<button class="chip'+(i===0?' on':'')+'" data-dt="xCat" data-v="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+'</div></div>'+
+   '<div class="fd half"><label>Tarih</label><input id="dtxd" type="date" value="'+dtToday()+'"></div><div class="fd half"><label>Açıklama</label><input id="dtxn" placeholder="Örn. LGS deneme seti"></div></div><div class="acts"><button class="btn y" data-dt="addExp" style="flex:1">Kaydet</button><button class="btn g" data-a="close">Vazgeç</button></div></div>')}
+function dtMMore(l){var s=dtStu(l.sid);openM('<div class="dtm"><h3>'+(s?esc(s.name):'Ders')+' · '+esc(dtFd(l.date))+(l.time?' '+l.time:'')+'</h3><div class="fr"><div class="fd half"><label>Tarih</label><input type="date" id="dtmd" value="'+l.date+'"></div><div class="fd half"><label>Saat</label><input type="time" id="dtmt" value="'+(l.time||'')+'"></div>'+(l.status==='done'?'<div class="fd"><label>Bu dersin ücreti (₺)</label><input type="number" id="dtmf" inputmode="decimal" min="0" value="'+(+l.fee||0)+'"></div>':'')+'</div>'+
+  '<div class="acts"><button class="btn y" data-dt="lSave" data-id="'+l.id+'" style="flex:1">Kaydet</button>'+(l.series&&l.status==='planned'?'<button class="btn g" data-dt="delSeries" data-id="'+l.id+'">Bundan sonrakileri sil</button>':'')+'<button class="btn g" data-dt="delLesson" data-id="'+l.id+'">Dersi sil</button></div></div>')}
+function dtRemindText(sid){var s=dtStu(sid),A=dtAlloc(),x=dtDebtors(A).find(function(y){return y.s.id===sid});if(!s||!x)return '';var mo=Object.keys(x.mo).sort().map(function(m){return dtMlabel(m)+': '+dtTL(x.mo[m])}).join('\n• ');
+  return 'Merhaba, '+s.name+' için ders ödemesi hatırlatması:\n• '+mo+'\nToplam: '+dtTL(x.bal)+' ('+x.L.length+' ders)\nUygun olduğunuzda ödemenizi rica ederim. Teşekkürler 🙏'}
+
+/* ---------------- rehber ---------------- */
+var DT_GD=[['👤','Öğrencini ekle','Öğrenciler sekmesinden ad ve ders ücretini yaz. Ücreti sonra değiştirirsen yalnızca bundan sonra yapılan derslere uygulanır.'],
+ ['📅','Dersleri takvime koy','Üstteki ＋ Ders ile tarih ve saati seç. “Her hafta tekrarla” açıksa dersler bitiş tarihine kadar kendiliğinden oluşur.'],
+ ['✓','Ders bitince işaretle','Ders yapıldıysa ✓, yapılmadıysa ✕ (iptal) de. Ücret ancak ✓ deyince alacağa eklenir. Unuttukların Özet’te “işaretlenmedi” diye çıkar.'],
+ ['💵','Ödemeyi kaydet','Alacaklar’da “Tamamı ödendi” ya da “Farklı tutar”. Ödeme en eski dersten başlayarak kapatılır; fazlası avans olarak kalır.'],
+ ['🗓','Ay ay, hafta hafta incele','Aylar sekmesinde ayı seç: hak edilen, tahsil edilen ve açık kalan tutar. Bir haftaya dokun, gün gün dersleri ve ödemeleri gör.'],
+ ['🧾','Giderini yaz','Kitap, yol, kırtasiye gibi harcamaları ＋ Gider ile ekle; ayın net kazancı hesaplanır.'],
+ ['💬','Veliye ilet','Alacaklar’daki 💬 Hatırlat ödeme mesajı hazırlar; Rapor sekmesi ay sonu ders dökümünü kart (PNG) ya da metin olarak verir.']];
+function dtGuide(){openM('<div class="dtm dtgdm"><h3>📘 Muhasebe rehberi</h3><p class="mut">Muhasebe üç şeyi takip eder: <b>yapılan dersler</b> (hak edilen), <b>alınan ödemeler</b> (tahsilat) ve aradaki fark (<b>alacak</b>).</p><ol class="gl">'+DT_GD.map(function(x){return '<li><span class="gi">'+x[0]+'</span><span><b>'+x[1]+'</b><small>'+x[2]+'</small></span></li>'}).join('')+'</ol>'+
+  '<div class="gt"><b>Kavramlar</b><span><i>Hak edilen</i> yapılan derslerin ücreti</span><span><i>Tahsil edilen</i> o tarihlerde alınan ödemeler</span><span><i>Açık / alacak</i> henüz ödenmemiş ders ücretleri</span><span><i>Avans</i> derslerden fazla alınan ödeme</span><span><i>Net</i> tahsil edilen − gider</span></div>'+
+  '<label class="ck"><input type="checkbox" id="dtgdoff"'+(dtGdOff()?' checked':'')+'> Açılışta kenardaki rehber balonunu gösterme</label><div class="acts"><button class="btn y" data-dt="gdClose" style="flex:1">Anladım</button></div></div>')}
+function dtGdOff(){try{return localStorage.getItem('dt-gd-off')==='1'}catch(e){return false}}
+var dtGdT=0;
+function dtGdSync(){var w=document.querySelector('.dtw'),b=document.getElementById('dtgd');
+  if(!w||dtGdOff()||DT.gd===2){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='dtgd';b.className='dtgd'+(DT.gd===1?' mini':'');b.innerHTML='<button class="go" data-dtg="open"><span class="gi">📘</span><span class="gx"><b>Muhasebe nasıl kullanılır?</b><small>7 adımda kısa rehber</small></span></button><button class="cl" data-dtg="x" aria-label="Kapat">×</button>';document.body.appendChild(b);
+    if(DT.gd!==1)setTimeout(function(){var x=document.getElementById('dtgd');if(x){x.classList.add('mini');DT.gd=1}},9000)}
+  clearInterval(dtGdT);dtGdT=setInterval(function(){if(!document.querySelector('.dtw')){var x=document.getElementById('dtgd');if(x)x.remove();clearInterval(dtGdT)}},800)}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-dtg]');if(!t)return;if(t.dataset.dtg==='x'){DT.gd=2;var b=document.getElementById('dtgd');if(b)b.remove();return}dtGuide()});
 
 /* ---- yardımcılar (ana uygulamanın toast ve penceresiyle) ---- */
 function dtShowText(title,t){openM('<h3>'+esc(title)+'</h3><textarea id="dtTx" readonly rows="8" style="width:100%">'+esc(t)+'</textarea><div class="acts"><button class="btn y" data-a="close" style="flex:1">Kapat</button></div>');setTimeout(function(){var x=$('dtTx');if(x){x.focus();x.select()}},60)}
@@ -6779,7 +6859,7 @@ function dtCopy(t,msg){if(navigator.clipboard&&navigator.clipboard.writeText)nav
 function dtSend(t,msg){if(navigator.share){navigator.share({text:t}).catch(function(e){if(e&&e.name==='AbortError')return;dtCopy(t,msg)})}else dtCopy(t,msg)}
 function dtParentMsg(s){var D=dtS(),mm=dtToday().slice(0,7),n=D.lessons.filter(function(l){return l.sid===s.id&&l.status==='done'&&l.date.slice(0,7)===mm}),f=n.reduce(function(a,l){return a+l.fee},0),k=dtEarned(s.id)-dtPaid(s.id);
   var t='Merhaba, '+s.name+' için ders özeti:\n• Bu ay yapılan ders: '+n.length+' ('+dtTL(f)+')\n• Toplam ders ücreti: '+dtTL(dtEarned(s.id))+'\n• Ödenen: '+dtTL(dtPaid(s.id))+'\n• '+(k>0?'Kalan borç: '+dtTL(k):k<0?'Fazla ödeme: '+dtTL(-k):'Kalan borç yok')+'\nTeşekkürler.';
-  dtCopy(t,'Mesaj kopyalandı, veliye yapıştırabilirsiniz.')}
+  dtSend(t,'Mesaj kopyalandı, veliye yapıştırabilirsiniz.')}
 function dtRender(){var y=scrollY;render();scrollTo(0,y)}
 function dtSave(){save()}
 
@@ -6793,78 +6873,135 @@ function dtImport(obj){var X=obj&&obj.S?obj.S:obj;if(X&&typeof X.data==='string'
   return n}
 
 document.addEventListener('click',function(e){var t=e.target.closest('[data-dt],[data-dtt]');if(!t||!t.closest('.dtw,#mb'))return;
-  if(t.dataset.dtt){DT.tab=t.dataset.dtt;scrollTo(0,0);render();return}
+  if(t.dataset.dtt){if(!$('md').hidden&&t.closest('#mb'))closeM();DT.tab=t.dataset.dtt;scrollTo(0,0);render();return}
   var a=t.dataset.dt,id=t.dataset.id,D=dtS();if(!a||a==='rate')return;
   if(a==='askYes'){closeM();var f=dtAsk.f;dtAsk.f=null;if(f)f();return}
   var l=D.lessons.find(function(x){return x.id===id}),um='',un=null;
-  if(a==='rpm'||a==='rpl'||a==='rpa'){var c0=dtToday().slice(0,7),pp=new Date(+c0.slice(0,4),+c0.slice(5)-2,1);DT.bbrMo=a==='rpm'?c0:a==='rpa'?'all':pp.getFullYear()+'-'+String(pp.getMonth()+1).padStart(2,'0');dtRender();return}
-  if(a==='rpp'||a==='rpn'){var b0=DT.bbrMo==='all'?dtToday().slice(0,7):DT.bbrMo,q2=new Date(+b0.slice(0,4),+b0.slice(5)-1+(a==='rpn'?1:-1),1);DT.bbrMo=q2.getFullYear()+'-'+String(q2.getMonth()+1).padStart(2,'0');dtRender();return}
+  /* gezinme */
+  if(a==='guide'){dtGuide();return}
+  if(a==='gdClose'){var off=$('dtgdoff');try{localStorage.setItem('dt-gd-off',off&&off.checked?'1':'0')}catch(x){}closeM();dtGdSync();return}
+  if(a==='goMo'){DT.mo=t.dataset.m;DT.wo='';DT.tab='ay';dtRender();return}
+  if(a==='mop'||a==='mon'){DT.mo=dtMoAdd(DT.mo,a==='mon'?1:-1);DT.wo='';dtRender();return}
+  if(a==='wTog'){DT.wo=DT.wo===t.dataset.w?'':t.dataset.w;dtRender();return}
+  if(a==='wkp'){DT.wk--;dtRender();return}if(a==='wkn'){DT.wk++;dtRender();return}if(a==='wk0'){DT.wk=0;dtRender();return}
+  if(a==='rpm'||a==='rpl'||a==='rpa'){var c0=dtToday().slice(0,7);DT.bbrMo=a==='rpm'?c0:a==='rpa'?'all':dtMoAdd(c0,-1);dtRender();return}
+  if(a==='rpp'||a==='rpn'){var b0=DT.bbrMo==='all'?dtToday().slice(0,7):DT.bbrMo;DT.bbrMo=dtMoAdd(b0,a==='rpn'?1:-1);dtRender();return}
   if(a==='rppng'){dtCardOpen(DT.bbrStu,DT.bbrMo);return}if(a==='rpsend'){dtSend(dtRepText(DT.bbrStu,DT.bbrMo),'Rapor kopyalandı, veliye yapıştırabilirsiniz.');return}
   if(a==='rpcopy'){dtCopy(dtRepText(DT.bbrStu,DT.bbrMo),'Rapor kopyalandı');return}
-  if(a==='wkp'){DT.wk--;dtRender();return}
-  if(a==='wkn'){DT.wk++;dtRender();return}
-  if(a==='mop'||a==='mon'){var q=new Date(+DT.mo.slice(0,4),+DT.mo.slice(5)-1+(a==='mon'?1:-1),1);DT.mo=q.getFullYear()+'-'+String(q.getMonth()+1).padStart(2,'0');dtRender();return}
   if(a==='msg'){var ss=dtStu(id);if(ss)dtParentMsg(ss);return}
-  if(a==='addStudent'){var n=$('dtsn').value.trim(),r=parseFloat($('dtsr').value);if(!n||isNaN(r)||r<0){toast('Ad ve geçerli bir ücret girin.');return}D.students.push({id:dtUid(),name:n,rate:r})}
-  else if(a==='addLesson'){var d=$('dtld').value;if(!d)return;var sid=$('dtls').value,tm2=$('dtlt').value;
-    if($('dtlr').checked){var end=$('dtle').value;if(!end||end<d){toast('Bitiş tarihi, ilk dersten sonra olmalı.');return}
-      var sr=dtUid(),c=new Date(d+'T12:00'),k=0;while(dtIso(c)<=end&&k<156){D.lessons.push({id:dtUid(),sid:sid,date:dtIso(c),time:tm2,status:'planned',fee:0,series:sr});c.setDate(c.getDate()+7);k++}}
-    else D.lessons.push({id:dtUid(),sid:sid,date:d,time:tm2,status:'planned',fee:0})}
+  if(a==='remind'){var rt=dtRemindText(id);if(rt)dtSend(rt,'Hatırlatma kopyalandı, veliye yapıştırabilirsiniz.');return}
+  /* pencereler */
+  if(a==='mLesson'){dtMLesson(t.dataset.d);return}if(a==='mPay'){dtMPay(id);return}if(a==='mExp'){dtMExp();return}if(a==='lMore'&&l){dtMMore(l);return}
+  if(a==='lEnd'){var d0=$('dtld').value||dtToday(),n0=t.dataset.n;$('dtle').value=n0==='LGS'?'2027-06-11':dtAdd(d0,+n0);return}
+  if(a==='pAmt'){var sp=$('dtps').value,so=dtStu(sp),v=t.dataset.v;$('dtpa').value=v==='bal'?Math.max(0,Math.round((dtEarned(sp)-dtPaid(sp))*100)/100)||'':so?so.rate*(+v):'';return}
+  if(a==='xCat'){[].forEach.call(document.querySelectorAll('#dtxc .chip'),function(c){c.classList.toggle('on',c===t)});return}
+  /* kayıtlar */
+  if(a==='addStudent'){var n=$('dtsn').value.trim(),r=parseFloat($('dtsr').value);if(!n||isNaN(r)||r<0){toast('Ad ve geçerli bir ücret girin.');return}D.students.push({id:dtUid(),name:n,rate:r});um=n+' eklendi'}
+  else if(a==='addLesson'){var d=$('dtld').value;if(!d)return;var sid=$('dtls').value,tm2=$('dtlt').value,dn=$('dtldn').checked,so2=dtStu(sid),cnt=0;DT.payStu=sid;
+    var mk=function(dt,sr){var o={id:dtUid(),sid:sid,date:dt,time:tm2,status:'planned',fee:0};if(sr)o.series=sr;if(dn&&dt<=dtToday()){o.status='done';o.fee=so2?+so2.rate||0:0}D.lessons.push(o);cnt++};
+    if($('dtlr').checked){var end=$('dtle').value;if(!end||end<d){toast('Bitiş tarihi ilk dersten sonra olmalı.');return}var sr=dtUid(),c=d,k=0;while(c<=end&&k<156){mk(c,sr);c=dtAdd(c,7);k++}}else mk(d);
+    closeM();um=cnt>1?cnt+' haftalık ders eklendi':'Ders eklendi';var ids=D.lessons.slice(-cnt).map(function(x){return x.id});un=function(){D.lessons=D.lessons.filter(function(x){return ids.indexOf(x.id)<0});dtSave();dtRender()}}
+  else if(a==='lSave'&&l){var nd=$('dtmd').value,nt=$('dtmt').value,nf=$('dtmf');if(nd)l.date=nd;l.time=nt;if(nf&&!isNaN(parseFloat(nf.value)))l.fee=Math.max(0,parseFloat(nf.value));closeM();um='Ders güncellendi'}
   else if(a==='delSeries'&&l){var c2=D.lessons.filter(function(x){return x.series===l.series&&x.status==='planned'&&x.date>=l.date}).length;dtAsk(c2+' planlı ders silinsin mi? (Yapılmış dersler korunur)',function(){D.lessons=D.lessons.filter(function(x){return !(x.series===l.series&&x.status==='planned'&&x.date>=l.date)});dtSave();dtRender()});return}
-  else if(a==='done'&&l){var s=dtStu(l.sid);l.status='done';l.fee=s?s.rate:0;um='Ders yapıldı olarak işlendi';un=function(){l.status='planned';l.fee=0;dtSave();dtRender()}}
-  else if(a==='cancel'&&l){l.status='cancel';l.fee=0;um='Ders iptal edildi';un=function(){l.status='planned';l.fee=0;dtSave();dtRender()}}
-  else if(a==='reopen'&&l){l.status='planned';l.fee=0;um='Ders tekrar planlı duruma alındı, ücreti düşüldü'}
-  else if(a==='delLesson'){D.lessons=D.lessons.filter(function(x){return x.id!==id})}
+  else if(a==='done'&&l){var s=dtStu(l.sid);l.status='done';l.fee=s?+s.rate||0:0;um='Ders yapıldı · '+dtTL(l.fee)+' alacağa eklendi';un=function(){l.status='planned';l.fee=0;dtSave();dtRender()}}
+  else if(a==='cancel'&&l){l.status='cancel';l.fee=0;um='Ders iptal edildi (ücret yok)';un=function(){l.status='planned';l.fee=0;dtSave();dtRender()}}
+  else if(a==='reopen'&&l){var ps0=l.status,pf=l.fee;l.status='planned';l.fee=0;um='Ders tekrar planlı';un=function(){l.status=ps0;l.fee=pf;dtSave();dtRender()}}
+  else if(a==='lateAll'){var L0=D.lessons.filter(function(x){return x.status==='planned'&&x.date<dtToday()});L0.forEach(function(x){var s3=dtStu(x.sid);x.status='done';x.fee=s3?+s3.rate||0:0});um=L0.length+' ders yapıldı olarak işlendi';un=function(){L0.forEach(function(x){x.status='planned';x.fee=0});dtSave();dtRender()}}
+  else if(a==='delLesson'){closeM();var dl=D.lessons.find(function(x){return x.id===id});D.lessons=D.lessons.filter(function(x){return x.id!==id});um='Ders silindi';if(dl)un=function(){D.lessons.push(dl);dtSave();dtRender()}}
   else if(a==='delStudent'){var ds=dtStu(id);dtAsk((ds?ds.name+' ve ':'')+'tüm ders ve ödeme kayıtları silinsin mi? Bu işlem geri alınamaz.',function(){D.students=D.students.filter(function(x){return x.id!==id});D.lessons=D.lessons.filter(function(x){return x.sid!==id});D.payments=D.payments.filter(function(x){return x.sid!==id});dtSave();dtRender()});return}
-  else if(a==='addPay'){var m=parseFloat($('dtpa').value);if(isNaN(m)||m<=0){toast('Geçerli bir tutar girin.');return}var np={id:dtUid(),sid:$('dtps').value,date:$('dtpd').value||dtToday(),amount:m};D.payments.push(np);DT.payStu=np.sid;um='Ödeme kaydedildi';un=function(){D.payments=D.payments.filter(function(x){return x.id!==np.id});dtSave();dtRender()}}
+  else if(a==='addPay'){var m=parseFloat($('dtpa').value);if(isNaN(m)||m<=0){toast('Geçerli bir tutar girin.');return}var np={id:dtUid(),sid:$('dtps').value,date:$('dtpd').value||dtToday(),amount:m};var pn0=$('dtpn').value.trim();if(pn0)np.note=pn0;D.payments.push(np);DT.payStu=np.sid;closeM();um=dtNm(np.sid).replace(/&[^;]+;/g,'')+': '+dtTL(m)+' ödeme kaydedildi';un=function(){D.payments=D.payments.filter(function(x){return x.id!==np.id});dtSave();dtRender()}}
   else if(a==='delPay'){dtAsk('Bu ödeme kaydı silinsin mi?',function(){D.payments=D.payments.filter(function(x){return x.id!==id});dtSave();dtRender()});return}
-  else if(a==='payall'){var ps0=dtStu(id),kd=dtEarned(id)-dtPaid(id);if(!ps0||kd<=0.005)return;var pn={id:dtUid(),sid:id,date:dtToday(),amount:kd};D.payments.push(pn);um=ps0.name+': '+dtTL(kd)+' ödendi';un=function(){D.payments=D.payments.filter(function(x){return x.id!==pn.id});dtSave();dtRender()}}
+  else if(a==='payall'){var ps1=dtStu(id),kd=Math.round((dtEarned(id)-dtPaid(id))*100)/100;if(!ps1||kd<=0.005)return;var pn={id:dtUid(),sid:id,date:dtToday(),amount:kd};D.payments.push(pn);um=ps1.name+': '+dtTL(kd)+' ödendi';un=function(){D.payments=D.payments.filter(function(x){return x.id!==pn.id});dtSave();dtRender()}}
+  else if(a==='addExp'){var xa=parseFloat($('dtxa').value);if(isNaN(xa)||xa<=0){toast('Geçerli bir tutar girin.');return}var cc=document.querySelector('#dtxc .chip.on'),nx={id:dtUid(),date:$('dtxd').value||dtToday(),amount:xa,cat:cc?cc.dataset.v:'Diğer',note:$('dtxn').value.trim()};D.expenses.push(nx);closeM();um='Gider kaydedildi';un=function(){D.expenses=D.expenses.filter(function(x){return x.id!==nx.id});dtSave();dtRender()}}
+  else if(a==='delExp'){dtAsk('Bu gider silinsin mi?',function(){D.expenses=D.expenses.filter(function(x){return x.id!==id});dtSave();dtRender()});return}
   else return;
   dtSave();dtRender();if(um)toast(um,un);
 });
-document.addEventListener('change',function(e){var t=e.target;if(!t.closest||!t.closest('.dtw'))return;
-  if(t.id==='dtps'){DT.payStu=t.value;return}
+document.addEventListener('change',function(e){var t=e.target;if(!t.closest||!t.closest('.dtw,#mb'))return;
+  if(t.id==='dtps'){DT.payStu=t.value;var b=Math.max(0,dtEarned(t.value)-dtPaid(t.value)),pb=$('dtpb');if(pb)pb.innerHTML=b>0.005?'Alacak: <b>'+dtTL(b)+'</b>':'Alacak yok · fazlası avans olarak kalır';var pa=$('dtpa');if(pa)pa.value=b>0.005?Math.round(b*100)/100:'';return}
+  if(t.id==='dtlr'){var w=$('dtlew');if(w)w.style.display=t.checked?'':'none';return}
   if(t.id==='dtrs'){DT.bbrStu=t.value;dtRender();return}
-  if(t.id==='dtImp'){var f=t.files&&t.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var o=null;try{o=JSON.parse(rd.result)}catch(x){}var n=o&&dtImport(o);if(!n){toast('Bu dosya Ders Takibi aktarım dosyası değil');return}dtSave();DT.tab='pay';dtRender();toast(n.s+n.l+n.p?'Aktarıldı ✓ '+n.s+' öğrenci · '+n.l+' ders · '+n.p+' ödeme':'Bu veriler zaten aktarılmış ✓')};rd.readAsText(f);return}
-  if(t.dataset.dt==='rate'){var s=dtStu(t.dataset.id),v=parseFloat(t.value);if(s&&!isNaN(v)&&v>=0){s.rate=v;dtSave();dtRender()}}
+  if(t.id==='dtImp'){var f=t.files&&t.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var o=null;try{o=JSON.parse(rd.result)}catch(x){}var n=o&&dtImport(o);if(!n){toast('Bu dosya Ders Takibi aktarım dosyası değil');return}dtSave();DT.tab='al';dtRender();toast(n.s+n.l+n.p?'Aktarıldı ✓ '+n.s+' öğrenci · '+n.l+' ders · '+n.p+' ödeme':'Bu veriler zaten aktarılmış ✓')};rd.readAsText(f);return}
+  if(t.dataset.dt==='rate'){var s=dtStu(t.dataset.id),v=parseFloat(t.value);if(s&&!isNaN(v)&&v>=0){s.rate=v;dtSave();dtRender();toast('Ücret güncellendi · yeni derslere uygulanır')}}
 });
 (function(){var s=document.querySelector('symbol#i-gift');if(s&&!document.getElementById('i-wallet'))s.insertAdjacentHTML('afterend','<symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M20.5 11.5h-4a2 2 0 0 0 0 4h4"/><circle cx="16.6" cy="13.5" r=".6" fill="currentColor"/></symbol>')})();
 function dtIcon(){return '<i class="ico"><svg><use href="#i-wallet"/></svg></i>'}
 
-function dtCss(){if(document.getElementById('dtcss'))return;var s=document.createElement('style');s.id='dtcss';s.textContent=
- '.dtw{--ac:#A9CDF6;--acx:#1E3A66;--acb:#7FB0EA;--yl:#FFE08A;--ylx:#25406B;--dbg:rgba(169,205,246,.16);container-type:inline-size}'+
- '.dtw .dtsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}'+
- '.dtw .dtsum div{background:var(--card);border:1.5px solid var(--bd);border-top:5px solid var(--yl);border-radius:14px;padding:8px 12px;display:flex;flex-direction:column;justify-content:space-between;gap:2px;min-width:0}'+
- '.dtw .dtsum small{color:var(--mut);font-size:12px;font-weight:700;line-height:1.2}.dtw .dtsum b{font-size:20px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}'+
- '.dtw .dtnav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-bottom:10px}'+
- '.dtw .dtnav button{min-width:0;padding:8px 0;font:inherit;font-size:13px;font-weight:800;border:1.5px solid var(--bd);background:var(--card);color:var(--tx);border-radius:11px;cursor:pointer}.dtw .dtnav button.on{background:var(--yl);color:var(--ylx);border-color:var(--acb)}'+
- '#view .dtw .card{background:var(--card);border:1.5px solid var(--bd);border-radius:14px;padding:9px 12px!important;margin-bottom:8px!important}'+
- '.dtw .row{display:flex;justify-content:space-between;align-items:center;gap:8px}.dtw .mut{color:var(--mut);font-size:13px}.dtw p.mut{margin:6px 2px}'+
+function dtCss(){if(document.getElementById('dtcss'))return;var s=document.createElement('style');s.id='dtcss';var W='html body #view .dtw';s.textContent=
+ '.dtw{--ok:#1F9D6B;--warn:#C7771A;--bad:#C4503F;--sf:#F7F3EA;--gold:linear-gradient(135deg,#FFDE6A,#F5A524);container-type:inline-size;font-variant-numeric:tabular-nums}'+
+ W+' .card{background:#fff;border:1px solid var(--bd);border-radius:20px;padding:14px 16px!important;margin:0 0 12px!important;box-shadow:var(--bbsh,0 10px 28px -18px rgba(70,52,16,.25))}'+
+ '.dtw .row{display:flex;justify-content:space-between;align-items:center;gap:8px}.dtw .mut{color:var(--mut)}.dtw small.mut,.dtw p.mut{font-size:13px}.dtw p.mut{margin:6px 0}.dtw .sm{font-size:12px!important}'+
  '.dtw .ok{color:var(--ok)}.dtw .warn{color:var(--warn)}.dtw .bad{color:var(--bad)}'+
- '.dtw input,.dtw select{min-width:0;width:100%;padding:8px 10px;border:1.5px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;margin:3px 0}'+
- '.dtw input[type=date],.dtw input[type=time]{-webkit-appearance:none;appearance:none;display:block;height:42px}'+
- '#view .dtw .btn{padding:8px 13px;border:1.5px solid var(--acb);border-radius:11px;background:var(--ac);color:var(--acx);font:inherit;font-weight:800;cursor:pointer}'+
- '#view .dtw .btn.s{padding:5px 10px;font-size:13px}#view .dtw .btn.g{background:transparent;color:var(--mut);border-color:var(--bd)}'+
- '.dtw .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.dtw label{font-size:12.5px;color:var(--mut);font-weight:700}'+
- '.dtw .empty{text-align:center;color:var(--mut);padding:20px 8px}.dtw .tag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;border:1.5px solid var(--bd);white-space:nowrap}'+
- '.dtw .btn.pay{width:100%;padding:10px;font-size:15px}.dtw details summary{font-weight:800;color:var(--mut);cursor:pointer}'+
- '.dtw .fr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px}.dtw .fr>*{grid-column:1/-1}.dtw .fr>.half{grid-column:auto}.dtw .fd label{display:block}.dtw .ft{display:block;margin-bottom:4px}'+
- '.dtw .ck{display:flex!important;align-items:center;gap:8px;height:42px;font-size:14px}.dtw .ck input{width:auto;margin:0}.dtw .fr>.btn{width:100%}'+
- '.dtw .chips{display:flex;gap:6px;flex-wrap:wrap}.dtw .chip.on{background:var(--yl);color:var(--ylx);border-color:var(--acb)}'+
- '.dtw .rsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}.dtw .rsum div{background:var(--dbg);border-radius:12px;padding:7px 10px}.dtw .rsum small{display:block;color:var(--mut);font-size:12px}.dtw .rsum b{font-size:16px}'+
- '.dtw .pc{background:var(--card);border:1.5px solid var(--bd);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;margin-bottom:8px}.dtw .pc.done{background:transparent;padding:10px 14px}.dtw .pc.done b{font-weight:700}'+
- '.dtw .ph{display:flex;align-items:center;gap:10px}.dtw .av{width:36px;height:36px;border-radius:50%;background:var(--yl);color:var(--ylx);display:grid;place-items:center;font-weight:900;flex:none}'+
- '.dtw .pamt{font-size:26px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}.dtw .pamt small{display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:5px}'+
- '.dtw .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:7px}.dtw .dot.y{background:var(--warn)}'+
- '.dtw .sec{font-size:13px;font-weight:800;color:var(--mut);margin:10px 2px 6px}#view .dtw .pl{padding:2px 14px!important}.dtw .pl>.ft{padding-top:10px;margin-bottom:2px}'+
- '.dtw .pr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd)}.dtw .pr:last-child{border-bottom:0}'+
- '.dtw .dtfile{display:inline-block}.dtw .dtimp p{margin:2px 0 8px}'+
- '@container (min-width:700px){.dtw .dtview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}#view .dtw .dtview>.card{margin:0!important}.dtw .dtview>p,.dtw .dtview>.empty,.dtw .fm,.dtw .dtview>.sec,.dtw .dtview>.pl{grid-column:1/-1}.dtw .dtview>p{margin:2px}.dtw .dtview>.pc{margin:0}'+
-  '.dtw .v-week>.card:first-child,.dtw .v-month>.card:first-child{grid-column:1/-1}.dtw .v-week .row+.row{flex-direction:column;align-items:stretch}.dtw .v-week .row+.row>span[style]{flex-wrap:wrap}.dtw .v-pay{align-items:stretch}'+
-  '.dtw .v-report{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}.dtw .v-report>.pl{grid-column:auto}.dtw .pc.done{justify-content:center}'+
-  '.dtw .fm .fr{display:flex;align-items:flex-end;gap:10px}.dtw .fm .fr>*{flex:1;min-width:0}.dtw .fm .fr>.fd:first-child{flex:1.6}.dtw .fm .fr>.btn{flex:none;width:170px;height:42px;margin:0 0 3px}.dtw .dtimp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.dtw .dtimp .ft{margin:0}.dtw .dtimp p{flex:1;min-width:240px;margin:0}}'+
- '@container (min-width:880px){.dtw .dtview{grid-template-columns:repeat(3,minmax(0,1fr))}.dtw .v-week{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.dtw .v-report{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}}'+
- '@media(max-width:560px){.dtw .dtsum b{font-size:15px}.dtw .dtnav button{font-size:11.5px;padding:7px 0}}';
+ /* başlık ve hızlı düğmeler */
+ '.dtw .dthd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 2px 12px}.dtw .dtti b{display:block;font-size:22px;font-weight:700;letter-spacing:-.02em}.dtw .dtti small{color:var(--mut);font-size:13px}'+
+ '.dtw .dtqa{display:flex;gap:6px;flex-wrap:wrap}'+W+' .dtq{border:1px solid var(--bd);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;color:var(--tx);cursor:pointer;box-shadow:0 1px 2px rgba(48,38,16,.05)}'+W+' .dtq.y{background:var(--gold);border-color:transparent;box-shadow:0 10px 22px -12px rgba(200,130,10,.85)}'+W+' .dtq.h{width:38px;padding:8px 0;font-weight:700}'+
+ /* kpi */
+ '.dtw .dtkpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.dtw .dtkpi .k{background:#fff;border:1px solid var(--bd);border-radius:20px;padding:12px 14px;box-shadow:var(--bbsh);min-width:0}.dtw .dtkpi .k.a{background:linear-gradient(135deg,#FFF7DA,#FDE9AE);border-color:rgba(233,180,60,.35)}'+
+ '.dtw .dtkpi small{display:block;color:var(--mut);font-size:12.5px;font-weight:600}.dtw .dtkpi b{display:block;font-size:22px;font-weight:700;letter-spacing:-.02em;margin:3px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dtw .dtkpi .k.g b{color:var(--ok)}.dtw .dtkpi em{font-style:normal;color:var(--mut);font-size:12.5px}'+
+ /* sekmeler */
+ '.dtw .dtnav button{display:inline-flex;align-items:center;justify-content:center;gap:2px}.dtw .dtnav{display:flex;gap:4px;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:4px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none;box-shadow:var(--bbsh)}.dtw .dtnav::-webkit-scrollbar{display:none}'+
+ W+' .dtnav button{flex:1 0 auto;padding:9px 14px;font:inherit;font-size:14px;font-weight:600;border:0;background:transparent;color:var(--mut);border-radius:12px;cursor:pointer;white-space:nowrap}'+W+' .dtnav button.on{background:rgba(255,214,90,.34);color:var(--tx);box-shadow:inset 0 0 0 1px rgba(222,170,50,.25)}.dtw .dtnav i{font-style:normal;background:var(--warn);color:#fff;border-radius:99px;font-size:11px;padding:1px 6px;margin-left:3px;vertical-align:1px}'+
+ /* form öğeleri */
+ '.dtw input,.dtw select,#mb .dtm input,#mb .dtm select{min-width:0;width:100%;padding:9px 12px;border:1px solid var(--bd,rgba(48,38,16,.12));border-radius:12px;background:var(--sf);color:inherit;font:inherit;margin:3px 0;box-sizing:border-box}'+
+ '.dtw input[type=date],.dtw input[type=time],#mb .dtm input[type=date],#mb .dtm input[type=time]{-webkit-appearance:none;appearance:none;display:block;height:42px}'+
+ W+' .btn,#mb .dtm .btn{padding:9px 15px;border:1px solid var(--bd,rgba(48,38,16,.12));border-radius:13px;background:#fff;color:var(--tx,#1E1D1A);font:inherit;font-weight:600;cursor:pointer}'+W+' .btn.y,#mb .dtm .btn.y{background:var(--gold,linear-gradient(135deg,#FFDE6A,#F5A524));border-color:transparent;box-shadow:0 10px 22px -12px rgba(200,130,10,.85)}'+W+' .btn.s{padding:6px 11px;font-size:13px}'+
+ '.dtw .acts,#mb .dtm .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.dtw .acts.c{justify-content:center}.dtw label,#mb .dtm label{font-size:12.5px;color:var(--mut,#7D786E);font-weight:600}'+
+ '.dtw .chips,#mb .dtm .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.dtw .chip,#mb .dtm .chip{border:1px solid var(--bd,rgba(48,38,16,.12));background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:inherit}.dtw .chip.on,#mb .dtm .chip.on{background:var(--gold,linear-gradient(135deg,#FFDE6A,#F5A524));border-color:transparent}'+
+ '.dtw .chips.sc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.dtw .chips.sc .chip{flex:none}'+
+ '.dtw .tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap;background:var(--sf)}.dtw .tag.ok{background:#E3F5EC;color:var(--ok)}.dtw .tag.warn{background:#FCEFD9;color:var(--warn)}.dtw .tag.bad{background:#F9E1DC;color:var(--bad)}.dtw .tag.late{background:#FFF1C9;color:#8A6200}.dtw .tag.pl{background:#EEF3FB;color:#4A6A9C}'+
+ /* ders satırı */
+ '.dtw .dtl{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--bd)}.dtw .card>.dtl:first-of-type,.dtw .dd .dl+.dtl{border-top:0}'+
+ '.dtw .dtl .tm{font-size:13px;color:var(--mut);min-width:44px;font-weight:600}.dtw .dtl .tm b{display:block;color:var(--tx);font-weight:600}.dtw .dtl .nm{min-width:0}.dtw .dtl .nm b{font-weight:600}.dtw .dtl .nm small{display:block;font-size:12.5px;color:var(--mut)}'+
+ '.dtw .dtl.s-cancel .nm b{text-decoration:line-through;color:var(--mut)}.dtw .la{display:flex;gap:4px}'+W+' .lb{width:32px;height:32px;border-radius:10px;border:1px solid var(--bd);background:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--mut);display:grid;place-items:center;padding:0}'+W+' .lb.ok{background:#E3F5EC;color:var(--ok);border-color:rgba(31,157,107,.25)}'+W+' .lb.x{color:var(--bad)}'+
+ /* özet */
+ '.dtw .dtwarn{background:linear-gradient(135deg,#FFFBEA,#FFF3CF)!important;border-color:rgba(233,180,60,.4)!important}'+
+ '.dtw .dtdr{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--bd)}.dtw .dtdr .nm small{display:block}.dtw .amt{font-weight:700;font-size:16px;white-space:nowrap}'+
+ '.dtw .av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#FFF3C4,#FFD86A);color:#5C4500;display:grid;place-items:center;font-weight:700;flex:none}'+
+ '.dtw .lg{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:center}.dtw .lg i{width:10px;height:10px;border-radius:3px;display:inline-block}.dtw i.e{background:#F5B83A}.dtw i.p{background:#3DB58A}.dtw i.x{background:#E58A78}'+
+ '.dtw .dtbars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:10px}'+W+' .dtbars .bc{border:0;background:transparent;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;border-radius:12px;color:inherit}'+W+' .dtbars .bc.on{background:rgba(255,214,90,.18)}'+
+ '.dtw .dtl .rp{font-style:normal;font-size:11px;opacity:.7}.dtw .bs i[style*="height:0%"]{display:none}.dtw .bs{height:120px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}.dtw .bs i{width:22%;max-width:16px;border-radius:5px 5px 2px 2px;display:block}.dtw .bc b{font-size:12.5px;font-weight:600}.dtw .bc small{font-size:11px;color:var(--warn);min-height:14px}'+
+ /* aylar */
+ '.dtw .big{font-size:18px;font-weight:700;letter-spacing:-.015em}.dtw .ctr{text-align:center}.dtw .ctr small{display:block}'+
+ '.dtw .dtms{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}.dtw .dtms>div{background:var(--sf);border-radius:14px;padding:9px 12px}.dtw .dtms small{display:block;font-size:12px;color:var(--mut);font-weight:600}.dtw .dtms b{display:block;font-size:17px;font-weight:700;margin:2px 0}.dtw .dtms em{font-style:normal;font-size:12px;color:var(--mut)}'+
+ '.dtw .sec{font-size:13px;font-weight:700;color:var(--mut);margin:16px 4px 8px;display:flex;align-items:center;justify-content:space-between;text-transform:none}'+
+ W+' .dtwk{padding:4px 6px!important}.dtw .wr{border-top:1px solid var(--bd)}.dtw .wr:first-child{border-top:0}'+W+' .wh{width:100%;display:grid;grid-template-columns:minmax(120px,1.4fr) repeat(4,minmax(0,1fr)) 18px;gap:8px;align-items:center;padding:12px 10px 14px;background:transparent;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:14px;position:relative}'+W+' .wh:hover{background:rgba(255,214,90,.1)}'+
+ '.dtw .wn b{display:block;font-weight:700}.dtw .wn small{font-size:12.5px;color:var(--mut)}.dtw .wr.cur .wn b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#F5A524;margin-left:6px;vertical-align:2px}'+
+ '.dtw .wc small{display:block;font-size:11.5px;color:var(--mut);font-weight:600}.dtw .wc b{font-weight:700;font-size:15px;white-space:nowrap}.dtw .wc em{font-style:normal;font-size:11.5px;color:var(--mut);font-weight:500;margin-left:4px}.dtw .wc b.mut{color:var(--mut)}'+
+ '.dtw .ch{font-style:normal;color:var(--mut);font-size:18px;transition:transform .2s}.dtw .wr.on .ch{transform:rotate(90deg)}.dtw .wbar{position:absolute;left:10px;right:10px;bottom:5px;height:3px;border-radius:3px;background:rgba(150,135,100,.12)}.dtw .wbar i{display:block;height:100%;border-radius:3px;background:var(--gold)}'+
+ '.dtw .wd{padding:2px 10px 12px}.dtw .dd{background:var(--sf);border-radius:14px;padding:8px 12px;margin-top:8px}.dtw .dd.td{box-shadow:inset 0 0 0 1.5px rgba(245,165,36,.55)}.dtw .dd .dl{display:block;font-size:13px;font-weight:700;margin:2px 0 2px}.dtw .dd .dtl{border-color:rgba(48,38,16,.07)}'+
+ '.dtw .dttb .tr{display:grid;grid-template-columns:minmax(140px,2fr) .6fr 1fr 1fr 1fr;gap:8px;align-items:center;padding:9px 2px;border-top:1px solid var(--bd);font-size:14px}.dtw .dttb .tr>span:not(.nm){text-align:right}.dtw .dttb .th{border-top:0;font-size:12px;color:var(--mut);font-weight:600}.dtw .dttb .tf{font-weight:700}.dtw .dttb .nm{display:flex;align-items:center;gap:8px;min-width:0}.dtw .dttb .nm b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dtw .dttb .av{width:28px;height:28px;font-size:12px}'+
+ '#view .dtw .pl{padding:4px 16px!important}.dtw .pr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}.dtw .pr:last-child{border-bottom:0}.dtw .pr b{font-weight:600}.dtw .pa{display:flex;align-items:center;gap:10px}'+
+ /* takvim */
+ '.dtw .dtgrid{display:grid;gap:10px}'+W+' .dday{margin:0!important;padding:12px 14px!important}.dtw .dday.td{box-shadow:inset 0 0 0 1.5px rgba(245,165,36,.6),var(--bbsh)!important}.dtw .dday.em{opacity:.75}.dtw .dday>.row{margin-bottom:4px}.dtw .dday>.row b{font-weight:700}'+
+ /* alacaklar */
+ '.dtw .ph{display:flex;align-items:center;gap:12px}.dtw .ph .nm{flex:1;min-width:0}.dtw .ph .nm b{display:block;font-weight:700;font-size:16px}.dtw .ph .amt{text-align:right;font-size:22px}.dtw .ph .amt small{display:block;font-size:12px;color:var(--mut);font-weight:600}'+
+ '.dtw .dtdue .acts .btn{flex:1 1 auto;padding:9px 10px}.dtw .mos{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}'+W+' .mo{border:1px solid rgba(233,180,60,.35);background:#FFF8E3;border-radius:12px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer;color:#5C4500}.dtw .mo b{font-weight:700;margin-right:6px}'+
+ '.dtw .dtoks{display:flex;flex-wrap:wrap;gap:8px 14px}.dtw .okc{font-size:14px}.dtw .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:7px}.dtw .dot.y{background:#F5A524}'+
+ /* öğrenciler */
+ '.dtw .dtst .rt{margin:10px 0 6px}.dtw .dtst .rt input{width:110px;text-align:right;margin:0}.dtw .dtst .row.mut{font-size:13.5px;padding:2px 0}.dtw .dtst .bl{margin-top:8px}.dtw .dtst .bl .acts{margin:0}'+
+ '.dtw .fr,#mb .dtm .fr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}.dtw .fr>*,#mb .dtm .fr>*{grid-column:1/-1}.dtw .fr>.half,#mb .dtm .fr>.half{grid-column:auto}.dtw .fd label,#mb .dtm .fd label{display:block}.dtw .ft{display:block;margin-bottom:6px;font-weight:700}'+
+ '.dtw .ck,#mb .dtm .ck{display:flex!important;align-items:center;gap:8px;min-height:38px;font-size:14px!important;color:inherit!important}.dtw .ck input,#mb .dtm .ck input{width:auto;margin:0}.dtw .fr>.btn{width:100%}'+
+ '.dtw .rsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}.dtw .rsum div{background:var(--sf);border-radius:12px;padding:8px 10px}.dtw .rsum small{display:block;color:var(--mut);font-size:12px}.dtw .rsum b{font-size:16px}'+
+ '.dtw .dtemp{text-align:center;padding:28px 18px!important}.dtw .dtei{font-size:40px}.dtw .dtemp b{display:block;font-size:18px;margin:6px 0}.dtw .dtimp p{margin:2px 0 8px}.dtw .dtfile{display:inline-block}'+
+ '#mb .dtm h3{margin:0 0 10px}#mb .dtm small.mut{display:block;margin-top:2px;color:var(--mut,#7D786E);font-size:12.5px}#mb .dtm .mut{color:var(--mut,#7D786E)}'+
+ '#mb .dtgdm .gl{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}#mb .dtgdm .gl li{display:flex;gap:10px;align-items:flex-start;background:#FBF8F1;border-radius:14px;padding:9px 12px}#mb .dtgdm .gi{width:30px;height:30px;flex:none;border-radius:10px;background:linear-gradient(135deg,#FFF3C4,#FFD86A);display:grid;place-items:center;font-size:15px;font-weight:700}#mb .dtgdm .gl b{display:block;font-size:14.5px}#mb .dtgdm .gl small{display:block;color:#6E695F;font-size:13px;line-height:1.4;margin-top:1px}'+
+ '#mb .dtgdm .gt{display:grid;gap:4px;font-size:13px;background:#F3F7FC;border-radius:14px;padding:10px 12px;margin-bottom:8px}#mb .dtgdm .gt i{font-style:normal;font-weight:700;margin-right:6px}'+
+ /* yüzen rehber balonu */
+ '.dtgd{position:fixed;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);border:1px solid rgba(233,180,60,.4);border-radius:18px;box-shadow:0 18px 40px -18px rgba(70,52,16,.45);font-family:BBUI,-apple-system,system-ui,sans-serif;animation:dtgIn .5s cubic-bezier(.2,.9,.3,1.2);transition:border-radius .3s}'+
+ '.dtgd .go{display:flex;align-items:center;gap:10px;border:0;background:transparent;font:inherit;padding:10px 4px 10px 12px;cursor:pointer;text-align:left;color:#1E1D1A}.dtgd .gi{width:34px;height:34px;border-radius:12px;background:linear-gradient(135deg,#FFDE6A,#F5A524);display:grid;place-items:center;font-size:17px;flex:none}'+
+ '.dtgd .gx b{display:block;font-size:14px;font-weight:600}.dtgd .gx small{font-size:12px;color:#7D786E}.dtgd .cl{border:0;background:transparent;font-size:20px;color:#9A9488;cursor:pointer;padding:0 12px 0 6px;line-height:1}'+
+ '.dtgd.mini{border-radius:16px}.dtgd.mini .gx,.dtgd.mini .cl{display:none}.dtgd.mini .go{padding:7px}.dtgd.mini .gi{animation:dtgP 2.4s ease-in-out 2}'+
+ '@keyframes dtgIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}@keyframes dtgP{50%{transform:scale(1.12)}}'+
+ '@media (max-width:860px){.dtgd{bottom:calc(92px + env(safe-area-inset-bottom));right:12px}}'+
+ /* geniş ekran */
+ '@container (min-width:760px){.dtw .v-ozet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.dtw .v-ozet>.card{margin:0!important}.dtw .v-ozet>.dtwarn,.dtw .v-ozet>.dtch{grid-column:1/-1}'+
+  '.dtw .dtgrid{grid-template-columns:repeat(7,minmax(0,1fr))}.dtw .dtgrid .dtl{grid-template-columns:minmax(0,1fr) auto;gap:4px 6px}.dtw .dtgrid .dtl .tm,.dtw .dtgrid .dtl .nm{grid-column:1/-1}.dtw .dtgrid .dtl .tag{grid-column:1;grid-row:3;justify-self:start;font-size:11px;padding:2px 7px;max-width:100%;overflow:hidden;text-overflow:ellipsis}.dtw .dtgrid .dtl .la{grid-column:2;grid-row:3}'+W+' .dtgrid .lb{width:28px;height:28px;font-size:12px}'+W+' .dtgrid .lb.m{display:none}'+W+' .dtgrid .dday:hover .lb.m{display:grid}'+
+  '.dtw .v-al{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.dtw .v-al>*{margin:0!important}.dtw .v-al>.dtmh,.dtw .v-al>.sec,.dtw .v-al>.pl,.dtw .v-al>.dtoks{grid-column:1/-1}'+
+  '.dtw .v-og{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.dtw .v-og>.card{margin:0!important}.dtw .v-og>.fm{grid-column:1/-1}}'+
+ '@container (max-width:620px){.dtw .dtkpi{grid-template-columns:repeat(2,minmax(0,1fr))}.dtw .dtkpi b{font-size:19px}'+
+  '.dtw .wh{grid-template-columns:repeat(4,minmax(0,1fr)) 14px!important}.dtw .wn{grid-column:1/-1}'+
+  '.dtw .dttb .tr{grid-template-columns:minmax(0,1.6fr) .5fr 1fr 1fr;font-size:13px}.dtw .dttb .tr>span:nth-child(4){display:none}'+
+  '.dtw .dtl{grid-template-columns:auto minmax(0,1fr) auto}.dtw .dtl .tag{grid-column:2;grid-row:2;justify-self:start;font-size:11px;padding:1px 7px;margin-top:-4px}.dtw .dtl .tag.pl{display:none}.dtw .dtl .la{grid-column:3;grid-row:1/span 2}.dtw .dtdr{grid-template-columns:auto minmax(0,1fr) auto}.dtw .dtdr .btn{grid-column:2/-1;justify-self:end}.dtw .dtq{padding:7px 12px!important;font-size:13px!important}}';
  document.head.appendChild(s)}
 
 /* ================= BİREBİR · PDF RAPORLAR =================
