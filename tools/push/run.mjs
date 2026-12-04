@@ -65,7 +65,10 @@ async function main() {
   const portal = async id => { if (PD.has(id)) return PD.get(id); const s = await db.collection('portal').doc(id).get(); const x = s.exists ? s.data() : null; PD.set(id, x); return x; };
 
   // öğretmenden öğrenci / veliye
+  // anlık bildirim işlevi (functions/) son 2 dakikadaki yazımları zaten işler; yedek olarak yalnız daha eskileri ele al
+  const fresh = d => (+d.data().at || 0) > now - 2 * 60e3;
   for (const d of P.docs) {
+    if (fresh(d)) continue;
     const x = d.data(); let D; try { D = JSON.parse(x.d || '{}'); } catch (e) { continue; }
     const items = x.role === 'b' ? bbItems(D) : classItems(D);
     let ev = await diff('p_' + d.id, items);
@@ -81,8 +84,8 @@ async function main() {
     const subs = (await subsFor('owner', p.owner)).filter(s => s.role === 't');
     if (subs.length) await deliver(subs, squash(ev), { who: nm, url: './', icon: pref === 'b_' ? 'icons/birebir-192.png' : 'icons/icon-192.png', tag: 'sp-t-' + id.slice(0, 8) });
   };
-  for (const d of BR.docs) { const p = await portal(d.id); let j = {}, D = {}; try { j = JSON.parse(d.data().j || '{}'); D = JSON.parse((p && p.d) || '{}'); } catch (e) {} await toTeacher(d.id, reqItems(j, first(D.name) || 'Öğrenci'), 'b_', first(D.name)); }
-  for (const d of KR.docs) { const p = await portal(d.id); let L = [], D = {}; try { L = JSON.parse(d.data().j || '[]'); D = JSON.parse((p && p.d) || '{}'); } catch (e) {} await toTeacher(d.id, libItems(L, first(D.name) || 'Öğrenci'), 'k_', first(D.name)); }
+  for (const d of BR.docs) { if (fresh(d)) continue; const p = await portal(d.id); let j = {}, D = {}; try { j = JSON.parse(d.data().j || '{}'); D = JSON.parse((p && p.d) || '{}'); } catch (e) {} await toTeacher(d.id, reqItems(j, first(D.name) || 'Öğrenci'), 'b_', first(D.name)); }
+  for (const d of KR.docs) { if (fresh(d)) continue; const p = await portal(d.id); let L = [], D = {}; try { L = JSON.parse(d.data().j || '[]'); D = JSON.parse((p && p.d) || '{}'); } catch (e) {} await toTeacher(d.id, libItems(L, first(D.name) || 'Öğrenci'), 'k_', first(D.name)); }
 
   if (!DRY) await mref.set({ t: now });
   console.log('gönderilen:', sent, '· silinen eski abonelik:', dropped);
