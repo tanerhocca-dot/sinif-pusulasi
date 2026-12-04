@@ -4969,7 +4969,7 @@ function bbSide(b,st){var u=bbUnreadAll(),has=b.st.length>0;
   if(has){h+=sep+it('prog','📅','Program')+it('log','📋','Kayıtlar')+it('dn','📝','Denemeler')+it('an','📈','Analiz')+it('kn','🧭','Konular')+it('lib','📚','Kitaplık');
     if(st)h+=act('pdf','📄','Program PDF')+act('bbrPdf','📑','PDF raporlar')+act('waRep','📤','Veliye rapor')}
   /* yönetim */
-  h+=sep+it('vid','<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="m10.5 9.5 4 2.5-4 2.5z" fill="currentColor"/></svg>','Videolar')+(has?it('lg','🔒','Üyelik')+it('inf','⚙️','Bilgiler'):'')+it('mh',dtIcon(),'Muhasebe')+act('stuNew','➕','Öğrenci ekle')+act('pull','📥','Girişleri al')+(b.st.some(function(s){return s.demo})?'':act('demo','✨','Örnek öğrenci'))+'</aside>';
+  h+=sep+it('vid','<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="m10.5 9.5 4 2.5-4 2.5z" fill="currentColor"/></svg>','Videolar')+(has?'<button class="bbsi'+(BBU.tab==='inf'||BBU.tab==='lg'?' on':'')+'" data-bb="tab" data-v="'+(BBU.tab==='lg'?'lg':'inf')+'" title="Öğrenci"><span class="bbsic">👤</span><span class="bbsl3">Öğrenci</span></button>':act('stuNew','➕','Öğrenci ekle'))+it('mh',dtIcon(),'Muhasebe')+(b.st.some(function(s){return s.demo})?'':act('demo','✨','Örnek öğrenci'))+'</aside>';
   return h}
 function bbMsgPage(b){var L=b.st;if(!L.length)return '<div class="card bbempty"><p class="mut">Önce bir öğrenci ekleyin.</p></div>';
   var R=L.map(function(st){var M=bbMsgs(st.id);return {st:st,m:M[M.length-1],u:bbUnread(st.id)+bbUnreadV(st.id)}}).sort(function(a,b){return (b.u?1:0)-(a.u?1:0)||((b.m?b.m.at:0)-(a.m?a.m.at:0))});
@@ -4995,10 +4995,14 @@ function bbDash(b){var wk=bbMon(bbTd()),L=b.st,from=bbAdd(bbTd(),-27);
     return '<button class="bbrw" data-bb="open" data-sid="'+st.id+'"><span class="bbrn"><span class="bbav sm">'+esc(ini(st.name))+'</span><span class="bbcn"><b>'+esc(st.name)+(st.demo?' <span class="bbtag">örnek</span>':'')+(u?' <span class="bbnc st">'+u+'</span>':'')+'</b><small>'+(A.length?'<span class="lo">'+esc(A[0][1])+'</span>':esc([st.gr?st.gr+'. sınıf':'',st.hl||''].filter(Boolean).join(' · ')))+'</small></span></span>'+
      '<span class="bbrv"><b>'+(ld?bbFmt(bbDnTot(ld)):'—')+'</b></span><span class="bbrv"><span class="bbmini"><i style="width:'+(ws.pct||0)+'%"></i></span><b class="'+(ws.pct==null?'':ws.pct<50?'lo':ws.pct<70?'mi':'hi')+'">'+(ws.pct!=null?'%'+ws.pct:'—')+'</b></span><span class="bbrv"><b>'+ws.q+'</b></span><span class="bbrv"><small>'+(st.lg&&st.lg.id?bbAgo(bbLast(st.id)):'giriş yok')+'</small></span></button>'}).join('')+'</div>';
   return h+'<p class="mut bbfoot">Öğrenci sayfası: <b>'+esc(bbUrl().replace(/^https?:\/\//,''))+'</b></p>'}
+function bbHubCss(){return '.bbhub{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px}.bbhubt{display:inline-flex;background:var(--card,#fff);border:1px solid var(--line,#E5E7EB);border-radius:14px;padding:4px;gap:4px}.bbhubt button{border:0;background:none;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;color:inherit;opacity:.75}.bbhubt button.on{background:#FFE9A0;opacity:1}.bbhuba{display:flex;gap:8px}'}
 function bbStuChip(st){var u=0;bbS().st.forEach(function(o){if(o.id!==st.id)u+=bbUnread(o.id)});return '<button class="bbstc" data-bb="pickStu" title="Öğrenci değiştir"><b>'+esc(st.name)+'</b><i>▾</i>'+(u?'<span class="bbnc">'+(u>9?'9+':u)+'</span>':'')+'</button>'}
 function bbDetail(st){if(!st)return '<div class="card bbempty"><p class="mut">Önce bir öğrenci ekleyin.</p></div>';var h='';if(BBU.tab!=='prog')h='<div class="bbstb">'+bbStuChip(st)+'</div>';
   var f={lib:bbLibV,prog:bbProg,log:bbLogV,dn:bbDnV,an:bbAnV,kn:bbKnV,lg:bbUyeV,inf:bbInfV}[BBU.tab]||bbProg;
+  if(BBU.tab==='lg'||BBU.tab==='inf')h+=bbStuHub();
   return h+f(st)}
+/* öğrenci yönetimi tek başlıkta: bilgiler · üyelik ve giriş · yeni öğrenci · girişleri al */
+function bbStuHub(){var t=BBU.tab;return '<div class="bbhub"><div class="bbhubt" role="tablist"><button role="tab" aria-selected="'+(t==='inf')+'" class="'+(t==='inf'?'on':'')+'" data-bb="tab" data-v="inf">⚙️ Bilgiler</button><button role="tab" aria-selected="'+(t==='lg')+'" class="'+(t==='lg'?'on':'')+'" data-bb="tab" data-v="lg">🔒 Üyelik ve giriş</button></div><div class="bbhuba"><button class="btn g s" data-bb="pull" title="Öğrencilerin girdiği kayıtları şimdi al">📥 Girişleri al</button><button class="btn y s" data-bb="stuNew">➕ Yeni öğrenci</button></div></div>'}
 
 /* ---------- program (haftalık ızgara) ---------- */
 function bbProg(st){var sid=st.id,cw=bbW0(st),wk=BBU.wk&&BBU.wkS===sid?bbW0(st,BBU.wk):cw,T=bbTasks(sid,wk),L=bbLogs(sid),ws=bbWkStat(sid,wk),td=bbTd();BBU.wk=wk;BBU.wkS=sid;
@@ -5624,7 +5628,7 @@ function bbCss(){if(document.getElementById('bbcss'))return;var s=document.creat
  BB_DN_CSS+
  '.bbanh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.bbanh .chips{flex:1;margin:0}'+
  '.bbact2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.bbact2 .btn{min-width:0}'+
- BB_LIB_CSS+bbUyeCss()+bbDnCss()+BB_VID_CSS+bbVidCss()+bbPlCss()+bbVidSumCss()+bbPlanCss()+'.bbedit{margin-top:10px}.bbedit summary{cursor:pointer;font-weight:800;opacity:.8}'+
+ BB_LIB_CSS+bbUyeCss()+bbDnCss()+BB_VID_CSS+bbVidCss()+bbPlCss()+bbVidSumCss()+bbPlanCss()+bbHubCss()+'.bbedit{margin-top:10px}.bbedit summary{cursor:pointer;font-weight:800;opacity:.8}'+
  '.bbsimb{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;border-radius:10px;background:linear-gradient(135deg,#8A5CC9,#3B7DDD);color:#fff;font:inherit;padding:6px 4px;margin-bottom:6px;cursor:pointer;width:100%}.bbsimb b{font-size:10px;letter-spacing:.12em}.bbsimb span{font-size:11px;font-weight:800;opacity:.9}'+
  /* yoğun düzen: yan menü tek ekranda, daha küçük yazılar */
  '.bbside{padding:6px!important;gap:0!important;top:calc(78px + env(safe-area-inset-top,0px))!important;max-height:calc(100vh - 90px)!important}.bbsi{padding:5px 8px!important;font-size:12.5px!important;gap:8px!important;border-radius:9px!important;min-height:28px}.bbsic{width:18px}.bbsic .ico{width:16px!important;height:16px!important}.bbsep{margin:3px 4px!important;height:1px!important}'+
