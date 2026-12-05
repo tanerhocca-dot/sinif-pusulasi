@@ -51,6 +51,13 @@ jobs:
       - name: Web dosyalarını uygulamaya kopyala
         working-directory: app
         run: npm run sync
+      - name: Maven aynası (Maven Central meşgulse)
+        run: |
+          M="maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }"
+          for f in app/android/build.gradle $(grep -rl "mavenCentral()" app/node_modules/@capacitor --include=*.gradle); do
+            sed -i "s#mavenCentral()#$M\n        mavenCentral()#" "$f"
+          done
+          grep -rn "storage-download" app/android/build.gradle | head -3
       - name: APK derle
         working-directory: app/android
         run: |
