@@ -19,6 +19,8 @@ on:
       - 'img/**'
       - 'kutup/**'
       - 'av3d/**'
+      - 'fonts/**'
+      - 'set.png'
       - '.github/workflows/android.yml'
 
 permissions:

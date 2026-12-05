@@ -11,6 +11,8 @@ fs.cpSync(path.join(root, 'icons'), path.join(www, 'icons'), { recursive: true }
 fs.cpSync(path.join(root, 'av3d'), path.join(www, 'av3d'), { recursive: true });
 fs.cpSync(path.join(root, 'img'), path.join(www, 'img'), { recursive: true });
 fs.cpSync(path.join(root, 'kutup'), path.join(www, 'kutup'), { recursive: true });
+fs.cpSync(path.join(root, 'fonts'), path.join(www, 'fonts'), { recursive: true }); // yeni tasarımın yazı tipi (Plus Jakarta Sans)
+fs.copyFileSync(path.join(root, 'set.png'), path.join(www, 'set.png'));
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 // Uygulama içinde olduğumuzu sayfaya bildir
 html = html.replace('<head>', '<head><script>window.SP_NATIVE="android";</script>');
