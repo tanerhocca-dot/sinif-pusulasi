@@ -13,6 +13,9 @@ for (const c of cols) {
     console.log('  main', md.parts ? 'parca=' + md.parts : 'tek', 'at', iso(md.at), JSON.stringify(cnt(S)));
     let k = 0, s = ''; while (get('main__' + k)) { s += get('main__' + k).data().t || ''; k++; }
     if (k && !md.parts) { try { console.log('  main__ artik', k, JSON.stringify(cnt(JSON.parse(s)))); } catch (e) { console.log('  main__ artik', k, 'parse yok'); } } }
-  for (const id of ids.filter(i => /^bak\d$/.test(i))) { try { const S = JSON.parse(get(id).data().data || 'null'); console.log('  ', id, JSON.stringify(cnt(S))); } catch (e) { console.log('  ', id, 'parse hata'); } }
+  const rd = id => { const d = get(id).data(); if (d.data) return JSON.parse(d.data); let k = 0, s = ''; while (get(id + '__' + k)) { s += get(id + '__' + k).data().t || ''; k++; } return s ? JSON.parse(s) : null; };
+  for (const id of ids.filter(i => /^(bak\d|dev|ph\d)$/.test(i))) { const d = get(id).data(); console.log('  ALAN', id, JSON.stringify(Object.keys(d).map(k => k + ':' + (typeof d[k] === 'string' ? d[k].length : typeof d[k] === 'number' ? (d[k] > 1e12 ? iso(d[k]) : d[k]) : typeof d[k])))); }
+  for (const id of ids.filter(i => /^bak\d$/.test(i))) { try { console.log('  ', id, JSON.stringify(cnt(rd(id)))); } catch (e) { console.log('  ', id, 'parse hata', e.message.slice(0, 40)); } }
+  for (const id of ids.filter(i => /__\d+$/.test(i))) console.log('  PARCA', id, (get(id).data().t || '').length);
   for (const pre of ['kurtar_eski']) { let k = 0, s = ''; while (get(pre + '__' + k)) { s += get(pre + '__' + k).data().t || ''; k++; } if (k) { try { console.log('  ', pre, k, JSON.stringify(cnt(JSON.parse(s)))); } catch (e) { console.log('  ', pre, 'parse hata'); } } }
 }
