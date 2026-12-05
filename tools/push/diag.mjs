@@ -1,19 +1,18 @@
-// Geçici tanı: yalnız sayı/zaman yazar (isim, içerik, adres yok)
+// Geçici tanı: yalnız sayı/zaman yazar (isim, içerik yok)
 import admin from 'firebase-admin';
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SA)) });
-const db = admin.firestore(), now = Date.now(), iso = t => t ? new Date(+t).toISOString().slice(5, 19) : '-';
-const S = await db.collection('push').get(); const by = {};
-S.docs.forEach(d => { const x = d.data(); const k = x.role + (x.q ? '/sessiz' : ''); by[k] = (by[k] || 0) + 1; });
-console.log('ABONE', JSON.stringify(by), 'toplam', S.size);
-S.docs.map(d => d.data()).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 8).forEach(x => console.log('ABONE-SON', x.role, 'pid-esles', !!x.pid, iso(x.at), 'pid', String(x.pid || '').slice(0, 6), 'off', x.off || '', 'tur', /apple/.test(x.s || '') ? 'apple' : /fcm|google/.test(x.s || '') ? 'google' : /mozilla/.test(x.s || '') ? 'mozilla' : '?'));
-const P = await db.collection('portal').orderBy('at', 'desc').limit(5).get();
-P.docs.forEach(d => console.log('PORTAL-SON', d.id.slice(0, 6), d.data().role, iso(d.data().at)));
-const T = await db.collection('pushst').get();
-T.docs.map(d => [d.id, d.data().at]).sort((a, b) => (b[1] || 0) - (a[1] || 0)).slice(0, 6).forEach(([id, at]) => console.log('PUSHST-SON', id.slice(0, 8), iso(at)));
-const m = (await db.collection('pushst').doc('_meta').get()).data() || {}; console.log('CRON-SON', iso(m.t), 'şimdi', iso(now));
-
-const subs = S.docs.map(d => d.data()).filter(x => x.role === 'o' || x.role === 'v');
-for (const x of subs) { const p = await db.collection('portal').doc(x.pid).get(); const st = await db.collection('pushst').doc('p_' + x.pid).get();
-  let n = '-'; if (p.exists) { try { const D = JSON.parse(p.data().d || '{}'); n = 'np=' + JSON.stringify(D.np || []) + ' lg=' + (((D.lg || {}).h || []).length); } catch (e) {} }
-  console.log('ABONE-PORTAL', x.role, String(x.pid).slice(0, 6), 'portal', p.exists ? iso(p.data().at) + ' rol ' + p.data().role : 'YOK', 'pushst', st.exists ? iso(st.data().at) : 'YOK', n); }
-const son = (await db.collection('pushst').doc('_son').get()).data(); console.log('SON', son ? JSON.stringify(Object.assign({}, son, { at: iso(son.at) })) : 'yok');
+const db = admin.firestore(), iso = t => t ? new Date(+t).toISOString().slice(0, 19) : '-';
+const cnt = S => S ? ({ sinif: (S.classes || []).length, ogr: (S.classes || []).reduce((a, k) => a + (k.students || []).length, 0), kayit: (S.lists || []).length, sinav: (S.exams || []).length, kitap: (S.books || []).length, bbOgr: ((S.bb && S.bb.st) || []).length, sync: S._sync ? iso(S._sync.at) + ' ' + String(S._sync.dev || '').slice(0, 10) : '-' }) : null;
+const cols = await db.collection('data').doc('users').listCollections();
+for (const c of cols) {
+  const docs = await c.get(); const ids = docs.docs.map(d => d.id).sort();
+  console.log('HESAP', c.id.slice(0, 4), 'belge', ids.length, JSON.stringify(ids.map(i => i.replace(/__\d+$/, '__n')).filter((v, i, a) => a.indexOf(v) === i)));
+  const get = id => docs.docs.find(d => d.id === id);
+  const m = get('main'); if (m) { const md = m.data(); let S = null;
+    try { if (md.parts) { let s = ''; for (let i = 0; i < md.parts; i++) s += (get('main__' + i) || { data: () => ({ t: '' }) }).data().t || ''; S = JSON.parse(s); } else if (md.data) S = JSON.parse(md.data); } catch (e) { console.log('  main parse hata'); }
+    console.log('  main', md.parts ? 'parca=' + md.parts : 'tek', 'at', iso(md.at), JSON.stringify(cnt(S)));
+    let k = 0, s = ''; while (get('main__' + k)) { s += get('main__' + k).data().t || ''; k++; }
+    if (k && !md.parts) { try { console.log('  main__ artik', k, JSON.stringify(cnt(JSON.parse(s)))); } catch (e) { console.log('  main__ artik', k, 'parse yok'); } } }
+  for (const id of ids.filter(i => /^bak\d$/.test(i))) { try { const S = JSON.parse(get(id).data().data || 'null'); console.log('  ', id, JSON.stringify(cnt(S))); } catch (e) { console.log('  ', id, 'parse hata'); } }
+  for (const pre of ['kurtar_eski']) { let k = 0, s = ''; while (get(pre + '__' + k)) { s += get(pre + '__' + k).data().t || ''; k++; } if (k) { try { console.log('  ', pre, k, JSON.stringify(cnt(JSON.parse(s)))); } catch (e) { console.log('  ', pre, 'parse hata'); } } }
+}
