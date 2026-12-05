@@ -7,7 +7,7 @@ import {
 } from 'firebase/auth';
 import {
   initializeFirestore, persistentLocalCache, persistentSingleTabManager,
-  doc, getDoc, setDoc, deleteDoc, collection, getDocs, waitForPendingWrites, writeBatch
+  doc, getDoc, setDoc, deleteDoc, collection, getDocs, waitForPendingWrites, writeBatch, getDocFromServer
 } from 'firebase/firestore';
 import { PKEY, PCACHE, portalId, portalSession, portalLogin, renderPortal, I } from './portal_view.js';
 
@@ -170,15 +170,20 @@ const dbAdapter = {
           // Parçalar sürüm adlı (id__<v>_<i>) ve TEK atomik yazımla (writeBatch) yazılır: farklı yazımların
           // parçaları asla karışmaz. Eski uygulamalar için eski adlı parçalar (id__<i>) da aynı yazımda güncellenir.
           get: async () => {
+            // Önce sunucudan oku; olmazsa (çevrimdışı vb.) önbellekten dene
+            const gd = async x => { try { return await getDocFromServer(x); } catch (e) { window.SPLastDbErr = (e && (e.code || e.message)) || String(e); return await getDoc(x); } };
+            let last = 'parca-okunamadi';
             for (let tr = 0; tr < 3; tr++) {
-              const s = wrapSnap(await getDoc(r)), d = s.exists ? s.data() : null;
-              if (!d || !d.parts) return s;
-              let txt = '', miss = false;
-              for (let i = 0; i < d.parts; i++) { const p = await getDoc(doc(fs, path, id + '__' + (d.v ? d.v + '_' : '') + i)); if (!p.exists()) { miss = true; break; } txt += p.data().t || ''; }
-              if (!miss) { try { JSON.parse(txt); return { id: s.id, exists: true, data: () => ({ data: txt }) }; } catch (e) {} }
+              try {
+                const s = wrapSnap(await gd(r)), d = s.exists ? s.data() : null;
+                if (!d || !d.parts) return s;
+                let txt = '', miss = false;
+                for (let i = 0; i < d.parts; i++) { const p = await gd(doc(fs, path, id + '__' + (d.v ? d.v + '_' : '') + i)); if (!p.exists()) { miss = true; break; } txt += p.data().t || ''; }
+                if (!miss) { try { JSON.parse(txt); return { id: s.id, exists: true, data: () => ({ data: txt }) }; } catch (e) { last = 'parca-json'; } } else last = 'parca-eksik';
+              } catch (e) { last = (e && (e.code || e.message)) || String(e); }
               await new Promise(z => setTimeout(z, 700 * (tr + 1)));
             }
-            throw new Error('parca-okunamadi');
+            const er = new Error(last); er.code = last; throw er;
           },
           set: async o => {
             if (o && typeof o.data === 'string' && o.data.length > PART) {

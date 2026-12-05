@@ -1393,7 +1393,7 @@ var t0=Date.now(),done=false;window.SPIntroDone=function(){if(done)return;done=t
 <div id="md" class="md" hidden><div class="mb" id="mb"></div></div>
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261204z"></script>
-<script src="cloud.js?v=20261205k"></script>
+<script src="cloud.js?v=20261205m"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -1586,13 +1586,14 @@ function baseSet(o){BASE=JSON.parse(JSON.stringify(noSync(o)));var v={u:CUID,s:B
 async function baseLoad(){if(BASE)return;try{var x=await idbOp('readonly',function(st){return st.get('base')});if(x&&CUID&&x.u===CUID){BASE=x.s;return}var y=JSON.parse(localStorage.getItem('sp-base')||'null');if(y&&CUID&&y.u===CUID)BASE=y.s}catch(e){}}
 function baseGet(){if(BASE)return BASE;try{var x=JSON.parse(localStorage.getItem('sp-base')||'null');if(x&&CUID&&x.u===CUID)return x.s}catch(e){}return null}
 function adopt(o){Object.keys(S).forEach(function(k){delete S[k]});Object.assign(S,o);fix()}
+function spDbg(w,e){try{var c=(e&&(e.code||e.message))||String(e);window.SPLastErr=c;if(phRef)phRef.doc('dbg').set({at:Date.now(),w:w,c:String(c).slice(0,120),s:String(window.SPLastDbErr||'').slice(0,120),on:navigator.onLine?1:0,d:/iPad|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document?'ipad':/iPhone/.test(navigator.userAgent)?'iphone':/Android/.test(navigator.userAgent)?'android':'pc',v:'12051'}).catch(function(){})}catch(x){}}
 function withTo(p,ms){return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no('to')},ms)})])}
-async function cloudMergeIn(){var snap=await withTo(ref.get(),15000);if(!snap||!snap.exists){CLOUDOK=true;return null}var d=snap.data();if(!d||!d.data)throw new Error('bos-okuma');var Rm=JSON.parse(d.data),rs=Rm._sync||{};CLOUDOK=true;
+async function cloudMergeIn(){var snap=await withTo(ref.get(),30000);if(!snap||!snap.exists){CLOUDOK=true;return null}var d=snap.data();if(!d||!d.data)throw new Error('bos-okuma');var Rm=JSON.parse(d.data),rs=Rm._sync||{};CLOUDOK=true;
   if(rs.w&&rs.w===RW)return null;var R0=noSync(Rm),sm=safeMerge(baseGet(),noSync(S),R0,true,!rs.w),M=sm.M;RW=rs.w||('eski.'+Date.now());var dirty=!m3eq(M,R0);if(M!==noSync(S)||!m3eq(M,noSync(S)))adopt(M);baseSet(Rm);if(sm.g)console.warn('eşitleme koruması',sm.g);return {dirty:dirty,g:sm.g}}
 async function cloudWrite(){if(!ref)return;if(SYNCB){clearTimeout(tm);tm=setTimeout(cloudWrite,500);return}SYNCB=true;
   try{var mi;try{mi=await cloudMergeIn();if(mi)render()}catch(e){
       /* Bulut okunamadı: kör yazma YOK (veri kaybı koruması); veri cihazda kalır, biraz sonra yeniden denenir */
-      console.warn('bulut okunamadı, yazma ertelendi',e);SYNCB=false;clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,20000);if(!window._spCwT||Date.now()-window._spCwT>60000){window._spCwT=Date.now();toast('☁️ Buluta ulaşılamadı; değişiklikler cihazda, bağlantı gelince kaydedilecek')}return}
+      console.warn('bulut okunamadı, yazma ertelendi',e);spDbg('yaz',e);SYNCB=false;clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,20000);if(!window._spCwT||Date.now()-window._spCwT>60000){window._spCwT=Date.now();toast('☁️ Buluta ulaşılamadı; değişiklikler cihazda, bağlantı gelince kaydedilecek')}return}
     S._sync={at:Date.now(),dev:DEVID,w:DEVID+'.'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};RW=S._sync.w;var js=JSON.stringify(S);lsPut(js);
     await ref.set({data:js});baseSet(S);cbakMaybe(js)}
   catch(e){toast('Buluta kaydedilemedi, cihazda duruyor')}SYNCB=false}
@@ -1609,7 +1610,7 @@ document.addEventListener('click',async function(ev){var b=ev.target.closest&&ev
     $('mb').innerHTML='<h3>☁️ Otomatik bulut yedekleri</h3><p class="mut">Uygulama her gün verilerinizin bir kopyasını hesabınıza saklar (son 7 gün). Geri yüklediğiniz yedek şu anki verilerle birleştirilir; hiçbir şey silinmez.</p>'+(L.length?'<div class="qpick">'+L.map(function(x){return '<button class="qpb" data-cbr="'+x.i+'"><span class="qpe">🗂️</span><span class="qpt"><b>'+(x.at?new Date(x.at).toLocaleString('tr-TR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Tarihsiz')+'</b><small>'+x.c+' sınıf · '+x.st+' öğrenci · '+x.l+' kayıt</small></span><span class="qpa">›</span></button>'}).join('')+'</div>':'<p>Henüz otomatik yedek yok. İlk yedek bugünkü ilk kayıttan sonra oluşur.</p>')+'<div class="mf"><button class="btn g" data-a="close">Kapat</button></div>';return}
   var i=b.dataset.cbr;if(!confirm('Bu yedek şu anki verilerinizle birleştirilsin mi? Silinen kayıtlar geri gelir, yeni kayıtlarınız korunur.'))return;
   try{var d=await phRef.doc('bak'+i).get();var x=JSON.parse(d.data().data);var M=merge3(undefined,noSync(S),noSync(x));adopt(M);save();closeM();render();toast('✓ Yedek birleştirildi: '+(S.classes||[]).length+' sınıf, '+(S.lists||[]).length+' kayıt')}catch(e){toast('Yedek yüklenemedi')}},true);
-window.SPSyncNow=async function(){if(!ref){toast('Giriş yapılmamış: veriler sadece bu cihazda');return}if(SYNCB){toast('Eşitleniyor…');return}SYNCB=true;var mi=null;try{mi=await cloudMergeIn()}catch(e){SYNCB=false;toast('Buluta ulaşılamadı, internet bağlantını kontrol et');return}SYNCB=false;if(mi){lsPut(JSON.stringify(S));render();toast('☁️ Güncel veriler alındı');if(mi.dirty)save()}else toast('✓ Bu cihaz güncel')};
+window.SPSyncNow=async function(){if(!ref){toast('Giriş yapılmamış: veriler sadece bu cihazda');return}if(SYNCB){toast('Eşitleniyor…');return}SYNCB=true;var mi=null;try{mi=await cloudMergeIn()}catch(e){SYNCB=false;spDbg('esit',e);toast('Buluta ulaşılamadı ('+String((e&&(e.code||e.message))||e).slice(0,40)+')');return}SYNCB=false;if(mi){lsPut(JSON.stringify(S));render();toast('☁️ Güncel veriler alındı');if(mi.dirty)save()}else toast('✓ Bu cihaz güncel')};
 setInterval(function(){if(document.visibilityState==='visible')cloudPull()},90000);
 function save(){
   lsPut(JSON.stringify(S));
@@ -1634,7 +1635,7 @@ async function load(){
       var changed=Object.keys(o).length!==Object.keys(PH).length||Object.keys(o).some(function(k){return PH[k]!==o[k]});PH=o;
       try{localStorage.setItem(LSP,JSON.stringify(PH))}catch(e){}if(changed)render();if(localOnly)phPush()}).catch(function(e){console.warn('foto yükle',e)});
     CUID=id;await baseLoad();
-    var snap=null;for(var tr=0;tr<3&&!snap;tr++){try{snap=await ref.get();var d0=snap.exists?snap.data():null;if(snap.exists&&(!d0||!d0.data))throw new Error('bos');if(d0&&d0.data)JSON.parse(d0.data)}catch(e){snap=null;console.warn('bulut okuma',e);await new Promise(function(r){setTimeout(r,1500*(tr+1))})}}
+    var snap=null;for(var tr=0;tr<3&&!snap;tr++){try{snap=await ref.get();var d0=snap.exists?snap.data():null;if(snap.exists&&(!d0||!d0.data))throw new Error('bos');if(d0&&d0.data)JSON.parse(d0.data)}catch(e){snap=null;console.warn('bulut okuma',e);spDbg('ac'+tr,e);await new Promise(function(r){setTimeout(r,1500*(tr+1))})}}
     if(!snap){toast('☁️ Bulut verisi okunamadı; bu cihazdaki verilerle devam ediliyor, buluta yazılmayacak');return}
     CLOUDOK=true;
     if(snap.exists){var d=snap.data();if(d&&d.data){var Rm=JSON.parse(d.data),R0=noSync(Rm),sm=safeMerge(baseGet(),noSync(S),R0,hadLocal,!(Rm._sync&&Rm._sync.w)),M=sm.M;RW=(Rm._sync&&Rm._sync.w)||'';var dirty=!m3eq(M,R0)&&m3n(M)>0;S=M;fix();lsPut(JSON.stringify(S));baseSet(Rm);applyTheme();render();if(sm.g==='bos-bulut')setTimeout(function(){toast('☁️ Bulut boş görünüyordu, bu cihazdaki veriler geri yüklendi')},1500);if(dirty)save()}}
