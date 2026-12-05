@@ -14,7 +14,7 @@ for (let i = 0; i < 7; i++) { try { const x = await rd('bak' + i); if (x && (!be
 console.log('yedek', bid, JSON.stringify(cnt(best)));
 let cur = {}; try { cur = await rd('main') || {}; } catch (e) { console.log('ana okunamadı'); }
 console.log('güncel', JSON.stringify(cnt(cur)));
-const M = merge3(undefined, noSync(best), noSync(cur)); const now = Date.now();
+const M = process.env.ONLY === '1' ? noSync(best) : merge3(undefined, noSync(best), noSync(cur)); const now = Date.now();
 M._sync = { at: now, dev: 'geri', w: 'geri.' + now.toString(36) };
 console.log('birleşik', JSON.stringify(cnt(M)));
 if (DRY) { console.log('DRY: yazılmadı'); process.exit(0); }
