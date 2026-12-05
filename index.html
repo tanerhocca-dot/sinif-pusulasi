@@ -4818,6 +4818,18 @@ function bbUse(st,view,ex){var p=bbPfOf(st),lgs=p.lv==='8',exs=lgs?['lgs']:mufEx
   BBD.sch=['5','6','7','9','10','11'].indexOf(p.lv)>=0?1:0;BBD.d=view==='dn'?bbExD(e):BBD.all}
 function bbUseAll(L){var P=(L||[]).map(bbPfOf);if(!P.length||P.every(function(p){return p.lv==='8'})){bbUse(null);return}var k='all|'+P.map(function(p){return JSON.stringify(p)}).join(';');if(BBD._k===k)return;BBD._k=k;
   var seen={},d=[];P.forEach(function(p){(p.lv==='8'?BBD_LGS:mufDers(p)).forEach(function(x){if(!seen[x.k]){seen[x.k]=1;d.push(x)}})});BBD.d=BBD.all=d;BBD.ex=P[0].lv==='8'?'lgs':mufExams(P[0])[0];BBD.exs=[BBD.ex];BBD.dnEx='';BBD.pen=3;BBD.base=187.81;BBD.max=500;BBD.sch=0}
+/* öğretim yılında nerede olunduğu (0 = Eylül başı, 1 = Haziran) */
+function bbSchPos(){var t=new Date(bbTd()+'T12:00'),y=t.getMonth()>=8?t.getFullYear():t.getFullYear()-1,a=new Date(y,8,8),b=new Date(y+1,5,19);return Math.max(0,Math.min(1,(t-a)/(b-a)))}
+function bbRoadEnd(st){var pf=bbPfOf(st),ex=pf.lv==='8'?'lgs':mufExams(pf)[0],E=ex==='lgs'?{dt:'2027-06-13'}:MUF_EX[ex]||{};if(st&&st.pf&&st.pf.dt)return st.pf.dt;if(E.dt)return E.dt;
+  if(['5','6','7','9','10','11'].indexOf(pf.lv)>=0){var t=new Date(bbTd()+'T12:00'),y=t.getMonth()>=8?t.getFullYear()+1:t.getFullYear();return y+'-06-19'}return bbAdd(bbTd(),182)}
+/* yol haritası verisi: kalan konular sınava / yıl sonuna kadar aylara dağıtılır (koç ve öğrenci ortak) */
+function bbRoadData(st,kt){bbUse(st);kt=kt||{};var td=bbTd(),end=bbRoadEnd(st),days=Math.round((new Date(end+'T12:00')-new Date(td+'T12:00'))/864e5);if(days<7)return null;
+  var wk=Math.floor(days/7),kw=Math.max(1,Math.round(wk*(BBD.sch?0.9:0.7))),L=[];
+  BBD.d.forEach(function(d){var n=d.konu.length,X=d.konu.map(function(kn,j){return {ds:d.k,kn:kn,w:(d.kw&&d.kw[j])||0,r:j/Math.max(1,n),s:kt[d.k+'|'+kn]||0}}).filter(function(x){return x.s!==2});if(BBD.sch){var pos=bbSchPos();X=X.filter(function(x){return x.r>=pos-.12||x.s===1})}L=L.concat(X)});
+  L.sort(function(a,b){return (b.s===1)-(a.s===1)||a.r-b.r||b.w-a.w});var per=L.length/kw,M={},ord=[];
+  L.forEach(function(x,i){var m=bbAdd(td,Math.min(kw-1,Math.floor(i/per))*7).slice(0,7);if(!M[m]){M[m]={};ord.push(m)}(M[m][x.ds]=M[m][x.ds]||[]).push(x)});
+  return {end:end,wk:wk,kw:kw,rw:wk-kw,n:L.length,rs:bbAdd(td,kw*7),rtx:BBD.sch?'Yılın konularını genel tekrar, yazılı hazırlık ve haftalık karma soru çözümü.':'Haftada 2 genel deneme, deneme analizine göre zayıf konu tekrarı; son 2 hafta yalnız deneme ve hafif tekrar.',
+    mo:ord.map(function(m){var ds=Object.keys(M[m]).map(function(k){return {k:k,L:M[m][k]}});return {m:m,ds:ds,n:ds.reduce(function(a,x){return a+x.L.length},0)}})}}
 function bbDnPen(dn){var e=dn&&dn.ex;return e&&typeof MUF_EX!=='undefined'&&MUF_EX[e]?MUF_EX[e].pen:e==='lgs'?3:BBD.pen||3}
 function bbDnOf(dn){return (dn.ex||BBD.exs[0])===BBD.dnEx||!BBD.dnEx}
 function bbTp(k){for(var i=0;i<BBD.tp.length;i++)if(BBD.tp[i][0]===k)return BBD.tp[i];return BBD.tp[0]}
@@ -6540,8 +6552,6 @@ function bbVidSumCss(){return '.bbvtab{margin:0 0 10px}.bbvsk{margin-bottom:10px
 var BBPA0={wd:120,we:240,off:[],blk:40,dn:5,w:{tr:3,mat:3,fen:3,ink:1,din:1,ing:1}};
 var BBPL={pv:null,opt:null};
 var BBPA_C={};
-/* öğretim yılında nerede olunduğu (0 = Eylül başı, 1 = Haziran) */
-function bbSchPos(){var t=new Date(bbTd()+'T12:00'),y=t.getMonth()>=8?t.getFullYear():t.getFullYear()-1,a=new Date(y,8,8),b=new Date(y+1,5,19);return Math.max(0,Math.min(1,(t-a)/(b-a)))}
 /* seviyeye göre varsayılan süre ve ders ağırlıkları */
 function bbPAdef(st){var pf=bbPfOf(st);if(pf.lv==='8')return BBPA0;var key=JSON.stringify(pf);if(BBPA_C[key])return BBPA_C[key];
   var T={'5':[60,120],'6':[60,120],'7':[75,150],'9':[90,180],'10':[90,180],'11':[120,240],'12':[180,360],mez:[360,360],kpss:[240,300],ogr:[240,300]}[pf.lv]||[120,240],w={};
@@ -6672,22 +6682,14 @@ function bbPlanCss(){return '.bbldy{display:block;height:4px;border-radius:99px;
  '.bbaddw .bbaib{height:40px;border-radius:12px;border:1.5px solid #E9C454;background:linear-gradient(180deg,#FFF6D6,#FFE9A8);font:inherit;font-weight:900;font-size:13px;padding:0 11px;cursor:pointer;color:#6E5200;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}'+
  '@media(max-width:560px){.bbpag,.bbpos{grid-template-columns:1fr}.bbpaw{grid-template-columns:1fr}.bbaddw .bbaib span{display:none}}'}
 
-/* ---------- yıllık yol haritası: kalan konular sınava / yıl sonuna kadar aylara dağıtılır ---------- */
-function bbRoadEnd(st){var pf=bbPfOf(st),ex=pf.lv==='8'?'lgs':mufExams(pf)[0],E=ex==='lgs'?{dt:'2027-06-13'}:MUF_EX[ex]||{};if(st.pf&&st.pf.dt)return st.pf.dt;if(E.dt)return E.dt;
-  if(BBD.sch){var t=new Date(bbTd()+'T12:00'),y=t.getMonth()>=8?t.getFullYear()+1:t.getFullYear();return y+'-06-19'}return bbAdd(bbTd(),182)}
-function bbRoad(st){var td=bbTd(),end=bbRoadEnd(st),days=Math.round((new Date(end+'T12:00')-new Date(td+'T12:00'))/864e5);if(days<7)return '';
-  var kt=(bbS().kt||{})[st.id]||{},wk=Math.floor(days/7),kw=Math.max(1,Math.round(wk*(BBD.sch?0.9:0.7))),rw=wk-kw,L=[];
-  BBD.d.forEach(function(d){var n=d.konu.length,X=d.konu.map(function(kn,j){return {ds:d.k,kn:kn,j:j,w:(d.kw&&d.kw[j])||0,r:j/Math.max(1,n)}}).filter(function(x){return kt[x.ds+'|'+x.kn]!==2});
-    if(BBD.sch){var pos=bbSchPos();X=X.filter(function(x){return x.r>=pos-.12})}L=L.concat(X)});
-  if(!L.length)return '<div class="card bbroad"><div class="sec">🗺 Yol haritası</div><p class="mut">Tüm konular tamamlandı. Kalan '+wk+' hafta tekrar ve deneme ile geçer.</p></div>';
-  L.sort(function(a,b){return a.r-b.r||b.w-a.w});var per=L.length/kw,M={},ord=[];
-  L.forEach(function(x,i){var w=Math.min(kw-1,Math.floor(i/per)),d=bbAdd(td,w*7),m=d.slice(0,7);if(!M[m]){M[m]={};ord.push(m)}(M[m][x.ds]=M[m][x.ds]||[]).push(x.kn)});
-  var rS=bbAdd(td,kw*7),mn=function(m){return new Date(m+'-15T12:00').toLocaleDateString('tr-TR',{month:'long',year:'numeric'})};
-  var h='<div class="card bbroad"><div class="sec">🗺 Yol haritası <span class="mut">· '+esc(mufPfTx(BBD.pf||bbPfOf(st)))+' · '+new Date(end+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+'’e '+wk+' hafta</span></div>'+
-   '<div class="bbrph"><span><b>'+kw+' hafta</b> konu</span>'+(rw>0?'<span><b>'+rw+' hafta</b> '+(BBD.sch?'tekrar ve yıl sonu':'tekrar + deneme')+'</span>':'')+'<span><b>'+L.length+'</b> konu kaldı · haftada ~'+Math.max(1,Math.round(L.length/kw))+'</span></div><div class="bbrm">';
-  ord.forEach(function(m,i){h+='<details class="bbrmo"'+(i===0?' open':'')+'><summary><b>'+esc(mn(m))+'</b><small class="mut">'+Object.keys(M[m]).reduce(function(a,k){return a+M[m][k].length},0)+' konu</small></summary>'+Object.keys(M[m]).map(function(k){var d=bbDers(k);return '<div class="bbrd" style="--dc:'+d.col+'"><b>'+esc(d.s)+'</b><span>'+M[m][k].map(esc).join(' · ')+'</span></div>'}).join('')+'</details>'});
-  if(rw>0)h+='<details class="bbrmo"><summary><b>'+esc(mn(rS.slice(0,7)))+' → '+esc(mn(end.slice(0,7)))+'</b><small class="mut">'+(BBD.sch?'tekrar':'tekrar ve deneme dönemi')+'</small></summary><p class="mut" style="margin:6px 0">'+(BBD.sch?'Yılın konularını genel tekrar, yazılı hazırlık ve haftalık karma soru çözümü.':'Haftada 2 genel deneme, deneme analizine göre zayıf konu tekrarı, son 2 hafta yalnız deneme ve hafif tekrar.')+'</p></details>';
-  return h+'</div><p class="mut" style="margin:8px 0 0;font-size:12.5px">Konu tamamlandıkça (● işaretlenince) harita kendiliğinden yeniden dağıtılır. Haftalık programı ✨ Asistan bu sıraya göre kurar.</p></div>'}
+/* ---------- yıllık yol haritası (veri: lgs.js bbRoadData) ---------- */
+function bbRoad(st){var R=bbRoadData(st,(bbS().kt||{})[st.id]||{});if(!R)return '';var mn=function(m){return new Date(m+'-15T12:00').toLocaleDateString('tr-TR',{month:'long',year:'numeric'})};
+  if(!R.n)return '<div class="card bbroad"><div class="sec">🗺 Yol haritası</div><p class="mut">Tüm konular tamamlandı. Kalan '+R.wk+' hafta tekrar ve deneme ile geçer.</p></div>';
+  var h='<div class="card bbroad"><div class="sec">🗺 Yol haritası <span class="mut">· '+esc(mufPfTx(BBD.pf||bbPfOf(st)))+' · '+new Date(R.end+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+'’e '+R.wk+' hafta</span></div>'+
+   '<div class="bbrph"><span><b>'+R.kw+' hafta</b> konu</span>'+(R.rw>0?'<span><b>'+R.rw+' hafta</b> '+(BBD.sch?'tekrar ve yıl sonu':'tekrar + deneme')+'</span>':'')+'<span><b>'+R.n+'</b> konu kaldı · haftada ~'+Math.max(1,Math.round(R.n/R.kw))+'</span></div><div class="bbrm">';
+  R.mo.forEach(function(M,i){h+='<details class="bbrmo"'+(i===0?' open':'')+'><summary><b>'+esc(mn(M.m))+'</b><small class="mut">'+M.n+' konu</small></summary>'+M.ds.map(function(x){var d=bbDers(x.k);return '<div class="bbrd" style="--dc:'+d.col+'"><b>'+esc(d.s)+'</b><span>'+x.L.map(function(k){return esc(k.kn)+(k.s===1?' ◐':'')}).join(' · ')+'</span></div>'}).join('')+'</details>'});
+  if(R.rw>0)h+='<details class="bbrmo"><summary><b>'+esc(mn(R.rs.slice(0,7)))+' → '+esc(mn(R.end.slice(0,7)))+'</b><small class="mut">'+(BBD.sch?'tekrar':'tekrar ve deneme dönemi')+'</small></summary><p class="mut" style="margin:6px 0">'+esc(R.rtx)+'</p></details>';
+  return h+'</div><p class="mut" style="margin:8px 0 0;font-size:12.5px">Konu tamamlandıkça (● işaretlenince) harita kendiliğinden yeniden dağıtılır. Haftalık programı ✨ Asistan bu sıraya göre kurar. Öğrenci ve veli de bu haritayı kendi ekranında görür.</p></div>'}
 function bbRoadCss(){return '.bbroad .bbrph{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px}.bbroad .bbrph span{background:rgba(255,214,90,.18);border-radius:12px;padding:6px 10px;font-size:13px}.bbroad .bbrm{display:grid;gap:6px}.bbrmo{border:1px solid var(--bd);border-radius:14px;padding:8px 12px;background:#fff}.bbrmo summary{cursor:pointer;display:flex;align-items:center;gap:10px;list-style:none}.bbrmo summary::-webkit-details-marker{display:none}.bbrmo summary small{margin-left:auto}.bbrd{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--bd);font-size:13.5px}.bbrd:first-of-type{border-top:0}.bbrd b{color:var(--dc);font-weight:700}'}
 
 /* ===== BireBir Kütüphanesi · ortak çekirdek (koç + öğrenci) =====
