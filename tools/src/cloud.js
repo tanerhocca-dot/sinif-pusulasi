@@ -7,7 +7,7 @@ import {
 } from 'firebase/auth';
 import {
   initializeFirestore, persistentLocalCache, persistentSingleTabManager,
-  doc, getDoc, setDoc, deleteDoc, collection, getDocs, waitForPendingWrites
+  doc, getDoc, setDoc, deleteDoc, collection, getDocs, waitForPendingWrites, writeBatch
 } from 'firebase/firestore';
 import { PKEY, PCACHE, portalId, portalSession, portalLogin, renderPortal, I } from './portal_view.js';
 
@@ -167,18 +167,28 @@ const dbAdapter = {
         // Firestore belge sınırı 1 MB: büyük "data" metni parçalara bölünür
         const PART = 400000;
         return {
+          // Parçalar sürüm adlı (id__<v>_<i>) ve TEK atomik yazımla (writeBatch) yazılır: farklı yazımların
+          // parçaları asla karışmaz. Eski uygulamalar için eski adlı parçalar (id__<i>) da aynı yazımda güncellenir.
           get: async () => {
-            const s = wrapSnap(await getDoc(r)), d = s.exists ? s.data() : null;
-            if (!d || !d.parts) return s;
-            let txt = '';
-            for (let i = 0; i < d.parts; i++) { const p = await getDoc(doc(fs, path, id + '__' + i)); txt += (p.exists() && p.data().t) || ''; }
-            return { id: s.id, exists: true, data: () => ({ data: txt }) };
+            for (let tr = 0; tr < 3; tr++) {
+              const s = wrapSnap(await getDoc(r)), d = s.exists ? s.data() : null;
+              if (!d || !d.parts) return s;
+              let txt = '', miss = false;
+              for (let i = 0; i < d.parts; i++) { const p = await getDoc(doc(fs, path, id + '__' + (d.v ? d.v + '_' : '') + i)); if (!p.exists()) { miss = true; break; } txt += p.data().t || ''; }
+              if (!miss) { try { JSON.parse(txt); return { id: s.id, exists: true, data: () => ({ data: txt }) }; } catch (e) {} }
+              await new Promise(z => setTimeout(z, 700 * (tr + 1)));
+            }
+            throw new Error('parca-okunamadi');
           },
           set: async o => {
             if (o && typeof o.data === 'string' && o.data.length > PART) {
-              const n = Math.ceil(o.data.length / PART);
-              for (let i = 0; i < n; i++) await setDoc(doc(fs, path, id + '__' + i), { t: o.data.slice(i * PART, (i + 1) * PART) });
-              return setDoc(r, { parts: n, at: Date.now() });
+              let old = null; try { const c = await getDoc(r); old = c.exists() ? c.data() : null; } catch (e) {}
+              const n = Math.ceil(o.data.length / PART), v = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), b = writeBatch(fs);
+              for (let i = 0; i < n; i++) { const t = o.data.slice(i * PART, (i + 1) * PART); b.set(doc(fs, path, id + '__' + v + '_' + i), { t }); b.set(doc(fs, path, id + '__' + i), { t }); }
+              b.set(r, { parts: n, v, at: Date.now() });
+              await b.commit();
+              if (old && old.v && old.v !== v) setTimeout(() => { for (let i = 0; i < (old.parts || 0); i++) deleteDoc(doc(fs, path, id + '__' + old.v + '_' + i)).catch(() => {}); }, 90000);
+              return;
             }
             return setDoc(r, o);
           },
