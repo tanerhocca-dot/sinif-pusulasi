@@ -1320,6 +1320,12 @@ html body #tb .tbwc{background:#FBF8F2;border-color:var(--l)}
 .hd .hul[hidden]{display:none}
 #spAB[data-l]{background-color:#fff!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;color:transparent!important}
 #spAB[data-l]>*{visibility:hidden}
+/* öğretmen logosu: beyaz kenarlı çıkartma */
+#spAB[data-l],.hd .in img.hul{width:46px!important;height:46px!important;min-width:46px!important;border-radius:50%!important;border:3px solid #fff!important;object-fit:cover;box-shadow:0 0 0 1px rgba(60,45,15,.10),0 6px 14px -5px rgba(60,40,10,.38),0 2px 3px rgba(60,40,10,.12)!important;transform:rotate(-6deg);transition:transform .25s cubic-bezier(.2,1.4,.4,1),box-shadow .25s;padding:0!important}
+#spAB[data-l]{position:relative;overflow:visible!important}#spAB[data-l]::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:linear-gradient(135deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 38%);pointer-events:none;visibility:visible}
+#spAB[data-l]:hover,.hd .in img.hul:hover{transform:rotate(0) scale(1.06);box-shadow:0 0 0 1px rgba(60,45,15,.10),0 10px 20px -6px rgba(60,40,10,.42)!important}
+@media(max-width:599px){#spAB[data-l],.hd .in img.hul{width:40px!important;height:40px!important;min-width:40px!important;border-width:2.5px!important}}
+html body.mbar header.hd #spAB[data-l]{width:40px!important;height:40px!important;min-width:40px!important}
 @media(max-width:599px){.hd .hun{font-size:12.5px;max-width:34vw}.hd .in img.hul{width:36px!important;height:36px!important}}
 #spIntro .s{font:700 21px/1.2 Kalam,'Bradley Hand','Segoe Print',cursive!important;letter-spacing:0!important;color:#1E1D1A!important;margin-top:-12px!important;transform:rotate(-2deg);animation:spiTx .5s ease .55s both}
 #kF{width:100%}
