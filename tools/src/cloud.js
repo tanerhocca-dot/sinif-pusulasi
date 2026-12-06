@@ -359,6 +359,27 @@ const css = `
 #spL .spdemo b{background:linear-gradient(135deg,#FFDE6A,#F5A524)!important;color:#1E1D1A!important}#spL .spdemo em{color:#B07000!important}
 #spL .spfoot{color:#A39C8E!important;font-weight:500!important}
 #spL .splogo img{box-shadow:0 14px 30px -10px rgba(70,52,16,.45),0 0 0 4px rgba(255,255,255,.9)!important}
+/* Telefon: giriş ekranı kaydırmasız (6 Aralık 2026) */
+@media(max-width:599px){
+#spL{padding:calc(8px + env(safe-area-inset-top,0px)) 12px calc(8px + env(safe-area-inset-bottom,0px))!important}
+#spL .spwrap{min-height:100%;justify-content:center;gap:0!important}
+#spL .spartm{width:auto!important;height:clamp(110px,calc(100dvh - 590px),210px)!important;max-width:86vw;margin:0 auto -8px!important}
+#spL .spbx{margin:0!important;padding:16px 14px 12px!important;border-radius:24px!important}
+#spL .sphd{margin-bottom:10px!important;gap:10px!important}#spL .sphd .splogo,#spL .sphd>img,#spL .sphd>span:first-child{transform:scale(.82);transform-origin:left center}
+#spL .sphd h2{font-size:19px!important}#spL .sphd small{font-size:12.5px!important}
+#spL .sptabs{margin-bottom:10px!important}#spL .sptabs button{padding-top:6px!important;padding-bottom:6px!important}
+#spL #spTF>p{display:none!important}#spL #spPT{font-size:12.5px!important;margin:0 0 8px!important}
+#spL .spf{margin-bottom:8px!important}#spL .spf input{height:46px!important;min-height:0!important}
+#spL .sprow{margin:-2px 0 4px!important}
+#spL .spy{height:48px!important;min-height:0!important;margin-top:4px!important}
+#spL .spg{height:42px!important;min-height:0!important;margin-top:8px!important}
+#spL .spor{margin:8px 0!important}
+#spL .spdemo{padding:8px 12px!important}#spL .spdemo small{display:none!important}
+#spL .spfoot{display:none!important}
+}
+@media(max-width:599px) and (max-height:700px){#spL .spartm{display:none!important}#spL .spbx{margin:auto 0!important}}
+@media(max-width:599px) and (max-height:620px){#spL .sphd{display:none!important}}
+@media(max-width:599px){html:has(#spL),body:has(#spL){overflow:hidden!important;height:100%!important;overscroll-behavior:none}#spL{overscroll-behavior:contain}#spL .sper:empty{display:none!important}}
 `;
 function showLogin() {
   if (document.getElementById('spL')) return;
