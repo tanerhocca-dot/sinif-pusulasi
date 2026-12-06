@@ -582,7 +582,7 @@ if (PS) {
   const out = () => { try { localStorage.removeItem(PKEY); localStorage.removeItem(PCACHE); localStorage.removeItem('sp-portal-lib'); } catch (e) {} location.reload(); };
   const saveAv = async spec => { await setDoc(doc(fs, 'avreq', PS.id), { av: spec, at: Date.now() }); };
   const lib = { load: async () => { const s = await getDoc(doc(fs, 'bkreq', PS.id)); if (!s.exists()) return null; try { const v = JSON.parse(s.data().j || '[]'); return Array.isArray(v) ? v : null; } catch (e) { return null; } }, save: async L => { await setDoc(doc(fs, 'bkreq', PS.id), { j: JSON.stringify(L), at: Date.now() }); } };
-  const show = x => { try { const ro = x.role || PS.role; window.SPPushCtx = { pid: PS.id, role: ro }; renderPortal(JSON.parse(x.d), ro, x.at, out, refresh, ro === 'o' ? saveAv : null, ro === 'o' ? lib : null); } catch (e) { console.warn(e); } };
+  const show = x => { try { const ro = x.role || PS.role, k = ro + '|' + x.at + '|' + (x.d || '').length; if (show.k === k && document.getElementById('spP')) return; show.k = k; window.SPPushCtx = { pid: PS.id, role: ro }; renderPortal(JSON.parse(x.d), ro, x.at, out, refresh, ro === 'o' ? saveAv : null, ro === 'o' ? lib : null); } catch (e) { console.warn(e); } };
   const refresh = async () => {
     try {
       const s = await getDoc(doc(fs, 'portal', PS.id));
@@ -600,7 +600,8 @@ if (PS) {
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const hadCtrl = !!navigator.serviceWorker.controller;
   let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl && !reloaded) { reloaded = true; location.reload(); } });
+  // güncelleme gelince sayfa kullanılırken yenilenmesin: sekme arka plana geçince yenile
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtrl || reloaded) return; reloaded = true; if (document.visibilityState === 'hidden') location.reload(); else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') location.reload(); }); });
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(e => console.warn('sw', e)));
