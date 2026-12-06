@@ -287,6 +287,12 @@ body.spport,html.spport{background:#F5F2EC!important}
 @media(prefers-reduced-motion:reduce){#spP .mcn{animation:none!important}}
 .pp-w{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))!important}
 }
+#spP .pp-nav,#spP .pp-nav *,#ppCm,#ppCm *{-webkit-tap-highlight-color:transparent!important}
+#spP .pp-nav button,#ppCm button{outline:none!important;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#spP .pp-nav button:focus-visible{box-shadow:0 0 0 2px #F5B82E!important}
+#spP .pp-nav button .pp-i{transition:transform .18s cubic-bezier(.3,1.6,.5,1)}#spP .pp-nav button.prs .pp-i{transform:scale(.86)}
+#spP .pp-nav .pp-cmp{transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}#spP .pp-nav .pp-cmp.prs{transform:scale(.88)}
+#ppCm .cmg button{transition:transform .16s cubic-bezier(.3,1.6,.5,1)}#ppCm .cmg button.prs{transform:scale(.94)}
 #ppCm{position:fixed;inset:0;z-index:39;background:rgba(30,29,26,.28);display:flex;align-items:flex-end;padding:0 10px calc(96px + env(safe-area-inset-bottom,0px))}
 #ppCm .cmb{width:min(600px,100%);margin:0 auto;background:#fff;border:1px solid rgba(48,38,16,.08);border-radius:28px;padding:14px 14px 12px;box-shadow:0 2px 6px rgba(48,38,16,.05),0 28px 60px -24px rgba(70,52,16,.45);animation:ppUp .22s cubic-bezier(.2,.9,.25,1);color:#1E1D1A}
 @keyframes ppUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}

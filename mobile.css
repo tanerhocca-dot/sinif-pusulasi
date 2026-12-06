@@ -317,3 +317,16 @@
   #mmore .mit:active .mi{transform:scale(.94)}
 }
 @media (max-width:360px){#mnav #nav{grid-template-columns:1fr 1fr 66px 1fr 1fr!important}#mnav #nav>button.mcmp{width:60px!important;height:60px!important}#mnav .mcr{width:46px;height:46px}#mmore .mgrid{gap:2px}}
+
+/* Dokunma: mavi kare (hayalet vurgu) yok, basma efekti (6 Aralık 2026) */
+#mnav,#mnav *,#mmore,#mmore *{-webkit-tap-highlight-color:transparent!important}
+#mnav #nav>button,#mmore button{outline:none!important;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#mnav #nav>button:focus-visible{box-shadow:0 0 0 2px #F5B82E!important}
+#mnav #nav>button .ni,#mnav #nav>button .ni img.bbni{transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+#mnav #nav>button.prs .ni{transform:scale(.86)}
+#mnav #nav>button[data-t="bb"].prs .ni img.bbni{transform:scale(.8) rotate(-10deg)}
+#mnav #nav>button.mcmp{transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .25s!important}
+#mnav #nav>button.mcmp.prs{transform:scale(.88)!important}
+#mnav #nav>button.mcmp.prs .mcr{filter:brightness(.97)}
+#mmore .mac,#mmore .mit .mi{transition:transform .16s cubic-bezier(.3,1.6,.5,1)}
+#mmore .mac.prs{transform:scale(.94)}#mmore .mit.prs .mi{transform:scale(.88)}

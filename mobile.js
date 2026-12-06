@@ -75,6 +75,28 @@
   }
   function closeMore() { if (sheet) sheet.hidden = true; if (document.body.classList.contains('mcopen')) document.body.classList.remove('mcopen'); } // koşulsuz remove gövde gözlemcisini sonsuz döngüye sokar
 
+  /* Basma efekti + titreşim: Android'de navigator.vibrate; iPhone'da (iOS 18+) gizli "switch" kutusu dokunsal geri bildirim verir */
+  var hapL = null;
+  function haptic(ms) {
+    try {
+      if (navigator.vibrate) { navigator.vibrate(ms || 10); return; }
+      if (/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) {
+        if (!hapL) { hapL = document.createElement('label'); hapL.setAttribute('aria-hidden', 'true'); hapL.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none'; var c = document.createElement('input'); c.type = 'checkbox'; c.setAttribute('switch', ''); c.tabIndex = -1; hapL.appendChild(c); document.body.appendChild(hapL); }
+        hapL.click();
+      }
+    } catch (e) {}
+  }
+  window.SPHaptic = haptic;
+  function pressOn(e) {
+    var b = e.target.closest && e.target.closest('#mnav #nav>button,#mmore .mac,#mmore .mit,#spP .pp-nav button,#ppCm .cmg button');
+    if (!b) return;
+    b.classList.add('prs');
+    haptic(b.classList.contains('mcmp') || b.classList.contains('pp-cmp') ? 14 : 8);
+  }
+  function pressOff() { var l = document.querySelectorAll('.prs'); for (var i = 0; i < l.length; i++) l[i].classList.remove('prs'); }
+  document.addEventListener('pointerdown', pressOn, { passive: true, capture: true });
+  ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, function () { setTimeout(pressOff, 90); }, { passive: true, capture: true }); });
+
   function toBar() {
     var n = nav(); if (!n) return;
     if (!bar) { bar = document.createElement('div'); bar.id = 'mnav'; }
