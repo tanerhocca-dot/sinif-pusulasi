@@ -382,6 +382,36 @@ body.spport,html.spport{background:#F5F2EC!important}
 #spP .pp-tabs button,#spP .pp-nav button{color:var(--mut)!important;font-weight:600!important}
 #spP .pp-tabs button.on,#spP .pp-nav button.on{background:var(--gold)!important;color:#1E1D1A!important;box-shadow:0 8px 18px -10px rgba(200,130,10,.85)!important}
 #spP .pp-nav{background:rgba(255,255,255,.86)!important;border:1px solid var(--bdw)!important;box-shadow:0 12px 30px -12px rgba(70,52,16,.30)!important}
+/* alt çubuk v3: kenarlarda 4 sekme, ortada dönen pusula (öğretmen uygulamasıyla aynı) */
+#spP .pp-cmp{display:none}
+@media(max-width:899px){
+#spP .pp-nav{grid-auto-flow:row!important;grid-template-columns:1fr 1fr 74px 1fr 1fr!important;align-items:center;padding:4px 6px!important;border-radius:28px!important;background:rgba(255,255,255,.95)!important;-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:0 1px 1px rgba(48,38,16,.04),0 18px 40px -18px rgba(70,52,16,.42)!important}
+#spP .pp-nav button{padding:8px 0 7px!important;font-size:11px!important;border-radius:22px!important}
+#spP .pp-nav button.on{background:none!important;box-shadow:none!important;color:#1E1D1A!important;font-weight:700!important}
+#spP .pp-nav button.on .pp-i{background:rgba(255,214,90,.38);border-radius:14px;padding:3px 11px;box-sizing:content-box}
+#spP .pp-nav .pp-cmp{display:grid;place-items:center;width:66px;height:66px;margin:-30px auto 0;padding:0!important;border-radius:50%!important;background:radial-gradient(circle at 50% 30%,#FFFDF6,#F6EEDB)!important;box-shadow:0 0 0 5px #fff,0 0 0 6px rgba(48,38,16,.07),0 14px 26px -10px rgba(120,80,10,.55)!important;position:relative}
+#spP .pp-nav .pp-cmp.on,#spP.ppcm .pp-nav .pp-cmp{box-shadow:0 0 0 4px #fff,0 0 0 7px #F5B82E,0 14px 26px -10px rgba(120,80,10,.6)!important}
+#spP .pp-cmp svg{width:50px;height:50px;display:block}
+#spP .pp-cmp .pp-bdg{position:absolute;top:2px;right:2px}
+#spP .mcn{transform-box:view-box;transform-origin:50% 50%;animation:ppWob 5s ease-in-out infinite}
+#spP.ppcm .pp-cmp .mcn{animation:ppSpin .9s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes ppWob{0%,100%{transform:rotate(-12deg)}18%{transform:rotate(16deg)}32%{transform:rotate(-6deg)}46%{transform:rotate(9deg)}60%{transform:rotate(-3deg)}75%{transform:rotate(4deg)}}
+@keyframes ppSpin{from{transform:rotate(0)}to{transform:rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){#spP .mcn{animation:none!important}}
+.pp-w{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))!important}
+}
+#ppCm{position:fixed;inset:0;z-index:39;background:rgba(30,29,26,.28);display:flex;align-items:flex-end;padding:0 10px calc(96px + env(safe-area-inset-bottom,0px))}
+#ppCm .cmb{width:min(600px,100%);margin:0 auto;background:#fff;border:1px solid rgba(48,38,16,.08);border-radius:28px;padding:14px 14px 12px;box-shadow:0 2px 6px rgba(48,38,16,.05),0 28px 60px -24px rgba(70,52,16,.45);animation:ppUp .22s cubic-bezier(.2,.9,.25,1);color:#1E1D1A}
+@keyframes ppUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+#ppCm .cmh{display:flex;align-items:center;gap:10px;padding:2px 2px 6px}#ppCm .cmh svg{width:30px;height:30px}#ppCm .cmh b{flex:1;font-size:18px;font-weight:700}
+#ppCm .cmx{width:34px;height:34px;border:0;border-radius:50%;background:#F6F2EA;color:#7D786E;font:inherit;font-weight:700;cursor:pointer}
+#ppCm .cms{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9A9384;margin:10px 4px 7px}
+#ppCm .cmg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#ppCm .cmg button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 9px;border:1px solid rgba(48,38,16,.07);border-radius:18px;background:#FBF8F2;font:inherit;font-size:12px;font-weight:600;color:#1E1D1A;cursor:pointer;position:relative}
+#ppCm .cmg button .pp-i{width:22px;height:22px}
+#ppCm .cmg button.on{background:linear-gradient(135deg,#FFDE6A,#F5A524);border-color:transparent}
+#ppCm .cma button{background:linear-gradient(160deg,#FFFBEF,#FFF3D2);border-color:rgba(233,180,60,.28)}
+#ppCm .cmg .pp-bdg{position:absolute;top:6px;right:calc(50% - 22px)}
 #spP .pp-ib{background:#fff!important;border:1px solid var(--bdw)!important;color:var(--tx)!important}
 #spP .pp-btn{background:var(--gold)!important;color:#1E1D1A!important;font-weight:700!important;box-shadow:0 8px 18px -10px rgba(200,130,10,.85)!important}
 #spP .pp-id{background:#fff!important;border:1px solid var(--bdw)!important}
@@ -505,7 +535,12 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   let h = `<div class="pp-w"><div class="pp-top2"><div class="pp-tin"><div class="pp-brand">${ic ? `<img src="${ic}" alt="">` : ''}<div><small>${lab.toLocaleUpperCase('tr-TR')}</small><b>${PTAB === 'oz' ? 'Sınıf Pusulası' : esc(D.name || 'Sınıf Pusulası')}</b></div></div><div class="pp-tabs" role="navigation" aria-label="Bölümler">${tb.replace(/<em>/g, '<span>').replace(/<\/em>/g, '</span>')}</div><div class="pp-acts"><button class="pp-ib" data-pp="nt" aria-label="Bildirimler${NBN ? ' (' + NBN + ' yeni)' : ''}" title="Bildirimler">${I('bell')}${NBN ? `<span class="pp-bdg">${NBN > 99 ? '99+' : NBN}</span>` : ''}</button><button class="pp-ib" data-pp="re" aria-label="Yenile" title="Yenile">${I('reset')}</button><button class="pp-ib" data-pp="out" aria-label="Çıkış" title="Çıkış">${I('out')}</button></div></div></div>`;
   h += `<div class="pp-sec${g2 ? ' pp-g2' : ''}">${body}</div>`;
   h += `<p class="pp-foot">${I('compass')}Bilgileri öğretmeniniz paylaşır, kayıt girdikçe güncellenir. ${veli ? 'Giriş bilgilerinizi kimseyle paylaşmayın.' : 'Şifreni kimseye söyleme.'}</p></div>`;
-  h += `<div class="pp-nav" role="navigation" aria-label="Bölümler">${tb}</div>`;
+  const EDGE = ['oz', 'od', 'nt', 'rz'], tbE = t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}" aria-current="${t[0] === PTAB ? 'page' : 'false'}">${I(t[1])}<em>${t[2]}</em></button>`;
+  const PCMP = '<svg viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="PcG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE9A3"/><stop offset=".5" stop-color="#F6C445"/><stop offset=".5" stop-color="#E0A020"/><stop offset="1" stop-color="#B57708"/></linearGradient></defs><circle cx="512" cy="512" r="400" fill="none" stroke="#1E1D1A" stroke-width="64"/><g fill="#1E1D1A" opacity=".55"><circle cx="512" cy="196" r="22"/><circle cx="828" cy="512" r="22"/><circle cx="512" cy="828" r="22"/><circle cx="196" cy="512" r="22"/></g><g class="mcn"><path d="M512 230 L598 512 L426 512Z" fill="url(#PcG)"/><path d="M426 512 L598 512 L512 794Z" fill="#1E1D1A"/></g><circle cx="512" cy="512" r="30" fill="#fff" stroke="#1E1D1A" stroke-width="12"/></svg>';
+  const eT = EDGE.map(k => tabs.find(t => t[0] === k)).filter(Boolean);
+  h += `<div class="pp-nav" role="navigation" aria-label="Bölümler">${tbE(eT[0])}${tbE(eT[1])}<button class="pp-cmp${EDGE.indexOf(PTAB) < 0 ? ' on' : ''}" data-pp="cm" aria-label="Pusula: bütün bölümler">${PCMP}${NBN ? `<span class="pp-bdg">${NBN > 99 ? '99+' : NBN}</span>` : ''}</button>${tbE(eT[2])}${tbE(eT[3])}</div>`;
+  const cmSheet = () => `<div id="ppCm"><div class="cmb" role="menu"><div class="cmh">${PCMP}<b>Pusula</b><button class="cmx" data-pp="cmx" aria-label="Kapat">✕</button></div><div class="cms">Bölümler</div><div class="cmg">${tabs.map(t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}">${I(t[1])}${t[2]}</button>`).join('')}</div><div class="cms">İşlemler</div><div class="cmg cma"><button data-pp="nt">${I('bell')}Bildirimler${NBN ? `<span class="pp-bdg">${NBN > 99 ? '99+' : NBN}</span>` : ''}</button><button data-pp="re">${I('reset')}Yenile</button><button data-pp="out">${I('out')}Çıkış</button></div></div></div>`;
+  const cmClose = () => { const o = el.querySelector('#ppCm'); if (o) o.remove(); el.classList.remove('ppcm'); };
   el.innerHTML = h;
   let sel = ex.length - 1;
   const drawEx = () => { const box = el.querySelector('#ppEx'); if (!box) return; box.innerHTML = examSec(ex, sel).replace('<h2>📊 Deneme sonuçları', '<h2 class="pp-ch" style="margin-top:2px">' + I('chart') + 'Deneme sonuçları'); const c = box.querySelector('.ex-chips .on'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); };
@@ -513,6 +548,9 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   if (PTAB === 'kt' && !veli && lib) libInit(el.querySelector('#ppLib'), lib);
   const again = () => renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib);
   el.onclick = ev => {
+    if (ev.target.id === 'ppCm') return cmClose();
+    const cb = ev.target.closest('[data-pp="cm"],[data-pp="cmx"]'); if (cb) { if (el.querySelector('#ppCm') || cb.dataset.pp === 'cmx') cmClose(); else { el.insertAdjacentHTML('beforeend', cmSheet()); el.classList.add('ppcm'); } return; }
+    if (ev.target.closest('#ppCm [data-go],#ppCm [data-pp]')) cmClose();
     const g = ev.target.closest('[data-go]'); if (g) { const v = g.dataset.go; if (v !== PTAB) { PTAB = v; try { sessionStorage.setItem('sp-ptab', v); } catch (e) {} again(); } el.scrollTop = 0; return; }
     const x = ev.target.closest('[data-ex]'); if (x) { const v = x.dataset.ex; sel = v === 'p' ? Math.max(0, sel - 1) : v === 'n' ? Math.min(ex.length - 1, sel + 1) : +v; drawEx(); return; }
     const b = ev.target.closest('[data-pp]'); if (!b) return;

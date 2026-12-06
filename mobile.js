@@ -1,17 +1,24 @@
 /* ================= SINIF PUSULASI · KÜÇÜK EKRAN DAVRANIŞI (≤599px) =================
-   Ana menüyü (#nav) telefonda alt çubuğa taşır, "Daha" düğmesi ve sayfası ekler.
+   Ana menüyü (#nav) telefonda alt çubuğa taşır; ortaya dönen pusula düğmesi ve pusula sayfası ekler.
    Uygulamanın kendi kodu #nav'ı kimliğiyle bulduğu için yer değiştirmesi bir şeyi bozmaz;
    tıklamalar document üzerinden yakalandığı için aynen çalışır. Geniş ekranda her şey eski yerine döner. */
 (function () {
   'use strict';
   var mq = window.matchMedia('(max-width:599px)');
   var home = null, homeNext = null, bar = null, sheet = null, obs = null;
-  var MORE = [
-    { t: 'kulup', n: 'Kulüp / DYK', s: 'Kulüpler ve destekleme kursları' },
-    { t: 'evrak', n: 'Evrak', s: 'Planlar, listeler, BEP, tutanaklar' },
-    { t: 'settings', n: 'Ayarlar', s: 'Profil, görünüm, yedek ve tanıtım' }
+  /* Alt çubuk: kenarlarda önemli başlıklar (Ana · Sınıf | Görev · BireBir), ortada dönen pusula.
+     Pusula: hızlı işlemler + bütün modüller (Kulüp/DYK, Rehberlik, Evrak, Ayarlar dahil). */
+  var MODS = [
+    { t: 'home', n: 'Ana Sayfa' }, { t: 'classes', n: 'Sınıflar' }, { t: 'kulup', n: 'Kulüp / DYK' }, { t: 'lists', n: 'Görevler' },
+    { t: 'guide', n: 'Rehberlik' }, { t: 'evrak', n: 'Evrak' }, { t: 'bb', n: 'BireBir' }, { t: 'settings', n: 'Ayarlar' }
   ];
-  var DOTS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
+  var ACTS = [
+    { a: 'fbDice', e: '🎲', n: 'Rastgele öğrenci' }, { a: 'fbOdul', e: '⭐', n: 'Ödül ver' }, { a: 'fbCeza', e: '⚠️', n: 'Yaptırım' },
+    { a: 'goNewList', e: '✅', n: 'Yeni takip' }, { a: 'fbInek', e: '📅', n: 'Çalışma programı' }, { a: 'fbTahta', e: '🖥️', n: 'Tahta ekranı' }
+  ];
+  var CMP = '<svg class="mcs" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="McG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE9A3"/><stop offset=".5" stop-color="#F6C445"/><stop offset=".5" stop-color="#E0A020"/><stop offset="1" stop-color="#B57708"/></linearGradient></defs>' +
+    '<circle cx="512" cy="512" r="400" fill="none" stroke="#1E1D1A" stroke-width="64"/><g fill="#1E1D1A" opacity=".55"><circle cx="512" cy="196" r="22"/><circle cx="828" cy="512" r="22"/><circle cx="512" cy="828" r="22"/><circle cx="196" cy="512" r="22"/></g>' +
+    '<g class="mcn"><path d="M512 230 L598 512 L426 512Z" fill="url(#McG)"/><path d="M426 512 L598 512 L512 794Z" fill="#1E1D1A"/></g><circle cx="512" cy="512" r="30" fill="#fff" stroke="#1E1D1A" stroke-width="12"/></svg>';
 
   function nav() { return document.getElementById('nav'); }
   function iconOf(t) {
@@ -20,22 +27,22 @@
   }
   function moreBtn() {
     var n = nav(); if (!n) return null;
-    var m = n.querySelector('.mmore');
+    var m = n.querySelector('.mcmp');
     if (!m) {
       m = document.createElement('button');
-      m.type = 'button'; m.className = 'mmore';
-      m.setAttribute('aria-label', 'Daha fazla');
-      m.innerHTML = '<span class="ni">' + DOTS + '</span><span class="ns">Daha</span>';
-      m.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openMore(); });
-      n.appendChild(m);
+      m.type = 'button'; m.className = 'mcmp';
+      m.setAttribute('aria-label', 'Pusula: bütün modüller ve hızlı işlemler');
+      m.innerHTML = '<span class="mcr">' + CMP + '</span>';
+      m.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); sheet && !sheet.hidden ? closeMore() : openMore(); });
     }
     return m;
   }
   function sync() {
     var n = nav(); if (!n || !bar || !bar.contains(n)) return;
     var m = moreBtn(); if (!m) return;
-    if (m !== n.lastElementChild) n.appendChild(m); // uygulama menüyü yeniden yazınca sona ekle
-    var on = MORE.some(function (x) { var b = n.querySelector('button[data-t="' + x.t + '"]'); return b && b.classList.contains('on'); });
+    var after = n.querySelector('button[data-t="classes"]');
+    if (after && after.nextSibling !== m) n.insertBefore(m, after.nextSibling); // uygulama menüyü yeniden yazınca yerine koy
+    var on = ['kulup', 'guide', 'evrak', 'settings'].some(function (t) { var b = n.querySelector('button[data-t="' + t + '"]'); return b && b.classList.contains('on'); });
     m.classList.toggle('on', on);
   }
   function openMore() {
@@ -49,18 +56,24 @@
           if (b) b.click();
           return;
         }
-        if (e.target === sheet) closeMore();
+        if (e.target.closest('[data-a]')) { closeMore(); return; } // hızlı işlem: uygulamanın kendi tıklama işleyicisi çalışır
+        if (e.target === sheet || e.target.closest('.mshx')) closeMore();
       });
       document.body.appendChild(sheet);
     }
     var n = nav();
-    sheet.innerHTML = '<div class="msh" role="menu">' + MORE.map(function (x) {
-      var on = n && n.querySelector('button[data-t="' + x.t + '"].on');
-      return '<button class="mit' + (on ? ' on' : '') + '" data-mt="' + x.t + '"><span class="mi">' + iconOf(x.t) + '</span><span><b>' + x.n + '</b><small>' + x.s + '</small></span></button>';
-    }).join('') + '</div>';
+    sheet.innerHTML = '<div class="msh" role="menu"><div class="mshh"><span class="mshc">' + CMP + '</span><b>Pusula</b><button class="mshx" aria-label="Kapat">✕</button></div>' +
+      '<div class="msec">Hızlı işlemler</div><div class="mact">' + ACTS.map(function (x) {
+        return '<button class="mac" data-a="' + x.a + '"><span>' + x.e + '</span><small>' + x.n + '</small></button>';
+      }).join('') + '</div>' +
+      '<div class="msec">Modüller</div><div class="mgrid">' + MODS.map(function (x) {
+        var on = n && n.querySelector('button[data-t="' + x.t + '"].on');
+        return '<button class="mit' + (on ? ' on' : '') + '" data-mt="' + x.t + '"><span class="mi">' + iconOf(x.t) + '</span><b>' + x.n + '</b></button>';
+      }).join('') + '</div></div>';
     sheet.hidden = false;
+    document.body.classList.add('mcopen');
   }
-  function closeMore() { if (sheet) sheet.hidden = true; }
+  function closeMore() { if (sheet) sheet.hidden = true; if (document.body.classList.contains('mcopen')) document.body.classList.remove('mcopen'); } // koşulsuz remove gövde gözlemcisini sonsuz döngüye sokar
 
   function toBar() {
     var n = nav(); if (!n) return;
@@ -76,7 +89,7 @@
     var n = nav();
     if (obs) obs.disconnect();
     if (n && bar && bar.contains(n) && home) { home.insertBefore(n, homeNext && homeNext.parentNode === home ? homeNext : null); }
-    var m = n && n.querySelector('.mmore'); if (m) m.remove();
+    var m = n && n.querySelector('.mcmp'); if (m) m.remove();
     if (bar && bar.parentNode) bar.remove();
     if (document.body.classList.contains('mbar')) { document.body.classList.remove('mbar'); document.documentElement.classList.remove('mbar'); refit(); }
     closeMore();
