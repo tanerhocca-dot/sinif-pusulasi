@@ -29,7 +29,7 @@ const fd = (d, o) => { try { return new Date(d + 'T12:00').toLocaleDateString('t
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 
 const CSS = `
-body.spport > *:not(#spP):not(#spL):not(#ppAvO):not(#sppO):not(#ppNbO):not(script):not(style){display:none!important}
+body.spport > *:not(#spP):not(#spIntro):not(#spL):not(#ppAvO):not(#sppO):not(#ppNbO):not(script):not(style){display:none!important}
 body.spport,html.spport{background:#FFF7D9;overflow:hidden!important}
 #spP{position:fixed;inset:0;z-index:9000;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:linear-gradient(180deg,#BFE0FA,#DCEBFB 220px,#FFF7D9 520px);color:#25406B;font-family:Nunito,system-ui,-apple-system,sans-serif;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(30px + env(safe-area-inset-bottom,0px))}
 #spP *{box-sizing:border-box}#spP svg,#spP img{max-width:100%}#spP .pp-hero>div{min-width:0!important}#spP .pp-hero h1,#spP .pp-hero p{overflow-wrap:anywhere}
