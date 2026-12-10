@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pusula Kütüphanesi · Sınıf Pusulası</title>
+<meta name="theme-color" content="#F5F2EC">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="config.js"></script>
+<style>
+@font-face{font-family:BBUI;src:url(fonts/pjs-400.woff2) format("woff2");font-weight:100 499;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:BBUI;src:url(fonts/pjs-400-ext.woff2) format("woff2");font-weight:100 499;font-display:swap;unicode-range:U+0100-024F}
+@font-face{font-family:BBUI;src:url(fonts/pjs-600.woff2) format("woff2");font-weight:500 799;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:BBUI;src:url(fonts/pjs-600-ext.woff2) format("woff2");font-weight:500 799;font-display:swap;unicode-range:U+0100-024F}
+@font-face{font-family:BBUI;src:url(fonts/pjs-700.woff2) format("woff2");font-weight:800 1000;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:BBUI;src:url(fonts/pjs-700-ext.woff2) format("woff2");font-weight:800 1000;font-display:swap;unicode-range:U+0100-024F}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(1000px 420px at 50% -200px,rgba(255,214,90,.30),transparent 70%) no-repeat,#F5F2EC;color:#1E1D1A;font-family:BBUI,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+/* salon arayüzü bu sayfada Plus Jakarta ile */
+.kuo,.kuo *{font-family:BBUI,system-ui,sans-serif!important}
+#pk{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.pkc{width:min(460px,100%);background:#fff;border:1px solid rgba(48,38,16,.09);border-radius:28px;box-shadow:0 2px 6px rgba(48,38,16,.05),0 30px 60px -28px rgba(70,52,16,.40);overflow:hidden}
+.pkh{position:relative;height:170px;background:#E9DCC6 url(kutup/salon-pk-s.webp) 50% 58%/cover no-repeat}
+.pkh::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,0) 40%,#fff 100%)}
+.pkb{padding:4px 22px 22px;position:relative}
+.pkl{display:flex;align-items:center;gap:12px;margin-top:-34px;position:relative;z-index:1}
+.pkl img{width:58px;height:58px;border-radius:18px;box-shadow:0 0 0 4px #fff,0 10px 22px -10px rgba(70,52,16,.5)}
+.pkl b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em}.pkl small{display:block;color:#7D786E;font-weight:600;font-size:13px;margin-top:2px}
+.pkn{display:flex;align-items:center;gap:8px;margin:16px 0 4px;padding:10px 12px;background:#FBF8F2;border:1px solid rgba(48,38,16,.07);border-radius:16px;font-weight:600;font-size:14px}
+.pkn i{width:9px;height:9px;border-radius:50%;background:#2FB27A;box-shadow:0 0 0 4px rgba(47,178,122,.18);flex:none}.pkn.off i{background:#C9C2B4;box-shadow:none}
+.pkf{display:block;margin:14px 0 0}.pkf span{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9A9384;margin-bottom:6px}
+.pkf input{width:100%;height:50px;border-radius:16px;border:1px solid rgba(48,38,16,.12);background:#F6F2EA;padding:0 14px;font:600 16px BBUI,system-ui,sans-serif;color:#1E1D1A;outline:none}
+.pkf input:focus{background:#fff;border-color:#F5A524;box-shadow:0 0 0 4px rgba(245,165,36,.18)}
+.pkbt{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;margin-top:14px;border:0;border-radius:18px;background:linear-gradient(135deg,#FFDE6A,#F5A524);color:#1E1D1A;font:800 16px BBUI,system-ui,sans-serif;cursor:pointer;box-shadow:0 12px 24px -12px rgba(200,130,10,.85);-webkit-tap-highlight-color:transparent}
+.pkbt:active{transform:scale(.97)}.pkbt[disabled]{opacity:.6}
+.pkbt.g{background:#fff;border:1px solid rgba(48,38,16,.12);box-shadow:none;font-weight:700;height:46px;margin-top:10px}
+.pkm{font-size:12.5px;color:#7D786E;line-height:1.45;margin:12px 0 0;text-align:center}
+.pke{margin-top:12px;background:#FDE7E3;color:#9C2F24;border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:600}
+/* misafir: tepki gönderemez */
+body.kug .kupop .kurxs,body.kug .kupop [data-ku="rx"]{display:none!important}
+</style>
+</head>
+<body>
+<div id="pk"></div>
+<script>
+/* ===== Pusula Kütüphanesi · Sınıf Pusulası =====
+   Giriş: #r=<oda>&i=<üye>&n=<ad>&rl=<o|v>  (öğrenci/veli sayfasından)  ·  #r=<oda>&g=1  (açık bağlantı, misafir)
+   Veri: kroom/{oda} (öğretmen yazar) · kroom/{oda}/m/{üye} (öğretmen yazar) · kroom/{oda}/u/{üye} (giren kişi yazar).
+   Misafir üyelik belgesi olmadan, yalnız oda "pub" (açık bağlantı) iken ve "g" ile başlayan kimlikle yazabilir. */
+var Q={};(location.hash.slice(1)||'').split('&').forEach(function(p){var i=p.indexOf('=');if(i>0)Q[decodeURIComponent(p.slice(0,i))]=decodeURIComponent(p.slice(i+1))});
+var GUEST=!!(Q.g&&Q.r&&!Q.i);
+function bbEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var esc=bbEsc;
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function wk0(d){var x=new Date((d||today())+'T12:00');x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function uid(){return Math.random().toString(36).slice(2,9)}
+function tasks(){return []}function logs(){return []}function bbTaskLog(){return null}function chats(){return []}
+var PEND={m:[]};function saveP(){}function push(){}function refresh(){}
+var BBD={d:[{k:'tr',n:'Türkçe'},{k:'mat',n:'Matematik'},{k:'fen',n:'Fen Bilimleri'},{k:'sos',n:'Sosyal Bilgiler'},{k:'ing',n:'İngilizce'},{k:'din',n:'Din Kültürü'},{k:'kit',n:'Kitap okuma'},{k:'odv',n:'Ödev'},{k:'dig',n:'Diğer'}]};
+var KONU={tr:['Okuma','Paragraf','Sözcükte anlam','Cümlede anlam','Yazım ve noktalama','Dil bilgisi','Yazma'],mat:['Problemler','Sayılar','Kesirler','Geometri','Ödev','Tekrar'],fen:['Konu tekrarı','Deney raporu','Soru çözümü'],sos:['Konu tekrarı','Soru çözümü','Harita'],ing:['Kelime','Okuma','Dinleme','Gramer'],din:['Konu tekrarı','Soru çözümü'],kit:['Roman','Hikâye','Bilgi kitabı','Şiir'],odv:['Okul ödevi','Proje','Performans görevi'],dig:['Serbest çalışma']};
+function bbDers(k){var d=BBD.d.find(function(x){return x.k===k})||{k:k,n:k||'Ders'};return {k:d.k,n:d.n,konu:KONU[d.k]||[]}}
+function knOpts(ds,c){return '<option value="">— Konu seç —</option>'+bbDers(ds).konu.map(function(k){return '<option'+(k===c?' selected':'')+'>'+esc(k)+'</option>'}).join('')}
+function beep(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;var c=beep.c||(beep.c=new A()),o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(880,c.currentTime);g.gain.setValueAtTime(.12,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.5);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.5)}catch(e){}}
+function toast(m){if(typeof kuToast==='function')kuToast(bbEsc(m))}
+function logSheet(o){var dk=o&&o.dk||0;try{var k='pk-log-'+(SES&&SES.id),L=JSON.parse(localStorage.getItem(k)||'[]');L.push({d:today(),ds:o.ds,kn:o.kn,dk:dk});localStorage.setItem(k,JSON.stringify(L.slice(-200)))}catch(e){}kuToast('✅ '+dk+' dakikalık etüt kaydedildi. Harika iş!')}
+var DOC=null,SES=null;
+function draw(){pkHome()}
+</script>
+<script>
+/*@@CORE@@*/
+</script>
+<script>
+/* ---------- Pusula Kütüphanesi: açılış ---------- */
+function pkLs(k,v){var key='pk-'+k;if(v===undefined){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}try{localStorage.setItem(key,JSON.stringify(v))}catch(e){}}
+function pkRid(n){var a='abcdefghijkmnpqrstuvwxyz23456789',s='',r=crypto.getRandomValues(new Uint8Array(n));for(var i=0;i<r.length;i++)s+=a[r[i]%a.length];return s}
+function pkBack(){if(Q.b){location.href=Q.b;return}if(history.length>1)history.back();else location.href='./'}
+var PKN=null,PKR=null;
+async function pkPeek(){if(!Q.r)return;try{var r=await Promise.all([kuGet('kroom/'+Q.r),kuList('kroom/'+Q.r+'/u')]);PKR=r[0]||null;PKN=r[1]?kuPres(r[1]).length:0}catch(e){PKR=null;PKN=null}var el=document.getElementById('pkn');if(el)el.outerHTML=pkCnt()}
+function pkCnt(){var on=PKN!=null;return '<div class="pkn'+(on&&PKN?'':' off')+'" id="pkn"><i></i>'+(!on?'Salon bilgisi alınıyor…':PKN?PKN+' kişi şu an salonda çalışıyor':'Salon şu an boş · ilk gelen sen ol')+'</div>'}
+function pkHome(){var el=document.getElementById('pk');document.body.classList.toggle('kug',GUEST);
+  if(!Q.r){el.innerHTML='<div class="pkc"><div class="pkh"></div><div class="pkb"><div class="pkl"><img src="icons/icon-192.png" alt=""><div><b>Pusula Kütüphanesi</b><small>Sessiz etüt salonu</small></div></div><div class="pke">Bağlantı eksik. Öğretmeninin paylaştığı bağlantıyla ya da Sınıf Pusulası öğrenci/veli sayfasından gir.</div><button class="pkbt g" onclick="location.href=\'./\'">Sınıf Pusulası’na git</button></div></div>';return}
+  var pub=PKR&&PKR.pub;var closed=GUEST&&PKR&&!pub;
+  var nm=GUEST?(pkLs('gn')||''):(Q.n||'');
+  el.innerHTML='<div class="pkc"><div class="pkh"></div><div class="pkb"><div class="pkl"><img src="icons/icon-192.png" alt=""><div><b>Pusula Kütüphanesi</b><small>'+(GUEST?'Açık bağlantı ile katılım':'Hoş geldin, '+bbEsc(kuFirst(nm)))+'</small></div></div>'+pkCnt()+
+   (closed?'<div class="pke">Bu bağlantı şu an kapalı. Öğretmenin açık bağlantıyı yeniden açınca girebilirsin.</div>':
+   (GUEST?'<label class="pkf"><span>Adın</span><input id="pkName" maxlength="16" autocomplete="given-name" placeholder="Yalnız adın" value="'+bbEsc(nm)+'"></label>':'')+
+   '<button class="pkbt" id="pkGo">Kütüphaneye gir</button>')+
+   (GUEST?'':'<button class="pkbt g" onclick="pkBack()">‹ Geri dön</button>')+
+   '<p class="pkm">Sessiz salon: yazışma yok. Herkes yalnız avatarını ve adını görür; gerçek fotoğraf kullanılmaz.'+(GUEST?' Misafirler tepki gönderemez.':'')+'</p></div></div>';
+  var go=document.getElementById('pkGo');if(go)go.onclick=pkGo;
+  var ni=document.getElementById('pkName');if(ni)ni.addEventListener('keydown',function(e){if(e.key==='Enter')pkGo()})}
+function pkGo(){if(GUEST){var ni=document.getElementById('pkName'),n=(ni&&ni.value||'').trim().replace(/[<>"'`]/g,'').replace(/\s+/g,' ').slice(0,16);if(n.length<2){ni&&ni.focus();ni&&(ni.style.borderColor='#E0453A');return}
+    n=n.split(' ')[0];pkLs('gn',n);var gi=pkLs('gi-'+Q.r);if(!gi){gi='g'+pkRid(12);pkLs('gi-'+Q.r,gi)}DOC={name:n,kl:{r:Q.r,i:gi},ch:[]};SES={id:gi}}
+  else{DOC={name:Q.n||'Öğrenci',kl:{r:Q.r,i:Q.i},ch:[]};SES={id:Q.i}}
+  kuOpen()}
+/* başlık ve geri: salon kapanınca açılış ekranına dönülür */
+pkHome();pkPeek().then(pkHome);
+</script>
+</body>
+</html>

@@ -42,7 +42,7 @@
   #mnav #nav>button .ns{display:block!important;font-size:10.5px!important;font-weight:800;line-height:1;letter-spacing:0;white-space:nowrap}
   #mnav #nav>button.on{color:#1E1D1A!important}
   #mnav #nav>button.on .ni{background:var(--yl,#FFE08A)}
-  #mnav #nav>button[data-t="kulup"],#mnav #nav>button[data-t="evrak"],#mnav #nav>button[data-t="settings"]{display:none!important}
+  #mnav #nav>button[data-t="kulup"],#mnav #nav>button[data-t="evrak"],#mnav #nav>button[data-t="pkut"],#mnav #nav>button[data-t="settings"]{display:none!important}
   #mnav #nav>button .bbnb,#mnav #nav>button .nbd{position:absolute;top:2px;right:calc(50% - 22px);transform:scale(.85)}
   html.mbar{padding-bottom:calc(var(--mbar) + 6px + 8px + 14px + var(--msafe))!important}
 
@@ -276,7 +276,7 @@
   #mnav #nav>button.on{color:#1E1D1A!important}
   #mnav #nav>button.on .ns{font-weight:700!important}
   #mnav #nav>button.on .ni{background:rgba(255,214,90,.38)}
-  #mnav #nav>button[data-t="guide"],#mnav #nav>button[data-t="kulup"],#mnav #nav>button[data-t="evrak"],#mnav #nav>button[data-t="settings"]{display:none!important}
+  #mnav #nav>button[data-t="guide"],#mnav #nav>button[data-t="kulup"],#mnav #nav>button[data-t="evrak"],#mnav #nav>button[data-t="pkut"],#mnav #nav>button[data-t="settings"]{display:none!important}
   /* orta pusula */
   #mnav #nav>button.mcmp{position:relative!important;display:grid!important;place-items:center;width:66px!important;height:66px!important;margin:-30px auto 0!important;padding:0!important;border:0!important;border-radius:50%!important;cursor:pointer;
     background:radial-gradient(circle at 50% 30%,#FFFDF6,#F6EEDB)!important;box-shadow:0 0 0 5px #fff,0 0 0 6px rgba(48,38,16,.07),0 14px 26px -10px rgba(120,80,10,.55)!important;-webkit-tap-highlight-color:transparent;transition:transform .2s}

@@ -10,7 +10,7 @@
      Pusula: hızlı işlemler + bütün modüller (Kulüp/DYK, Rehberlik, Evrak, Ayarlar dahil). */
   var MODS = [
     { t: 'home', n: 'Ana Sayfa' }, { t: 'classes', n: 'Sınıflar' }, { t: 'kulup', n: 'Kulüp / DYK' }, { t: 'lists', n: 'Görevler' },
-    { t: 'guide', n: 'Rehberlik' }, { t: 'evrak', n: 'Evrak' }, { t: 'bb', n: 'BireBir' }, { t: 'settings', n: 'Ayarlar' }
+    { t: 'guide', n: 'Rehberlik' }, { t: 'evrak', n: 'Evrak' }, { t: 'pkut', n: 'Kütüphane' }, { t: 'bb', n: 'BireBir' }, { t: 'settings', n: 'Ayarlar' }
   ];
   var ACTS = [
     { a: 'fbDice', e: '🎲', n: 'Rastgele öğrenci' }, { a: 'fbOdul', e: '⭐', n: 'Ödül ver' }, { a: 'fbCeza', e: '⚠️', n: 'Yaptırım' },
@@ -42,7 +42,7 @@
     var m = moreBtn(); if (!m) return;
     var after = n.querySelector('button[data-t="classes"]');
     if (after && after.nextSibling !== m) n.insertBefore(m, after.nextSibling); // uygulama menüyü yeniden yazınca yerine koy
-    var on = ['kulup', 'guide', 'evrak', 'settings'].some(function (t) { var b = n.querySelector('button[data-t="' + t + '"]'); return b && b.classList.contains('on'); });
+    var on = ['kulup', 'guide', 'evrak', 'pkut', 'settings'].some(function (t) { var b = n.querySelector('button[data-t="' + t + '"]'); return b && b.classList.contains('on'); });
     m.classList.toggle('on', on);
   }
   function openMore() {

@@ -1366,7 +1366,7 @@ input.gin.gn{color:#C4503F!important}
 .fb.sup{background:transparent;border:0;box-shadow:none;overflow:visible}.fb.sup img{width:118%;height:118%;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(20,35,65,.45))}
 @media(max-width:599px){#supO .sqtg{grid-template-columns:1fr!important;gap:10px!important}#supO .sqt{display:flex!important;align-items:center;gap:12px;text-align:left;padding:10px 14px!important}#supO .sqt img{width:72px!important;margin:0!important;flex:none}#supO .sqbx{padding:16px!important}}
 </style>
-<link rel="stylesheet" href="mobile.css?v=20261206b">
+<link rel="stylesheet" href="mobile.css?v=20261210a">
 </head>
 <body>
 <div id="spIntro" aria-hidden="true"><div class="lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="Ibg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFCF3"/><stop offset="1" stop-color="#F6EEDB"/></linearGradient><linearGradient id="IgU" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE9A3"/><stop offset=".5" stop-color="#F6C445"/><stop offset=".5" stop-color="#E0A020"/><stop offset="1" stop-color="#B57708"/></linearGradient><linearGradient id="IbD" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3A3630"/><stop offset=".5" stop-color="#2A2723"/><stop offset=".5" stop-color="#1A1815"/><stop offset="1" stop-color="#0F0E0C"/></linearGradient></defs><rect width="1024" height="1024" rx="230" fill="url(#Ibg)"/><circle cx="512" cy="512" r="370" fill="none" stroke="#1E1D1A" stroke-width="44"/><g font-family="BBUI,'Plus Jakarta Sans',system-ui,sans-serif" font-weight="700" font-size="68" fill="#1E1D1A" text-anchor="middle"><text x="512" y="246">S</text><text x="802" y="536">N</text><text x="512" y="826">F</text><text x="222" y="536">P</text></g><g class="spl-n"><path d="M512 290 L576 512 L448 512Z" fill="url(#IgU)"/><path d="M448 512 L576 512 L512 734Z" fill="url(#IbD)"/></g></svg></div><div class="t">Sınıf Pusulası</div><div class="s">Sınıf Yönetimine Dair Her Şey…</div><div class="spi-c">created by <b>Taner Hoca</b></div></div>
@@ -1403,7 +1403,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <div id="md" class="md" hidden><div class="mb" id="mb"></div></div>
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261204z"></script>
-<script src="cloud.js?v=20261210b"></script>
+<script src="cloud.js?v=20261210c"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -1785,7 +1785,7 @@ function renderTop(){
   document.body.classList.toggle('nothome',UI.tab!=='home');document.body.classList.toggle('ishome',UI.tab==='home');document.body.classList.toggle('isset',UI.tab==='settings');document.body.classList.toggle('isex',UI.tab==='exams');document.body.classList.toggle('ishub',UI.tab==='classes'||UI.tab==='exams'||UI.tab==='report');
 }
 function renderNav(){
-  var T=[['home','🏠','Ana Sayfa','Ana'],['classes','👥','Sınıflar','Sınıf'],['kulup','🎯','Kulüp/DYK','Kulüp'],['lists','📋','Görevler','Görev'],['guide','🫶','Rehberlik','Rehber'],['evrak','🗂','Evrak','Evrak'],['bb','<img class="bbni" src="icons/birebir-128.png" alt="">','<span class="bbwm"><span class="bbB">B</span>ireBir</span>','<span class="bbwm"><span class="bbB">B</span>ireBir</span>'],['settings','⚙️','Ayarlar','Ayar']],at=navOf(UI.tab);
+  var T=[['home','🏠','Ana Sayfa','Ana'],['classes','👥','Sınıflar','Sınıf'],['kulup','🎯','Kulüp/DYK','Kulüp'],['lists','📋','Görevler','Görev'],['guide','🫶','Rehberlik','Rehber'],['evrak','🗂','Evrak','Evrak'],['pkut','📚','Kütüphane','Kütüphane'],['bb','<img class="bbni" src="icons/birebir-128.png" alt="">','<span class="bbwm"><span class="bbB">B</span>ireBir</span>','<span class="bbwm"><span class="bbB">B</span>ireBir</span>'],['settings','⚙️','Ayarlar','Ayar']],at=navOf(UI.tab);
   setH($('nav'),T.map(function(t){return '<button data-a="tab" data-t="'+t[0]+'" class="'+(at===t[0]?'on':'')+'"><span class="ni">'+t[1]+'</span><span class="nl">'+t[2]+'</span><span class="ns">'+t[3]+'</span>'+(t[0]==='bb'?''+bbNavBadge():'')+'</button>'}).join(''));
 }
 var LASTV='';var VDIR=0,RM=false;try{RM=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
@@ -1800,6 +1800,7 @@ function renderView0(){
   if(UI.tab==='guide')return vGuide(v);
   if(UI.tab==='bb')return vBB(v);
   if(UI.tab==='evrak')return vEvrak(v);
+  if(UI.tab==='pkut')return vPk(v);
   if(UI.tab==='report'){if(!S.classes.length)return vReport(v);hubSync();vReport(v);return hubWrap(v,'rep')}
   if(UI.tab==='exams'){if(!S.classes.length)return vExams(v);hubSync();vExams(v);return hubWrap(v,'ex')}
   vSettings(v);try{setSimp(v)}catch(e){console.warn(e)}
@@ -4209,7 +4210,8 @@ function portalData(sid){var o=stuById(sid);if(!o)return null;var st=o.st,c=o.c,
   var EX=stuExams(c.id,sid).map(function(e){var r=(e.r||{})[sid]||{},rr=rankOf(e,sid);return {n:e.name,d:e.date,t:r2(totNet(e,sid)),a:r2(avgTot(e)),r:rr&&rankShare()?rr.r:null,rn:rr&&rankShare()?rr.n:null,p:r.p!=null&&r.p!==''?+r.p:null,s:e.subs.map(function(s){var v=subNet(e,sid,s.n),av=avgSub(e,s.n),x=(r.s||{})[s.n]||{},o={n:s.n,q:s.q||'',v:v==null?null:r2(v),a:av==null?null:r2(av)};if(x.d!==''&&x.d!=null&&!isNaN(x.d)){o.d=+x.d;o.y=+x.y||0}return o})}});
   var ab=absCount(sid);
   return {v:1,av:(S.av&&S.av[sid]&&window.SPAvatar)?SPAvatar.norm(S.av[sid]):null,name:st.name,no:st.no||'',cls:c.name,teacher:S.set.teacherFull||S.set.teacher||'',school:S.set.school||'',term:termLab(tk),at:Date.now(),
-    badges:B,lg:{net:netPts(sid),r:rk&&rankShare()?rk.r:null,n:rk&&rankShare()?rk.n:null,pg:S.set.ptPerf?perfGrade(sid):null,sh:shieldN(sid),h:hist},trk:trk,books:books(sid),bookNames:bookNames(sid).slice(-30),abs:ab,grades:G,ex:EX,trn:trPortal(c,sid),np:npOff(),club:c.club?1:0,ck:c.club?(c.ck||'Kulüp/DYK'):''}}
+    badges:B,lg:{net:netPts(sid),r:rk&&rankShare()?rk.r:null,n:rk&&rankShare()?rk.n:null,pg:S.set.ptPerf?perfGrade(sid):null,sh:shieldN(sid),h:hist},trk:trk,books:books(sid),bookNames:bookNames(sid).slice(-30),abs:ab,grades:G,ex:EX,trn:trPortal(c,sid),np:npOff(),club:c.club?1:0,ck:c.club?(c.ck||'Kulüp/DYK'):'',pk:pkPortal(sid)}}
+function pkPortal(sid){var k=S.pk,m=S.pkm&&S.pkm[sid];if(!k||!k.room||!m)return null;var o=m.om===k.room?m.o:'',v=m.vm===k.room?m.v:'';return o||v?{r:k.room,o:o,v:v}:null}
 function ptHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h>>>0)}
 var ptTm=null,ptBusy=false,ptAgain=false;
 function portalSoon(){if(!ptOn())return;clearTimeout(ptTm);ptTm=setTimeout(portalSync,12000)}
@@ -7883,7 +7885,7 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]
 /* Rehberlik kısayolları: birleştirilen bölümlere yönlendir */
 function hubGo(ht,sub){UI.tab='classes';UI.ht=ht;var rg=rgClass();if(rg)UI.hc=rg.id;UI.cls=null;UI._hcLast=null;if(ht==='lig')UI.hl=sub||'lig';if(ht==='not')UI.hn=sub||'tr';UI.rg=null;renderNav();renderView();scrollTo(0,0)}
 (function(){var st=document.createElement('style');st.textContent=
- 'html body nav#nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}'+
+ 'html body nav#nav{grid-template-columns:repeat(8,minmax(0,1fr))!important}'+
  '.hub{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;min-width:0}.hub .hubc{margin:0;flex-wrap:nowrap;overflow-x:auto}.hub .hubadd{border:2px dashed var(--bd);background:transparent;border-radius:999px;min-width:40px;font-weight:900;color:var(--mut);cursor:pointer}'+
  '.hub .hubt{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0}.hub .hubt button{white-space:nowrap;font-size:13.5px;padding-left:2px;padding-right:2px;min-width:0;overflow:hidden;text-overflow:ellipsis}'+
  '.rggh{grid-column:1/-1;font-weight:900;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:14px 4px 6px}.rgmv{grid-column:1/-1;margin:12px 4px;font-size:13px}.lnk{border:0;background:none;color:var(--acx,#1E1D1A);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0}'+
@@ -9665,6 +9667,68 @@ var st=document.createElement('style');st.textContent=
 document.head.appendChild(st);
 })();
 
+/* ===== Pusula Kütüphanesi (10 Aralık 2026): Sınıf Pusulası'nın sanal etüt salonu =====
+   Öğretmen odayı açar; öğrenci ve veliler kendi sayfalarından, misafirler açık bağlantıyla (kutuphane.html) girer.
+   Veri: kroom/{oda} {owner,j,at,pub} · m/{üye} (öğretmen yazar) · u/{üye} (giren yazar). Üye kimlikleri S.pkm[sid]={o,v}. */
+var PKD={tr:'Türkçe',mat:'Matematik',fen:'Fen Bilimleri',sos:'Sosyal Bilgiler',ing:'İngilizce',din:'Din Kültürü',kit:'Kitap okuma',odv:'Ödev',dig:'Diğer'};
+var PKT={P:[],room:{},tm:0,tick:0,busy:0,err:'',ld:0,ms:0};
+function pkS(){if(!S.pk||typeof S.pk!=='object')S.pk={};if(!S.pkm||typeof S.pkm!=='object')S.pkm={};return S.pk}
+function pkLink(){var k=pkS();return k.room?location.origin+location.pathname.replace(/[^/]*$/,'')+'kutuphane.html#r='+k.room+'&g=1':''}
+function pkStus(){var L=[],P=ptS();S.classes.forEach(function(c){if(c.demo)return;c.students.forEach(function(st){var e=P[st.id];if(e&&(e.o||e.v))L.push({st:st,c:c,e:e})})});return L}
+async function pkOpenRoom(){var k=pkS();if(PKT.busy)return;PKT.busy=1;PKT.err='';renderView();
+  try{var tok=await kutTok(),user=await claude.use('user'),uidv=user&&await user.id();if(!uidv)throw Object.assign(new Error('oturum yok'),{status:401});var id=k.room||kuRid(20);
+    await kuReq('PATCH','kroom/'+id,kuFields({owner:uidv,j:JSON.stringify({n:'Pusula Kütüphanesi'}),at:Date.now(),pub:!!k.pub}),tok);k.room=id;save();await pkMembers(true);portalSoon();toast('📚 Pusula Kütüphanesi açıldı')}
+  catch(e){PKT.err=kutErr(e)}PKT.busy=0;renderView()}
+async function pkMembers(force){var k=pkS();if(!k.room)return 0;var tok=await kutTok(),n=0;
+  for(var x of pkStus()){var m=S.pkm[x.st.id]||(S.pkm[x.st.id]={});
+    for(var r of ['o','v']){if(!x.e[r])continue;var key=r+'m';if(!m[r])m[r]=kuRid(12);if(!force&&m[key]===k.room)continue;
+      try{await kuReq('PATCH','kroom/'+k.room+'/m/'+m[r],kuFields({n:r==='o'?kuFirst(x.st.name):kuFirst(x.st.name)+' (veli)',at:Date.now()}),tok);m[key]=k.room;n++}catch(e){if(e&&e.status===403)throw e}}}
+  if(n){save();portalSoon()}PKT.ms=Date.now();return n}
+async function pkRoomPut(patch,pub){var k=pkS();if(!k.room)return;var j=Object.assign({n:'Pusula Kütüphanesi'},PKT.room||{},patch||{}),tok=await kutTok();
+  await kuReq('PATCH','kroom/'+k.room+'?updateMask.fieldPaths=j&updateMask.fieldPaths=at&updateMask.fieldPaths=pub',kuFields({j:JSON.stringify(j),at:Date.now(),pub:pub==null?!!k.pub:!!pub}),tok);PKT.room=j}
+async function pkFetch(){var k=pkS();if(!k.room)return;try{var r=await Promise.all([kuList('kroom/'+k.room+'/u'),kuGet('kroom/'+k.room)]);PKT.P=kuPres(r[0]);var j={};try{j=JSON.parse(r[1]&&r[1].j||'{}')}catch(e){}PKT.room=j;PKT.ld=Date.now()}catch(e){}}
+function pkWho(li){if(String(li).charAt(0)==='g')return {t:'Misafir',c:'g'};for(var sid in S.pkm){var m=S.pkm[sid];if(m.o===li||m.v===li){var o=stuById(sid);return {t:(o?o.c.name+' · ':'')+(m.o===li?'Öğrenci':'Veli'),c:m.o===li?'o':'v'}}}return {t:'Üye',c:'o'}}
+function pkCss(){if(document.getElementById('pkcss'))return;var s=document.createElement('style');s.id='pkcss';s.textContent=
+ '.pkW{display:flex;flex-direction:column;gap:14px}.pkHd{display:flex;align-items:center;gap:14px;padding:16px 18px!important}.pkHd img{width:52px;height:52px;border-radius:16px;box-shadow:0 0 0 1px rgba(48,38,16,.08),0 8px 18px -10px rgba(70,52,16,.5)}.pkHd h2{margin:0;font-size:21px;letter-spacing:-.02em}.pkHd small{color:var(--mut);font-weight:600}.pkHd .sp{flex:1}'+
+ '.pkKp{display:flex;gap:8px;flex-wrap:wrap}.pkKp span{background:#FBF8F2;border:1px solid var(--bd);border-radius:14px;padding:7px 12px;font-weight:700;font-size:13px}.pkKp b{font-size:16px;margin-right:4px}'+
+ '.pkG{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}@media(max-width:1000px){.pkG{grid-template-columns:minmax(0,1fr)}}'+
+ '.pkSc{padding:0!important;overflow:hidden;border-radius:22px!important}.pkSc .kusc{border-radius:0!important}.pkSide{display:flex;flex-direction:column;gap:14px}'+
+ '.pkCard{padding:14px 16px!important}.pkCard h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:8px}.pkCard p{margin:6px 0;font-size:13px;color:var(--mut);line-height:1.45}'+
+ '.pkLk{display:flex;gap:6px;align-items:center;background:#F6F2EA;border:1px solid var(--bd);border-radius:12px;padding:8px 10px;font-size:12.5px;font-weight:600;word-break:break-all;margin:8px 0}'+
+ '.pkSw{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700}.pkSw input{width:46px;height:26px;accent-color:#F5A524}'+
+ '.pkRow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(48,38,16,.07)}.pkRow:first-of-type{border-top:0}.pkRow .kuav{flex:none}.pkRow b{display:block;font-size:14px}.pkRow small{display:block;color:var(--mut);font-size:12px;font-weight:600}.pkRow .sp{flex:1;min-width:0}'+
+ '.pkTg{font-size:10.5px;font-weight:800;border-radius:99px;padding:2px 7px;margin-left:6px;vertical-align:1px}.pkTg.o{background:#E6EEFB;color:#2F64B0}.pkTg.v{background:#FCEBCF;color:#9A5F14}.pkTg.g{background:#F1ECE2;color:#6B665C}'+
+ '.pkAn{display:flex;gap:8px}.pkAn input{flex:1;min-width:0}.pkEmp{text-align:center;padding:18px 8px;color:var(--mut);font-weight:600}'+
+ '.pkIn{display:grid;grid-template-columns:1.1fr 1fr;gap:0;overflow:hidden;padding:0!important}.pkIn .pi{background:#E9DCC6 url(kutup/salon-pk-s.webp) 50% 58%/cover;min-height:260px}.pkIn .pt{padding:22px}.pkIn h2{margin:0 0 8px;font-size:22px}.pkIn ul{margin:10px 0 14px;padding-left:18px;color:var(--mut);font-size:13.5px;line-height:1.6}@media(max-width:760px){.pkIn{grid-template-columns:1fr}.pkIn .pi{min-height:170px}}'+
+ '.pkErr{background:#FDE7E3;color:#9C2F24;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}';document.head.appendChild(s)}
+function vPk(v){pkCss();kuCss();var k=pkS();v.className='pkv';
+  if(!k.room){var n=pkStus().length;
+    v.innerHTML='<div class="pkW"><div class="card pkIn"><div class="pi"></div><div class="pt"><h2>📚 Pusula Kütüphanesi</h2><p class="mut">Öğrencilerin ve velilerin birlikte çalıştığı sessiz, sanal etüt salonu.</p><ul><li>Öğrenciler ve veliler kendi Sınıf Pusulası sayfalarındaki <b>Kütüphane</b> düğmesiyle girer ('+n+' kişinin girişi hazır).</li><li>İstersen <b>açık bağlantı</b> ile üyeliği olmayanlar da yalnız adını yazıp girebilir.</li><li>Yazışma yok: herkes avatarını, adını ve ne çalıştığını görür; gerçek fotoğraf kullanılmaz.</li><li>Duyuru gönderebilir, salonda kimlerin çalıştığını canlı izleyebilirsin.</li></ul>'+(PKT.err?'<div class="pkErr">'+esc(PKT.err)+'</div>':'')+'<button class="btn y" data-a="pkOpen"'+(PKT.busy?' disabled':'')+'>'+(PKT.busy?'Açılıyor…':'Kütüphaneyi aç')+'</button></div></div></div>';return}
+  pkLoop();var P=PKT.P,w=P.filter(function(p){return !p.mo}).length,g=P.filter(function(p){return String(p.li).charAt(0)==='g'}).length,tt=P.reduce(function(a,p){return a+(+p.tt||0)},0),ann=PKT.room&&PKT.room.ann;
+  var rows=P.slice().sort(function(a,b){return (a.mo-b.mo)||((a.st||0)-(b.st||0))}).map(function(p){var wh=pkWho(p.li),el=Date.now()-(p.st||Date.now());
+    return '<div class="pkRow">'+kuPortrait(p.av,38,kuFirst(p.n))+'<div class="sp"><b>'+esc(kuFirst(p.n))+'<span class="pkTg '+wh.c+'">'+esc(wh.c==='g'?'Misafir':wh.c==='v'?'Veli':'Öğrenci')+'</span></b><small>'+(p.mo?'☕ Molada':esc(PKD[p.ds]||p.ds||'Çalışıyor')+(p.kn?' · '+esc(p.kn):'')+' · '+kuMs(el))+'</small></div><button class="btn s g" data-a="pkKick" data-li="'+esc(p.li)+'" title="Salondan çıkar">Çıkar</button></div>'}).join('');
+  v.innerHTML='<div class="pkW"><div class="card pkHd"><img src="icons/icon-192.png" alt=""><div class="sp"><h2>Pusula Kütüphanesi</h2><small>Sessiz etüt salonu · canlı</small></div><div class="pkKp"><span><b>'+P.length+'</b>içeride</span><span><b>'+w+'</b>çalışıyor</span>'+(g?'<span><b>'+g+'</b>misafir</span>':'')+'<span><b>'+kuDk(tt)+'</b>bugün</span></div></div>'+
+   '<div class="pkG"><div class="card pkSc">'+kuSceneBox('big').replace(/salon4\.webp/g,'salon-pk.webp')+'</div><div class="pkSide">'+
+   '<section class="card pkCard"><h3>👥 Salondakiler</h3>'+(rows||'<div class="pkEmp">Salon şu an boş.</div>')+'</section>'+
+   '<section class="card pkCard"><h3>📣 Duyuru</h3>'+(ann&&ann.t?'<p>Son: <b>'+esc(ann.t)+'</b> · '+kutAgo(ann.at)+'</p>':'<p>Salondaki herkes ekranın üstünde görür.</p>')+'<div class="pkAn"><input id="pkAnn" maxlength="140" placeholder="Örn. 10 dakika sonra mola!"><button class="btn y s" data-a="pkAnn">Gönder</button></div></section>'+
+   '<section class="card pkCard"><h3>🔗 Açık bağlantı</h3><label class="pkSw">Üyeliği olmayanlar da girebilsin<input type="checkbox" id="pkPub"'+(k.pub?' checked':'')+'></label>'+(k.pub?'<div class="pkLk">'+esc(pkLink())+'</div><div style="display:flex;gap:8px"><button class="btn s y" data-a="pkCopy" style="flex:1">Kopyala</button><button class="btn s g" data-a="pkWa" style="flex:1">WhatsApp</button></div><p>Bağlantıyı alan herkes yalnız adını yazarak girer; salondakilerin adlarını ve avatarlarını görür. Misafirler tepki gönderemez. İşin bitince kapat.</p>':'<p>Kapalıyken yalnız öğrencilerin ve velilerin kendi sayfalarından girebilir.</p>')+'</section>'+
+   '<section class="card pkCard"><h3>🎒 Öğrenci ve veli girişleri</h3><p>'+pkStus().length+' öğrenci/veli sayfası kütüphaneye bağlı. Yeni giriş oluşturduğunda otomatik eklenir.</p><button class="btn s g" data-a="pkSync">↻ Girişleri eşitle</button></section>'+
+   (PKT.err?'<div class="pkErr">'+esc(PKT.err)+'</div>':'')+'</div></div></div>';
+  setTimeout(function(){pkScene(v)},0)}
+function pkScene(v){kuScene(v,PKT.P,{});v.querySelectorAll('.pkSc img.ku2bg').forEach(function(i){if(i.getAttribute('src')!=='kutup/salon-pk.webp')i.setAttribute('src','kutup/salon-pk.webp')})}
+function pkOn(){return UI.tab==='pkut'&&document.querySelector('.pkW .pkSc')}
+function pkLoop(){if(PKT.tm)return;if(!PKT.ld)pkFetch().then(function(){if(pkOn())renderView()});if(Date.now()-PKT.ms>60000)pkMembers(false).catch(function(e){PKT.err=kutErr(e)});
+  PKT.tm=setInterval(async function(){if(UI.tab!=='pkut'){clearInterval(PKT.tm);PKT.tm=0;return}PKT.tick++;var ae=document.activeElement;
+    if(PKT.tick%8===0){await pkFetch();if(pkOn()&&!(ae&&ae.id==='pkAnn'))renderView()}else if(pkOn())pkScene($('view'))},1000)}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a^="pk"]');if(!b)return;var a=b.dataset.a;if(['pkOpen','pkAnn','pkCopy','pkWa','pkKick','pkSync'].indexOf(a)<0)return;e.preventDefault();e.stopPropagation();
+  if(a==='pkOpen')return pkOpenRoom();
+  if(a==='pkAnn'){var t=(($('pkAnn')||{}).value||'').trim();if(!t){toast('Önce duyuruyu yaz');return}pkRoomPut({ann:{t:t.slice(0,140),at:Date.now()}}).then(function(){toast('📣 Duyuru gönderildi');renderView()}).catch(function(er){toast(kutErr(er))});return}
+  if(a==='pkCopy'){var l=pkLink();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(function(){toast('🔗 Bağlantı kopyalandı')}).catch(function(){prompt('Bağlantıyı kopyala:',l)});return}
+  if(a==='pkWa'){window.open('https://wa.me/?text='+encodeURIComponent('📚 Pusula Kütüphanesi’nde birlikte çalışalım! Adını yazıp gir: '+pkLink()),'_blank');return}
+  if(a==='pkKick'){var li=b.dataset.li;kutTok().then(function(tok){return kuReq('DELETE','kroom/'+pkS().room+'/u/'+li,null,tok)}).then(function(){PKT.P=PKT.P.filter(function(p){return p.li!==li});renderView();toast('Salondan çıkarıldı')}).catch(function(er){toast(kutErr(er))});return}
+  if(a==='pkSync'){toast('Girişler eşitleniyor…');pkMembers(true).then(function(n){toast(n?'✓ '+n+' giriş eşitlendi':'Girişler zaten güncel');renderView()}).catch(function(er){PKT.err=kutErr(er);renderView()})}},true);
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='pkPub'){var on=e.target.checked,k=pkS();k.pub=on;save();pkRoomPut(null,on).then(function(){toast(on?'🔗 Açık bağlantı açıldı':'Açık bağlantı kapatıldı');renderView()}).catch(function(er){k.pub=!on;save();toast(kutErr(er));renderView()})}});
+
 load().then(function(){window.SPIntroDone&&SPIntroDone();setTimeout(welcomeMaybe,500);setTimeout(avPull,4000)},function(){window.SPIntroDone&&SPIntroDone();setTimeout(welcomeMaybe,500)});
 })();
 
@@ -9728,6 +9792,6 @@ document.addEventListener('change',function(e){var t=e.target;if(!t||t.id!=='fsn
  function fit(){var n=document.getElementById('nav');if(!n)return;var B=document.body;n.classList.remove('nshort');B.classList.remove('navtight');if(!cut(n))return;B.classList.add('navtight');if(!cut(n))return;n.classList.add('nshort')}
  var q=0,f=function(){if(q)return;q=requestAnimationFrame(function(){q=0;fit()})};addEventListener('resize',f);addEventListener('orientationchange',function(){setTimeout(fit,350)});
  function obs(){var n=document.getElementById('nav');if(!n){setTimeout(obs,400);return}new MutationObserver(f).observe(n,{childList:true,subtree:true,characterData:true});fit()}obs();setTimeout(fit,800);setTimeout(fit,2000);try{document.fonts.ready.then(fit)}catch(e){}})();</script>
-<script src="mobile.js?v=20261206b"></script>
+<script src="mobile.js?v=20261210a"></script>
 </body>
 </html>

@@ -425,6 +425,12 @@ body.spport,html.spport{background:#F5F2EC!important}
 #spP .pp-nav button .pp-i{transition:transform .18s cubic-bezier(.3,1.6,.5,1)}#spP .pp-nav button.prs .pp-i{transform:scale(.86)}
 #spP .pp-nav .pp-cmp{transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}#spP .pp-nav .pp-cmp.prs{transform:scale(.88)}
 #ppCm .cmg button{transition:transform .16s cubic-bezier(.3,1.6,.5,1)}#ppCm .cmg button.prs{transform:scale(.94)}
+#spP .pp-c.pp-pk,.pp-pk{display:flex!important;align-items:center;gap:12px;text-decoration:none;color:#1E1D1A!important;padding:14px 16px!important;min-height:86px;background:#F3E6CF url(kutup/salon-pk-s.webp) 88% 60%/auto 250% no-repeat!important;border:1px solid rgba(233,180,60,.30)!important;position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#spP .pp-c.pp-pk::before{content:""!important;display:block!important;position:absolute!important;inset:0!important;height:auto!important;width:auto!important;border-radius:0!important;opacity:1!important;background:linear-gradient(90deg,#FFFBF0 0%,rgba(255,251,240,.95) 52%,rgba(255,251,240,0) 92%)!important;pointer-events:none}
+.pp-pk>*{position:relative}.pp-pki img{width:48px;height:48px;border-radius:15px;display:block;box-shadow:0 0 0 3px #fff,0 8px 18px -10px rgba(70,52,16,.5)}
+.pp-pkt{flex:1;min-width:0}.pp-pkt b{display:block;font-size:16.5px;font-weight:800;letter-spacing:-.01em}.pp-pkt small{display:block;font-size:12.5px;color:#6B665C;font-weight:600;margin-top:2px}
+.pp-pkg{background:linear-gradient(135deg,#FFDE6A,#F5A524);color:#1E1D1A;font-weight:800;font-size:14px;border-radius:14px;padding:9px 14px;box-shadow:0 8px 18px -10px rgba(200,130,10,.85);white-space:nowrap}
+.pp-pk:active{transform:scale(.985)}
 .pp-lbtoast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:#1E1D1A;color:#fff;font:600 14px/1.35 BBUI,system-ui,sans-serif;padding:11px 16px;border-radius:16px;box-shadow:0 14px 30px -12px rgba(0,0,0,.45);max-width:min(92vw,460px);text-align:center;animation:ppUp .22s}
 #ppCm{position:fixed;inset:0;z-index:39;background:rgba(30,29,26,.28);display:flex;align-items:flex-end;padding:0 10px calc(96px + env(safe-area-inset-bottom,0px))}
 #ppCm .cmb{width:min(600px,100%);margin:0 auto;background:#fff;border:1px solid rgba(48,38,16,.08);border-radius:28px;padding:14px 14px 12px;box-shadow:0 2px 6px rgba(48,38,16,.05),0 28px 60px -24px rgba(70,52,16,.45);animation:ppUp .22s cubic-bezier(.2,.9,.25,1);color:#1E1D1A}
@@ -554,7 +560,11 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
       ((lg.h || []).length ? (lg.h || []).slice(0, 12).map(lgRow).join('') : none('star', 'Bu dönem henüz puan hareketi yok.')));
     return h;
   };
-  const body = { oz: secOz, od: secOd, nt: secNt, dn: () => '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
+  /* Pusula Kütüphanesi: öğretmen salonu açtıysa öğrenci ve veli kendi kimliğiyle girer */
+  const pkLi = D.pk && D.pk.r ? (veli ? D.pk.v : D.pk.o) : '';
+  const pkHref = pkLi ? 'kutuphane.html#r=' + encodeURIComponent(D.pk.r) + '&i=' + encodeURIComponent(pkLi) + '&rl=' + (veli ? 'v' : 'o') + '&n=' + encodeURIComponent(veli ? first + ' (veli)' : (D.name || first)) : '';
+  const pkCard = () => pkHref ? `<a class="pp-c pp-span pp-pk" href="${pkHref}"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>${veli ? 'Sessiz etüt salonu · çocuğunla birlikte çalış' : 'Sessiz etüt salonu · arkadaşlarınla birlikte çalış'}</small></span><span class="pp-pkg">Gir ›</span></a>` : '';
+  const body = { oz: () => pkCard() + secOz(), od: secOd, nt: secNt, dn: () => '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
   const g2 = PTAB === 'oz' || PTAB === 'nt' || PTAB === 'rz';
   const NBN = nbState(D).n;
   const tb = tabs.map(t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}" aria-current="${t[0] === PTAB ? 'page' : 'false'}">${I(t[1])}<em>${t[2]}</em></button>`).join('');
@@ -565,7 +575,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   const PCMP = '<svg viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="PcG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE9A3"/><stop offset=".5" stop-color="#F6C445"/><stop offset=".5" stop-color="#E0A020"/><stop offset="1" stop-color="#B57708"/></linearGradient></defs><circle cx="512" cy="512" r="400" fill="none" stroke="#1E1D1A" stroke-width="64"/><g fill="#1E1D1A" opacity=".55"><circle cx="512" cy="196" r="22"/><circle cx="828" cy="512" r="22"/><circle cx="512" cy="828" r="22"/><circle cx="196" cy="512" r="22"/></g><g class="mcn"><path d="M512 230 L598 512 L426 512Z" fill="url(#PcG)"/><path d="M426 512 L598 512 L512 794Z" fill="#1E1D1A"/></g><circle cx="512" cy="512" r="30" fill="#fff" stroke="#1E1D1A" stroke-width="12"/></svg>';
   const eT = EDGE.map(k => tabs.find(t => t[0] === k)).filter(Boolean);
   h += `<div class="pp-nav" role="navigation" aria-label="Bölümler">${tbE(eT[0])}${tbE(eT[1])}<button class="pp-cmp${EDGE.indexOf(PTAB) < 0 ? ' on' : ''}" data-pp="cm" aria-label="Pusula: bütün bölümler">${PCMP}${NBN ? `<span class="pp-bdg">${NBN > 99 ? '99+' : NBN}</span>` : ''}</button>${tbE(eT[2])}${tbE(eT[3])}</div>`;
-  const cmSheet = () => `<div id="ppCm"><div class="cmb" role="menu"><div class="cmh">${PCMP}<b>Pusula</b><button class="cmx" data-pp="cmx" aria-label="Kapat">✕</button></div><div class="cms">Bölümler</div><div class="cmg">${tabs.map(t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}">${I(t[1])}${t[2]}</button>`).join('')}</div><div class="cms">İşlemler</div><div class="cmg cma"><button data-pp="nt">${I('bell')}Bildirimler${NBN ? `<span class="pp-bdg">${NBN > 99 ? '99+' : NBN}</span>` : ''}</button><button data-pp="re">${I('reset')}Yenile</button><button data-pp="out">${I('out')}Çıkış</button></div></div></div>`;
+  const cmSheet = () => `<div id="ppCm"><div class="cmb" role="menu"><div class="cmh">${PCMP}<b>Pusula</b><button class="cmx" data-pp="cmx" aria-label="Kapat">✕</button></div><div class="cms">Bölümler</div><div class="cmg">${tabs.map(t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}">${I(t[1])}${t[2]}</button>`).join('')}</div><div class="cms">İşlemler</div><div class="cmg cma">${pkHref ? `<button data-pp="pk">${I('books')}Kütüphane</button>` : ''}<button data-pp="nt">${I('bell')}Bildirimler${NBN ? `<span class="pp-bdg">${NBN > 99 ? '99+' : NBN}</span>` : ''}</button><button data-pp="re">${I('reset')}Yenile</button><button data-pp="out">${I('out')}Çıkış</button></div></div></div>`;
   const cmClose = () => { const o = el.querySelector('#ppCm'); if (o) o.remove(); el.classList.remove('ppcm'); };
   el.innerHTML = h;
   let sel = ex.length - 1;
@@ -582,6 +592,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
     const b = ev.target.closest('[data-pp]'); if (!b) return;
     if (b.dataset.pp === 'av') return openAv(av, async spec => { await onAvatar(spec); try { localStorage.setItem('sp-portal-av', JSON.stringify({ av: spec, at: Date.now() })); } catch (e) {} again(); });
     if (b.dataset.pp && b.dataset.pp.indexOf('lb') === 0) return;
+    if (b.dataset.pp === 'pk') { if (pkHref) location.href = pkHref; return; }
     if (b.dataset.pp === 'nt') { const bd = b.querySelector('.pp-bdg'); if (bd) bd.remove(); return nbOpen(D, role); }
     if (b.dataset.pp === 'out') onOut(); else onRefresh();
   };
