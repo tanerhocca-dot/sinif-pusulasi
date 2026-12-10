@@ -25,6 +25,8 @@ export async function portalLogin(fs, u, p, role) {
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = n => n == null || isNaN(n) ? '—' : (Math.round(n * 100) / 100).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+/* Yerel (Türkiye) takvim günü: toISOString UTC verir, gece 00:00–03:00 arası bir gün geride kalıyordu */
+const ymdL = t => { const x = new Date(t == null ? Date.now() : t); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
 const fd = (d, o) => { try { return new Date(d + 'T12:00').toLocaleDateString('tr-TR', o || { day: 'numeric', month: 'long' }); } catch (e) { return d; } };
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 
@@ -201,7 +203,7 @@ function libInit(box, lib) {
   let rzT = null; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (document.body.contains(box)) draw(); }, 200); });
   const save = async () => { try { localStorage.setItem(LBK, JSON.stringify(L)); } catch (e) {} await lib.save(L); };
   const form = b => {
-    b = b || {}; const o = document.createElement('div'); o.id = 'ppAvO'; const today = new Date().toISOString().slice(0, 10);
+    b = b || {}; const o = document.createElement('div'); o.id = 'ppAvO'; const today = ymdL();
     o.innerHTML = `<div class="pp-avbx pp-lbf"><h3>${b.id ? 'Kitabı düzenle' : 'Yeni kitap'} 📖</h3>
       <label>Kitabın adı *<input id="lbT" maxlength="120" value="${esc(b.t || '')}"></label>
       <div class="pp-lb2"><label>Yazar<input id="lbA" maxlength="80" value="${esc(b.a || '')}"></label><label>Sayfa<input id="lbP" type="number" min="1" max="5000" inputmode="numeric" value="${esc(b.p || '')}"></label></div>
@@ -449,7 +451,7 @@ function nbState(D) {
   const key = nbKey(D), L = nbItems(D); let st = null; try { st = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
   const now = Date.now();
   if (!st) { // ilk açılış: yalnız son 2 günün kayıtları okunmamış sayılsın
-    const lim = new Date(now - 2 * 864e5).toISOString().slice(0, 10); st = { r: {}, f: {} };
+    const lim = ymdL(now - 2 * 864e5); st = { r: {}, f: {} };
     L.forEach(x => { st.f[x.k] = now; if (!x.d || x.d < lim) st.r[x.k] = 1; });
   }
   L.forEach(x => { if (!st.f[x.k]) st.f[x.k] = now; });
@@ -460,7 +462,7 @@ function nbState(D) {
   return { key, st, L, n: L.filter(x => x.new).length };
 }
 function nbRead(S) { S.L.forEach(x => { S.st.r[x.k] = 1; }); try { localStorage.setItem(S.key, JSON.stringify(S.st)); } catch (e) {} }
-function nbDay(d) { if (!d) return 'Diğer'; const t = new Date().toISOString().slice(0, 10), y = new Date(Date.now() - 864e5).toISOString().slice(0, 10); if (d === t) return 'Bugün'; if (d === y) return 'Dün'; const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d); return m ? (+m[3]) + ' ' + NBAY[+m[2] - 1] : d; }
+function nbDay(d) { if (!d) return 'Diğer'; const t = ymdL(), y = ymdL(Date.now() - 864e5); if (d === t) return 'Bugün'; if (d === y) return 'Dün'; const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d); return m ? (+m[3]) + ' ' + NBAY[+m[2] - 1] : d; }
 function nbOpen(D, role, onClose) {
   const S = nbState(D), o = document.createElement('div'); o.id = 'ppNbO';
   let g = '', last = null;

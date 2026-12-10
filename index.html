@@ -1403,7 +1403,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <div id="md" class="md" hidden><div class="mb" id="mb"></div></div>
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261204z"></script>
-<script src="cloud.js?v=20261206e"></script>
+<script src="cloud.js?v=20261210a"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -2600,7 +2600,10 @@ document.addEventListener('change',function(ev){var t=ev.target;
 function trkById(id){return S.trackers.find(function(t){return t.id===id})}
 function trSess(t){return S.lists.filter(function(l){return l.trk===t.id}).sort(function(a,b){return b.date.localeCompare(a.date)||(b.cr||0)-(a.cr||0)})}
 function openEntry(t){
-  var op=trSess(t).find(function(l){return !l.saved});
+  var op=trSess(t).find(function(l){return !l.saved}),td=today();
+  /* Eski günden kalmış kaydedilmemiş giriş bugünün girişi gibi açılmasın (tarih geride kalıyordu):
+     boşsa tarihi bugüne çekilir; işaretlenmişse kendi gününde kaydedilir, bugün için yenisi açılır */
+  if(op&&op.date<td){if(!Object.keys(op.m||{}).length){op.date=td;op.cr=Date.now();save()}else{op.saved=true;op=null}}
   if(!op){op={id:uid(),cid:t.cid,tid:t.tid,trk:t.id,title:t.title,date:today(),m:{},sent:{},cr:Date.now(),saved:false};S.lists.push(op);save()}
   UI.tab='lists';UI.list=op.id;render();scrollTo(0,0);
 }
@@ -3997,7 +4000,7 @@ document.addEventListener('click',function(e){
   case 'noteOk':snap(L);L.m[sid]=L.m[sid]||{};L.m[sid].n=$('nx').value.trim();if($('kx')){L.m[sid].k=$('kx').value.trim();if(L.m[sid].k&&!L.m[sid].s)L.m[sid].s='y'}save();closeM();var y2=scrollY;render();scrollTo(0,y2);break;
   case 'sent1':L.sent[sid]=Date.now();save();setTimeout(function(){closeM();render()},400);break;
   case 'names':break;
-  case 'dupL':{var d=Object.assign({},L,{id:uid(),date:today(),m:{},sent:{},cr:Date.now()});if(d.date===L.date){var t=new Date(L.date+'T00:00');t.setDate(t.getDate()+1);d.date=t.toISOString().slice(0,10)}S.lists.push(d);UI.list=d.id;save();render();toast(fd(d.date,{day:'numeric',month:'long'})+' için kopyalandı');break}
+  case 'dupL':{var d=Object.assign({},L,{id:uid(),date:today(),m:{},sent:{},cr:Date.now()});if(d.date===L.date){var t=new Date(L.date+'T12:00');t.setDate(t.getDate()+1);d.date=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}S.lists.push(d);UI.list=d.id;save();render();toast(fd(d.date,{day:'numeric',month:'long'})+' için kopyalandı');break}
   case 'renL':openM('<h3>Açıklama / tarih</h3><p class="mut">ör. “Matematik s. 45-46”. Takip adı değişmez.</p><input id="rx" value="'+esc(L.title)+'"><label>Tarih</label><input type="date" id="rd" value="'+L.date+'"><div class="acts"><button class="btn y" data-a="renLok">Kaydet</button><button class="btn g" data-a="close">Vazgeç</button></div>');break;
   case 'renLok':L.title=$('rx').value.trim()||L.title;L.date=$('rd').value||L.date;save();closeM();render();break;
   case 'delL':openM('<h3>Liste silinsin mi?</h3><p>“'+esc(L.title)+'” ve tüm işaretlemeleri silinecek.</p><div class="acts"><button class="btn del" data-a="delLok">Sil</button><button class="btn g" data-a="close">Vazgeç</button></div>');break;
@@ -8313,7 +8316,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a="k
 /* ---- Öğrencinin kendi eklediği kitaplar: her kitap +1 lig puanı ve görünür akış ---- */
 function bkList(sid){var E=S.sbk&&S.sbk[sid];return E&&Array.isArray(E.b)?E.b.filter(function(b){return b&&b.id&&b.t}):[]}
 function bkDate(sid,b){if(!S.bkD||typeof S.bkD!=='object')S.bkD={};var k=sid+'|'+b.id;if(!S.bkD[k]){var d=/^\d{4}-\d\d-\d\d$/.test(b.d||'')&&b.d<=today()?b.d:today();S.bkD[k]=d}return S.bkD[k]}
-function bkWk(d){var x=new Date(d+'T12:00');x.setDate(x.getDate()-((x.getDay()+6)%7));return x.toISOString().slice(0,10)}
+function bkWk(d){var x=new Date(d+'T12:00');x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function bkPts(sid,out){var W={};bkList(sid).slice().sort(function(a,b){return String(bkDate(sid,a)).localeCompare(String(bkDate(sid,b)))}).forEach(function(b){var d=bkDate(sid,b),oc=stuById(sid),w=bkWk(d);if(W[w])return;W[w]=1;out.push({id:'k_'+sid+'_'+b.id,cid:oc?oc.c.id:'',sid:sid,k:'okt',v:1,date:d,t:termOfD(d),note:'📚 '+String(b.t).slice(0,60),auto:1})})}
 function bkSeen(){if(!S.bkSeen||typeof S.bkSeen!=='object')S.bkSeen={};return S.bkSeen}
 function bkFeed(c){var A=[];c.students.forEach(function(st){bkList(st.id).forEach(function(b){A.push({st:st,b:b,d:bkDate(st.id,b),nw:!bkSeen()[st.id+'|'+b.id]})})});A.sort(function(a,b){return (b.nw-a.nw)||String(b.d).localeCompare(String(a.d))});return A}
