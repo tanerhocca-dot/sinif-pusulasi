@@ -10,6 +10,7 @@ on:
       - 'cloud.js'
       - 'push.js'
       - 'oyun.js'
+      - 'bbai.js'
       - 'birebir.html'
       - 'config.js'
       - 'mobile.css'
