@@ -175,12 +175,14 @@ const LBW = 'sp-portal-lib-wk';
 const stars = n => '★★★★★'.slice(0, n || 0) + '☆☆☆☆☆'.slice(0, 5 - (n || 0));
 function libInit(box, lib) {
   if (!box) return;
-  let L = []; try { L = JSON.parse(localStorage.getItem(LBK) || '[]'); } catch (e) {}
+  /* Yerel kopya her öğrenci girişine ayrı (aynı cihazı kullanan kardeşlerin kitapları karışmasın) */
+  const pid = String((window.SPPushCtx && window.SPPushCtx.pid) || 'x').slice(0, 40), KL = LBK + '-' + pid, KW = LBW + '-' + pid, KP = LBK + '-bekle-' + pid;
+  let L = []; try { L = JSON.parse(localStorage.getItem(KL) || '[]'); } catch (e) {}
   const COL = [['#E2463B','#B8322A'],['#3D7CC9','#2C5E9E'],['#2E8B6A','#1F6A50'],['#F2B705','#C99400'],['#8E5BC7','#6C3FA3'],['#E8771E','#BF5C10'],['#1FA3A3','#157E7E'],['#D94C8A','#B0346C'],['#5B6FD6','#4152B0'],['#7A9A2E','#5C7720']];
   const hash = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); };
   const spine = b => { const c = COL[hash(b.id + b.t) % COL.length], pg = +b.p || 150, w = Math.round(Math.max(30, Math.min(54, 26 + pg / 14))), h = Math.round(Math.max(118, Math.min(168, 112 + (hash(b.t) % 56))));
     return `<button class="pp-sp" data-lb="see" data-id="${esc(b.id)}" style="--c1:${c[0]};--c2:${c[1]};width:${w}px;height:${h}px" title="${esc(b.t)}"><i class="pp-spb"></i><span>${esc(b.t)}</span>${b.r >= 4 ? '<em>★</em>' : ''}<i class="pp-spb b2"></i></button>`; };
-  const addedWk = () => { const w0 = wk0(); let last = 0; try { last = +localStorage.getItem(LBW) || 0; } catch (e) {} return last >= w0 || L.some(b => (b.c || b.at || 0) >= w0); };
+  const addedWk = () => { const w0 = wk0(); let last = 0; try { last = +localStorage.getItem(KW) || 0; } catch (e) {} return last >= w0 || L.some(b => (b.c || b.at || 0) >= w0); };
   const draw = () => {
     const sorted = L.slice().sort((a, b) => String(a.d || '').localeCompare(String(b.d || '')));
     const pages = L.reduce((a, b) => a + (+b.p || 0), 0);
@@ -201,7 +203,13 @@ function libInit(box, lib) {
     o.addEventListener('click', async ev => { if (ev.target === o) return o.remove(); const k = ev.target.closest('[data-sd]'); if (!k) return; const a = k.dataset.sd; o.remove();
       if (a === 'ed') form(b); else if (a === 'del') { if (!confirm('“' + b.t + '” kitaplığından silinsin mi?')) return; const old = L.slice(); L = L.filter(x => x.id !== b.id); draw(); try { await save(); } catch (e) { L = old; draw(); window.alert('Silinemedi. İnternet bağlantını kontrol et.'); } } }); };
   let rzT = null; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (document.body.contains(box)) draw(); }, 200); });
-  const save = async () => { try { localStorage.setItem(LBK, JSON.stringify(L)); } catch (e) {} await lib.save(L); };
+  /* Kaydetme: yerelde hemen saklanır; bulut 20 sn'de onaylamazsa "bekliyor" işaretlenir ve sayfa her açıldığında yeniden gönderilir */
+  const okMsg = t => { const m = document.createElement('div'); m.className = 'pp-lbtoast'; m.textContent = t; document.body.appendChild(m); setTimeout(() => m.remove(), 3800); };
+  const save = async () => {
+    try { localStorage.setItem(KL, JSON.stringify(L)); localStorage.setItem(KP, '1'); } catch (e) {}
+    await Promise.race([lib.save(L), new Promise((_, rj) => setTimeout(() => rj(new Error('zaman')), 20000))]);
+    try { localStorage.removeItem(KP); } catch (e) {}
+  };
   const form = b => {
     b = b || {}; const o = document.createElement('div'); o.id = 'ppAvO'; const today = ymdL();
     o.innerHTML = `<div class="pp-avbx pp-lbf"><h3>${b.id ? 'Kitabı düzenle' : 'Yeni kitap'} 📖</h3>
@@ -221,7 +229,7 @@ function libInit(box, lib) {
       if (!b.id && addedWk()) { o.querySelector('#lbE').textContent = 'Haftada en fazla bir kitap ekleyebilirsin.'; return; }
       const old = L.slice(); L = b.id ? L.map(x => x.id === b.id ? nb : x) : L.concat([nb]); if (L.length > 300) L = L.slice(-300);
       f.disabled = true; f.textContent = 'Kaydediliyor…';
-      try { await save(); if (!b.id) { try { localStorage.setItem(LBW, String(Date.now())); } catch (e) {} } o.remove(); draw(); } catch (e) { L = old; f.disabled = false; f.textContent = '✓ Kaydet'; o.querySelector('#lbE').textContent = 'Kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.'; }
+      try { await save(); if (!b.id) { try { localStorage.setItem(KW, String(Date.now())); } catch (e) {} } o.remove(); draw(); okMsg('✅ Kaydedildi, öğretmenine gönderildi'); } catch (e) { if (e && e.message === 'zaman') { if (!b.id) { try { localStorage.setItem(KW, String(Date.now())); } catch (x) {} } o.remove(); draw(); okMsg('⏳ İnternet yavaş: kitabın telefonunda kayıtlı, bağlantı gelince öğretmenine gönderilecek'); return; } L = old; try { localStorage.setItem(KL, JSON.stringify(L)); localStorage.removeItem(KP); } catch (x) {} f.disabled = false; f.textContent = '✓ Kaydet'; o.querySelector('#lbE').textContent = 'Kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.'; }
     });
     setTimeout(() => { const i = o.querySelector('#lbT'); if (i && !b.id) i.focus(); }, 50);
   };
@@ -234,7 +242,16 @@ function libInit(box, lib) {
     if (b.dataset.lb === 'del') { if (!confirm('“' + it.t + '” kitaplığından silinsin mi?')) return; const old = L.slice(); L = L.filter(x => x.id !== it.id); draw(); try { await save(); } catch (e) { L = old; draw(); window.alert('Silinemedi. İnternet bağlantını kontrol et.'); } }
   });
   draw();
-  lib.load().then(R => { if (Array.isArray(R)) { L = R; try { localStorage.setItem(LBK, JSON.stringify(L)); } catch (e) {} draw(); } }).catch(() => {});
+  lib.load().then(R => {
+    let pend = false; try { pend = !!localStorage.getItem(KP); } catch (e) {}
+    const C = Array.isArray(R) ? R : [];
+    if (pend) { // gönderilemeyen değişiklik var: yereldeki liste buluta yazılır
+      const ids = new Set(L.map(x => x.id)); C.forEach(x => { if (!ids.has(x.id)) L.push(x); });
+      draw(); save().then(() => okMsg('✅ Bekleyen kitabın öğretmenine gönderildi')).catch(() => {});
+      return;
+    }
+    L = C; try { localStorage.setItem(KL, JSON.stringify(L)); } catch (e) {} draw(); // bulut esas: kayıt yoksa liste boş
+  }).catch(() => {});
 }
 
 /* ---- Sınıf Pusulası tasarım dili: cam üst bar, sarı etkin sekme, çizgi simgeler, renk şeritli pastel kartlar (29 Kasım 2026) ---- */
@@ -408,6 +425,7 @@ body.spport,html.spport{background:#F5F2EC!important}
 #spP .pp-nav button .pp-i{transition:transform .18s cubic-bezier(.3,1.6,.5,1)}#spP .pp-nav button.prs .pp-i{transform:scale(.86)}
 #spP .pp-nav .pp-cmp{transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}#spP .pp-nav .pp-cmp.prs{transform:scale(.88)}
 #ppCm .cmg button{transition:transform .16s cubic-bezier(.3,1.6,.5,1)}#ppCm .cmg button.prs{transform:scale(.94)}
+.pp-lbtoast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:#1E1D1A;color:#fff;font:600 14px/1.35 BBUI,system-ui,sans-serif;padding:11px 16px;border-radius:16px;box-shadow:0 14px 30px -12px rgba(0,0,0,.45);max-width:min(92vw,460px);text-align:center;animation:ppUp .22s}
 #ppCm{position:fixed;inset:0;z-index:39;background:rgba(30,29,26,.28);display:flex;align-items:flex-end;padding:0 10px calc(96px + env(safe-area-inset-bottom,0px))}
 #ppCm .cmb{width:min(600px,100%);margin:0 auto;background:#fff;border:1px solid rgba(48,38,16,.08);border-radius:28px;padding:14px 14px 12px;box-shadow:0 2px 6px rgba(48,38,16,.05),0 28px 60px -24px rgba(70,52,16,.45);animation:ppUp .22s cubic-bezier(.2,.9,.25,1);color:#1E1D1A}
 @keyframes ppUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
