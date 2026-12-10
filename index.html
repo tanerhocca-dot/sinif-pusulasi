@@ -1407,7 +1407,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <div id="md" class="md" hidden><div class="mb" id="mb"></div></div>
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261204z"></script>
-<script src="oyun.js?v=20261210a"></script>
+<script src="oyun.js?v=20261210b"></script>
 <script src="cloud.js?v=20261210z"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
@@ -9817,14 +9817,14 @@ document.addEventListener('change',function(e){if(e.target&&e.target.id==='pkMe'
    Bütün sınıflar + BireBir öğrencileri tek lig. Öğrenci denemeleri oyunreq/{portal id}; bu uygulama hepsini okuyup
    oyunlig/{uid} belgesini günceller (aynısını tools/push/oyun.mjs 5 dk'da bir sunucuda da yapar). Sonuçlar: Sınıflar'daki yüzen 🧠 düğmesi. */
 var OYT={busy:0,at:0,lig:null,names:{},wk:null,err:'',p:''};
-function oyStu(){var L=[],P=S.portal||{};(S.classes||[]).forEach(function(c){if(c.demo)return;(c.students||[]).forEach(function(st){var e=P[st.id];if(e&&e.o&&e.o.id)L.push({pid:e.o.id,n:st.name,c:c.name||''})})});if(!bbSimOn())((S.bb&&S.bb.st)||[]).forEach(function(st){if(st.sim||st.demo||!st.lg||!st.lg.id)return;L.push({pid:st.lg.id,n:st.name,c:'BireBir'})});return L}
+function oyStu(){var L=[],P=S.portal||{};(S.classes||[]).forEach(function(c){if(c.demo)return;(c.students||[]).forEach(function(st){var e=P[st.id];if(e&&e.o&&e.o.id)L.push({pid:e.o.id,n:st.name,c:c.name||''})})});return L}
 async function oyTSync(force){if(!window.SPOyun||!ptOn()||OYT.busy||document.body.classList.contains('spport'))return;if(!force&&Date.now()-OYT.at<10*60e3)return;OYT.busy=1;OYT.p='';if(document.getElementById('oyT'))oyTDraw();
   try{var tok=await kutTok(),uid=await ntUid();if(!uid)throw new Error('uid');var r=await SPOyun.compile(oyStu(),tok,uid,function(d,n){OYT.p=d+'/'+n;var e=document.getElementById('oyTp');if(e)e.textContent='Öğrenci kayıtları okunuyor… '+OYT.p});OYT.lig=r.lig;OYT.names=r.names;OYT.at=Date.now();OYT.err=''}
   catch(e){OYT.err=e&&e.status===403?'Bulut izni alınamadı (Firestore kuralları yayınlanmamış olabilir).':(e&&e.status===401?'Oturum açık değil.':'Bağlantı kurulamadı, sonra tekrar deneyin.')}
   OYT.busy=0;if(document.getElementById('oyT'))oyTDraw()}
 function oyTDraw(){var o=document.getElementById('oyT');if(!o)return;var O=window.SPOyun,i=O.wIdx(),L=OYT.lig||{w:{}},ks=Object.keys(L.w||{}).filter(function(k){return O.keyIdx(k)!=null&&O.keyIdx(k)<=i});if(ks.indexOf(O.wKey(i))<0)ks.push(O.wKey(i));ks.sort().reverse();var k=OYT.wk&&ks.indexOf(OYT.wk)>=0?OYT.wk:ks[0],wi=O.keyIdx(k),g=O.gameOf(wi),R=O.rank(L,k),cur=wi===i;
   var nm=function(e){var x=OYT.names[e.h];return x?x.n:e.n},cl=function(e){var x=OYT.names[e.h];return x?x.c:e.c},tot=R.reduce(function(a,e){return a+(e.k||0)},0),nst=oyStu().length;
-  var h='<div class="oy-tb" role="dialog" aria-label="Oyun Ligi"><button class="oy-x" data-ot="x" aria-label="Kapat">✕</button><div class="oy-th"><span class="oy-hi">'+O.BRAIN+'</span><div><h2>Oyun Ligi</h2><small>Bütün sınıflar ve BireBir · tek lig · her Perşembe 08:00\'de yeni oyun</small></div></div>';
+  var h='<div class="oy-tb" role="dialog" aria-label="Oyun Ligi"><button class="oy-x" data-ot="x" aria-label="Kapat">✕</button><div class="oy-th"><span class="oy-hi">'+O.BRAIN+'</span><div><h2>Oyun Ligi</h2><small>Bütün sınıflar · tek lig · her Perşembe 08:00\'de yeni oyun</small></div></div>';
   h+='<div class="oy-chips">'+ks.map(function(x){var gi=O.keyIdx(x),gg=O.gameOf(gi);return '<button data-ot="wk" data-k="'+x+'" class="'+(x===k?'on':'')+'">'+gg.em+' '+O.wLab(gi)+(gi===i?' · bu hafta':'')+'</button>'}).join('')+'</div>';
   h+='<div class="oy-ts"><div><small>'+(cur?'Bu haftanın oyunu':'Oyun')+'</small><b>'+g.em+' '+g.ad+'</b></div><div><small>Oynayan öğrenci</small><b>'+R.length+'<span style="font-size:13px;color:#8A8270"> / '+nst+'</span></b></div><div><small>Kullanılan hak</small><b>'+tot+'</b></div><div><small>'+(cur?'Şu an lider':'Şampiyon')+'</small><b>'+(R[0]?esc(nm(R[0]).split(' ')[0])+' · '+O.fmtV(g,R[0]):'—')+'</b></div></div>';
   if(OYT.err)h+='<p class="oy-note" style="background:#FDECE8">⚠️ '+esc(OYT.err)+'</p>';
