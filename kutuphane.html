@@ -276,8 +276,11 @@ function kuVSet(){var s=kuLs('set')||{ds:'mat',kn:'',du:40,mo:10},td=today(),w=w
    (KUS.err?'<div class="kuerr">'+bbEsc(KUS.err)+'</div>':'')+
    '<button type="button" class="kubtn y wide" data-ku="join">Kütüphaneye gir</button><p class="kumut">Sessiz salon: yazışma yok. Arkadaşlarına alkış, kalp, yıldız bırakabilirsin; öğretmenin duyuru gönderebilir.</p></div>'}
 /* --- salon --- */
-function kuVRoom(){var me=KUS.me||{},R=KUS.room||{},ann=R.ann,coach=R.ca&&Date.now()-R.ca<180000;
-  var annH=ann&&ann.t&&Date.now()-ann.at<864e5&&kuLs('annx')!==ann.at?'<div class="kuann"><span class="kuani">'+kuIc('mega',19)+'</span><div><small>ÖĞRETMENDEN DUYURU · herkese · '+kuAgo(ann.at)+'</small><b>'+bbEsc(ann.t)+'</b></div><button type="button" class="kuib dk" data-ku="annx" aria-label="Duyuruyu kapat">'+kuIc('x',16)+'</button></div>':'';
+function kuAnnH(){var R=KUS.room||{},ann=R.ann;return ann&&ann.t&&Date.now()-ann.at<864e5&&kuLs('annx')!==ann.at?'<div class="kuann"><span class="kuani">'+kuIc('mega',19)+'</span><div><small>ÖĞRETMENDEN DUYURU · herkese · '+kuAgo(ann.at)+'</small><b>'+bbEsc(ann.t)+'</b></div><button type="button" class="kuib dk" data-ku="annx" aria-label="Duyuruyu kapat">'+kuIc('x',16)+'</button></div>':'';}
+/* salondayken gelen yeni duyuru: sayfa yenilenmeden gösterilir (koç ve öğretmen duyuruları) */
+function kuAnnUp(){var ann=(KUS.room||{}).ann,at=ann&&ann.t?ann.at:0;if(KUS.annAt===undefined){KUS.annAt=at;return}if(at===KUS.annAt)return;var nw=at>(KUS.annAt||0);KUS.annAt=at;if(KUS.scr!=='room')return;var st=document.querySelector('#kuo .kustage');if(!st)return;var old=st.querySelector('.kuann');if(old)old.remove();var h=kuAnnH();if(h)st.insertAdjacentHTML('afterbegin',h);if(nw&&h){try{beep()}catch(e){}if(!KUS.foc)kuToast('<span>📣 Yeni duyuru: '+bbEsc(ann.t)+'</span>');var a2=st.querySelector('.kuann');if(a2)a2.classList.add('kuannew')}}
+function kuVRoom(){var me=KUS.me||{},R=KUS.room||{},ann=R.ann,coach=R.ca&&Date.now()-R.ca<180000;KUS.annAt=ann&&ann.t?ann.at:0;
+  var annH=kuAnnH();
   return '<div class="kuroom"><div class="kutop dk"><span class="kulg">'+kuLogo(30)+'</span><div class="kutt"><b>Pusula Kütüphanesi</b><small id="kuhc">'+kuHdrC()+'</small></div>'+(coach?'<span class="kucoach" title="Öğretmenin şu an salonu izliyor">'+kuIc('eye',14)+'<span>Koç salonda</span></span>':'')+'<button type="button" class="kubtn o sm kufb" data-ku="foc" title="Odak modu: karanlık ekran, yalnız süre">'+KU_MOON+'Odak</button><button type="button" class="kubtn o sm" data-ku="leave">'+kuIc('door',15)+'Çık</button></div>'+
    '<div class="kurg"><div class="kustage">'+annH+'<div class="kuscw" id="kuscw">'+kuSceneBox('big')+'</div><div id="kupop"></div></div><aside class="kuside" id="kuside">'+kuSide()+'</aside></div></div>'}
 function kuHdrC(){var P=KUS.P,w=P.filter(function(p){return !p.mo}).length;return P.length?P.length+' kişi içeride · '+w+' çalışıyor':'Salon'}
@@ -315,7 +318,7 @@ async function kuFetch(){var k=kuKl();if(!k)return;try{var r=await Promise.all([
 function kuPoll(){clearInterval(KUS.tm);KUS.tick=0;var run=async function(){if(!KUS.on)return;KUS.tick++;
     if(KUS.me&&KUS.me.mo&&Date.now()>=(KUS.me.mb||0)){KUS.me.mo=0;KUS.me.st=Date.now();KUS.done=0;KUS.me.seat=kuFreeSeat(KUS.P,(kuKl()||{}).i);kuToast('Mola bitti. Masana döndün, kolay gelsin!');kuBeat().catch(function(){});if(KUS.scr==='room')kuDraw()}
     if(KUS.me&&!KUS.me.mo&&!KUS.done&&Date.now()-KUS.me.st>=KUS.me.du*60000){KUS.done=1;try{beep()}catch(e){}kuToast('Oturum tamam! '+KUS.me.du+' dakika odaklandın.');kuSideUp()}
-    if(KUS.tick%8===1){await kuFetch();if(KUS.scr==='room'){kuPaint();kuSideUp();var hc=document.getElementById('kuhc');if(hc)hc.textContent=kuHdrC()}}
+    if(KUS.tick%8===1){await kuFetch();kuAnnUp();if(KUS.scr==='room'){kuPaint();kuSideUp();var hc=document.getElementById('kuhc');if(hc)hc.textContent=kuHdrC()}}
     if(KUS.me&&KUS.tick%25===0)kuBeat().catch(function(){});if(KUS.tick%20===0&&typeof refresh==='function')refresh();
     if(KUS.scr==='room'){kuPaint();var tm=document.getElementById('kutm'),me=KUS.me;if(tm&&me)tm.textContent=me.mo?kuMs((me.mb||0)-Date.now()):kuMs(Date.now()-me.st);if(KUS.tick%15===0)kuSideUp()}};
   run();KUS.tm=setInterval(run,1000)}
@@ -411,7 +414,7 @@ function kuFocCss(){if(document.getElementById('kufcss'))return;var s=document.c
  '#kufoc .kfin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px}#kufoc .kfin b{font-size:clamp(44px,13vw,92px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em;line-height:1}#kufoc .kfin small{font-size:14px;font-weight:800;opacity:.55;letter-spacing:.08em;text-transform:uppercase}#kufoc .kfin span{font-size:14px;font-weight:700;opacity:.5;max-width:80%}'+
  '#kufoc .kfbt{display:flex;flex-direction:column;align-items:center;gap:12px}#kufoc .kfn{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:800;opacity:.72;background:rgba(255,255,255,.06);border-radius:99px;padding:8px 14px}#kufoc .kfn i{width:8px;height:8px;border-radius:50%;background:#3BAF7E;box-shadow:0 0 0 4px rgba(59,175,126,.18)}'+
  '#kufoc .kfx{border:1px solid rgba(255,255,255,.14);background:transparent;color:#E8EDF7;opacity:.55;border-radius:99px;padding:9px 18px;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;transition:opacity .2s}#kufoc .kfx:hover,#kufoc .kfx:active{opacity:1}'+
- '#kufoc .kfdn{color:#7FD8A9}body.kufocon .kuts{display:none!important}'+
+ '#kufoc .kfan{max-width:min(560px,92vw);text-align:center;background:rgba(255,216,77,.1);color:#FFE7A3;border:1px solid rgba(255,216,77,.22);border-radius:16px;padding:9px 14px;font-size:14.5px;font-weight:800;animation:kufIn .6s ease}#kufoc .kfdn{color:#7FD8A9}.kuannew{animation:kuanw 1.4s ease 2}@keyframes kuanw{50%{box-shadow:0 0 0 4px rgba(255,216,77,.55)}}body.kufocon .kuts{display:none!important}'+
  '.kubtn.kufb{background:#1D2740!important;color:#E8EDF7!important}';document.head.appendChild(s)}
 function kuFocOpen(){if(!KUS.me)return;kuFocCss();var o=document.getElementById('kuo');if(!o)return;var f=document.getElementById('kufoc');if(!f){f=document.createElement('div');f.id='kufoc';f.setAttribute('role','dialog');f.setAttribute('aria-label','Odak modu');o.appendChild(f)}
   document.body.classList.add('kufocon');KUS.foc=1;kuFocUp(true);clearInterval(KUS.ftm);KUS.ftm=setInterval(function(){if(!document.getElementById('kufoc')||!KUS.on){kuFocClose();return}kuFocUp()},1000);
@@ -424,12 +427,12 @@ function kuFocUp(first){var f=document.getElementById('kufoc');if(!f)return;var 
   var fr=Math.max(0,Math.min(1,left/tot)),off=(C*(1-fr)).toFixed(2),d=new Date(),n=Math.max(KUS.cnt||0,(KUS.P||[]).length,1);
   var clk=d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}),day=d.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
   if(first||!f.querySelector('.kfp')){f.innerHTML='<div class="kfclk"><b class="kfc"></b><small class="kfd"></small></div>'+
-    '<div class="kfr"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="kfg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD84D"/><stop offset="1" stop-color="#F29A1A"/></linearGradient></defs><circle cx="50" cy="50" r="'+R+'" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="3.2"/><circle class="kfp" cx="50" cy="50" r="'+R+'" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="'+C.toFixed(2)+'"/></svg><div class="kfin"><small class="kfl"></small><b class="kft"></b><span class="kfs"></span></div></div>'+
+    '<div class="kfan" hidden></div><div class="kfr"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="kfg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD84D"/><stop offset="1" stop-color="#F29A1A"/></linearGradient></defs><circle cx="50" cy="50" r="'+R+'" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="3.2"/><circle class="kfp" cx="50" cy="50" r="'+R+'" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="'+C.toFixed(2)+'"/></svg><div class="kfin"><small class="kfl"></small><b class="kft"></b><span class="kfs"></span></div></div>'+
     '<div class="kfbt"><span class="kfn"><i></i><span class="kfnn"></span></span><button type="button" class="kfx" data-ku="focx">Odak modundan çık</button></div>'}
   var p=f.querySelector('.kfp');p.style.strokeDashoffset=off;p.setAttribute('stroke',col);
   f.querySelector('.kfc').textContent=clk;f.querySelector('.kfd').textContent=day;f.querySelector('.kfl').textContent=lab;
   var t=f.querySelector('.kft');t.textContent=done?kuMs(now-(me.st||now)):kuMs(left);t.className='kft'+(done?' kfdn':'');
-  f.querySelector('.kfs').textContent=sub;f.querySelector('.kfnn').textContent=n.toLocaleString('tr-TR')+' kişi salonda çalışıyor'}
+  f.querySelector('.kfs').textContent=sub;var an=(KUS.room||{}).ann,fa=f.querySelector('.kfan');if(fa){var sh=an&&an.t&&now-an.at<20*60000;fa.hidden=!sh;if(sh&&fa._a!==an.at){fa._a=an.at;fa.textContent='📣 '+an.t}}f.querySelector('.kfnn').textContent=n.toLocaleString('tr-TR')+' kişi salonda çalışıyor'}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-ku="foc"],[data-ku="focx"]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.ku==='foc')kuFocOpen();else kuFocClose()},true);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&KUS.foc&&!KUS.wl)try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(function(w){KUS.wl=w}).catch(function(){})}catch(e){}});
 
@@ -464,15 +467,19 @@ function pkRot(adv){var k=kuKl(),S=PKB.S;if(!k||!S)return;var me=k.i,TT=null,O=(
 kuFetch=async function(){var k=kuKl();if(!k)return;try{var r=await Promise.all([pkSum(k.r),kuGet('kroom/'+k.r)]);PKB.S=r[0];
     var j={};try{j=JSON.parse(r[1]&&r[1].j||'{}')}catch(e){}KUS.room=j;if(r[1])PKR=r[1];
     if(!pkOpenSt(j.op).o){kuToast('<span>🔒 Kütüphane kapandı. '+bbEsc(pkOpenSt(j.op).t)+'</span>');kuClose();return}
-    var rx=(PKB.S.rx||[]).map(function(x){return {id:x.f+'_'+x.to,k:x.k,at:x.at}});KUS.rxl=(PKB.S.rx||[]).slice();KUS.rx=kuRxMap(rx);
-    var inc=KUS.rxl.filter(function(x){return x.to===k.i&&x.at>KUS.seen&&Date.now()-x.at<180000});if(KUS.seen&&inc.length)inc.forEach(function(x){var r2=kuRxInfo(x.k);kuToast(kuStk(x.k,24,r2[3])+'<span>'+(x.f==='koc'?'Öğretmenin':'Bir arkadaşın')+' sana '+r2[1].toLocaleLowerCase('tr-TR')+' gönderdi</span>')});
+    /* öğretmenin bana gönderdiği tepki doğrudan okunur (özet dakikada bir yazıldığı için gecikmesin); diğerleri özetten */
+    KUS.fc=(KUS.fc||0)+1;if(KUS.fc%2===1){try{var kd=await kuGet('kroom/'+k.r+'/rx/koc_'+k.i);if(kd&&kd.k&&kd.at)KUS.krx={f:'koc',to:k.i,k:kd.k,at:+kd.at}}catch(e){}}
+    var L=(PKB.S.rx||[]).filter(function(x){return !(x.f==='koc'&&x.to===k.i)});if(KUS.krx)L.push(KUS.krx);
+    var rx=L.map(function(x){return {id:x.f+'_'+x.to,k:x.k,at:x.at}});KUS.rxl=L.slice();KUS.rx=kuRxMap(rx);
+    /* bildirim: zamana göre değil, görülen tepkilerin kimliğine göre (özet geç gelse de kaçmaz, iki kez de gösterilmez) */
+    var first=!KUS.rxk;KUS.rxk=KUS.rxk||{};L.forEach(function(x){if(x.to!==k.i)return;var id=x.f+'_'+x.at;if(KUS.rxk[id])return;KUS.rxk[id]=1;if(first||Date.now()-x.at>6*60000||KUS.foc)return;var r2=kuRxInfo(x.k);kuToast(kuStk(x.k,24,r2[3])+'<span>'+(x.f==='koc'?'Öğretmenin':'Bir arkadaşın')+' sana '+r2[1].toLocaleLowerCase('tr-TR')+' gönderdi</span>')});
     KUS.seen=Date.now();pkRot(false);KUS.cnt=Math.max(PKB.S.n||0,KUS.me?1:0)}catch(e){}};
 kuHdrC=function(){var S=PKB.S,n=Math.max(S?S.n||0:KUS.P.length,KUS.me?1:0),w=S?S.w||0:KUS.P.filter(function(p){return !p.mo}).length,sh=KUS.P.length;
   return n?n.toLocaleString('tr-TR')+' kişi salonda · '+w.toLocaleString('tr-TR')+' çalışıyor'+(n>sh?' · masalarda sırayla görünüyor':''):'Salon'};
 kuPoll=function(){clearInterval(KUS.tm);KUS.tick=0;var run=async function(){if(!KUS.on)return;KUS.tick++;
     if(KUS.me&&KUS.me.mo&&Date.now()>=(KUS.me.mb||0)){KUS.me.mo=0;KUS.me.st=Date.now();KUS.done=0;KUS.me.seat=kuFreeSeat(KUS.P,(kuKl()||{}).i);kuToast('Mola bitti. Masana döndün, kolay gelsin!');kuBeat().catch(function(){});if(KUS.scr==='room')kuDraw()}
     if(KUS.me&&!KUS.me.mo&&!KUS.done&&Date.now()-KUS.me.st>=KUS.me.du*60000){KUS.done=1;try{beep()}catch(e){}kuToast('Oturum tamam! '+KUS.me.du+' dakika odaklandın.');kuSideUp()}
-    if(KUS.tick%15===1){await kuFetch();if(KUS.scr==='room'){kuPaint();kuSideUp()}}
+    if(KUS.tick%15===1){await kuFetch();kuAnnUp();if(KUS.scr==='room'){kuPaint();kuSideUp()}}
     else if(KUS.tick%8===0&&KUS.scr==='room'){pkRot(true);kuPaint()}
     if(KUS.scr==='room'){var hc=document.getElementById('kuhc');if(hc)hc.textContent=kuHdrC()}
     if(KUS.me&&KUS.tick%50===0)kuBeat().catch(function(){});
