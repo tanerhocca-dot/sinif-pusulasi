@@ -43,3 +43,18 @@ if zdep || { sleep 60; zdep; }; then
   if gcloud scheduler jobs create pubsub sp-zaman --location=$R --schedule="*/5 * * * *" --time-zone="Europe/Istanbul" --topic=sp-zaman --message-body=x --quiet >/dev/null; then
     echo "✅ Zamanlı bildirimler yayında (5 dakikada bir denetlenir)"; else echo "❌ Zamanlayıcı kurulamadı (yukarıdaki son satırları gönderin)"; fi
 else echo "❌ bildirim-zaman kurulamadı (yukarıdaki son satırları gönderin)"; fi
+
+# Pusula Kütüphanesi özeti: dakikada bir (kalabalık salonda her cihaz tek belge okur)
+echo "▶ Kütüphane özet işlevi kuruluyor (2-4 dk)…"
+gcloud pubsub topics create sp-kutup --quiet >/dev/null 2>&1
+kdep() { gcloud functions deploy kutup-ozet --gen2 --runtime=nodejs22 --region=$R --source=. --entry-point=kutupOzet \
+    --memory=256Mi --max-instances=1 --timeout=50s --service-account=$SA --trigger-topic=sp-kutup --quiet; }
+if kdep || { sleep 60; kdep; }; then
+  gcloud scheduler jobs delete sp-kutup --location=$R --quiet >/dev/null 2>&1
+  if gcloud scheduler jobs create pubsub sp-kutup --location=$R --schedule="* * * * *" --time-zone="Europe/Istanbul" --topic=sp-kutup --message-body=x --quiet >/dev/null; then
+    echo "✅ Kütüphane özeti yayında (dakikada bir)"; else echo "❌ Kütüphane zamanlayıcısı kurulamadı (yukarıdaki son satırları gönderin)"; fi
+else echo "❌ kutup-ozet kurulamadı (yukarıdaki son satırları gönderin)"; fi
+
+# Firestore kuralları (kütüphane özeti okuma izni dahil)
+echo "▶ Firestore kuralları yayınlanıyor…"
+bash ~/sp-fn/tools/kurallar.sh

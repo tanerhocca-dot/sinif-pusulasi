@@ -72,13 +72,47 @@ function draw(){pkHome()}
 /*@@CORE@@*/
 </script>
 <script>
+/* ---------- Kalabalık salon (okulun tamamı) ----------
+   Herkes bütün katılımcıları okumaz: sunucu dakikada bir kroom/{oda}/s/now özetini yazar (toplam sayı + en çok 60 kişilik örnek + son tepkiler).
+   Salonda 12 masa var: kendin hep masandasın, diğer masalarda örnekteki kişiler 8 saniyede bir sırayla değişir; başlıkta toplam sayı görünür.
+   Özet yoksa (işlev kurulmadıysa) en çok 60 kişi doğrudan okunur. Durum bildirimi 50 sn'de bir gönderilir. */
+var PKB={S:null,win:0,small:false};
+function pkDocs(j){return (j&&j.documents||[]).map(function(d){var o={id:d.name.split('/').pop()};Object.keys(d.fields||{}).forEach(function(k){o[k]=kuVal(d.fields[k])});return o})}
+async function pkSum(r){var S=null;try{var d=await kuGet('kroom/'+r+'/s/now');S=d&&JSON.parse(d.j||'null')}catch(e){}
+  if(S&&Date.now()-(S.at||0)<5*60000){PKB.small=false;return S}
+  var L=kuPres(pkDocs(await kuReq('GET','kroom/'+r+'/u?pageSize=60')));PKB.small=true;
+  return {n:L.length,w:L.filter(function(p){return !p.mo}).length,mo:L.filter(function(p){return p.mo}).length,p:L,rx:[],at:Date.now()}}
+function pkRot(adv){var k=kuKl(),S=PKB.S;if(!k||!S)return;var me=k.i,O=(S.p||[]).filter(function(p){return p.li!==me}).map(function(p){var q=Object.assign({},p);q.av=kuAvOk(p.av);q.at=Date.now();return q});
+  var W=O.filter(function(p){return !p.mo}),M=O.filter(function(p){return p.mo}),mySeat=KUS.me&&!KUS.me.mo?KUS.me.seat:-1,n=(KUS.me&&!KUS.me.mo)?11:12;
+  if(adv)PKB.win++;var st=W.length>n?(PKB.win*n)%W.length:0,win=[];for(var i=0;i<Math.min(n,W.length);i++)win.push(W[(st+i)%W.length]);
+  var seats=[];for(var s2=0;s2<12;s2++)if(s2!==mySeat)seats.push(s2);win.forEach(function(p,i){p.seat=seats[i]});
+  var mst=M.length>3?(PKB.win*3)%M.length:0,mw=[];for(var j=0;j<Math.min(3,M.length);j++)mw.push(M[(mst+j)%M.length]);
+  var P=win.concat(mw);if(KUS.me)P.push(Object.assign(kuMePub(),{li:me,at:Date.now(),av:kuAvOk(kuLs('av'))}));KUS.P=P}
+kuFetch=async function(){var k=kuKl();if(!k)return;try{var r=await Promise.all([pkSum(k.r),kuGet('kroom/'+k.r)]);PKB.S=r[0];
+    var j={};try{j=JSON.parse(r[1]&&r[1].j||'{}')}catch(e){}KUS.room=j;
+    var rx=(PKB.S.rx||[]).map(function(x){return {id:x.f+'_'+x.to,k:x.k,at:x.at}});KUS.rxl=(PKB.S.rx||[]).slice();KUS.rx=kuRxMap(rx);
+    var inc=KUS.rxl.filter(function(x){return x.to===k.i&&x.at>KUS.seen&&Date.now()-x.at<180000});if(KUS.seen&&inc.length)inc.forEach(function(x){var r2=kuRxInfo(x.k);kuToast(kuStk(x.k,24,r2[3])+'<span>'+(x.f==='koc'?'Öğretmenin':'Bir arkadaşın')+' sana '+r2[1].toLocaleLowerCase('tr-TR')+' gönderdi</span>')});
+    KUS.seen=Date.now();pkRot(false);KUS.cnt=Math.max(PKB.S.n||0,KUS.me?1:0)}catch(e){}};
+kuHdrC=function(){var S=PKB.S,n=Math.max(S?S.n||0:KUS.P.length,KUS.me?1:0),w=S?S.w||0:KUS.P.filter(function(p){return !p.mo}).length,sh=KUS.P.length;
+  return n?n.toLocaleString('tr-TR')+' kişi salonda · '+w.toLocaleString('tr-TR')+' çalışıyor'+(n>sh?' · masalarda sırayla görünüyor':''):'Salon'};
+kuPoll=function(){clearInterval(KUS.tm);KUS.tick=0;var run=async function(){if(!KUS.on)return;KUS.tick++;
+    if(KUS.me&&KUS.me.mo&&Date.now()>=(KUS.me.mb||0)){KUS.me.mo=0;KUS.me.st=Date.now();KUS.done=0;KUS.me.seat=kuFreeSeat(KUS.P,(kuKl()||{}).i);kuToast('Mola bitti. Masana döndün, kolay gelsin!');kuBeat().catch(function(){});if(KUS.scr==='room')kuDraw()}
+    if(KUS.me&&!KUS.me.mo&&!KUS.done&&Date.now()-KUS.me.st>=KUS.me.du*60000){KUS.done=1;try{beep()}catch(e){}kuToast('Oturum tamam! '+KUS.me.du+' dakika odaklandın.');kuSideUp()}
+    if(KUS.tick%15===1){await kuFetch();if(KUS.scr==='room'){kuPaint();kuSideUp()}}
+    else if(KUS.tick%8===0&&KUS.scr==='room'){pkRot(true);kuPaint()}
+    if(KUS.scr==='room'){var hc=document.getElementById('kuhc');if(hc)hc.textContent=kuHdrC()}
+    if(KUS.me&&KUS.tick%50===0)kuBeat().catch(function(){});
+    if(KUS.scr==='room'){kuPaint();var tm=document.getElementById('kutm'),me=KUS.me;if(tm&&me)tm.textContent=me.mo?kuMs((me.mb||0)-Date.now()):kuMs(Date.now()-me.st);if(KUS.tick%15===0)kuSideUp()}};
+  run();KUS.tm=setInterval(run,1000)};
+</script>
+<script>
 /* ---------- Pusula Kütüphanesi: açılış ---------- */
 function pkLs(k,v){var key='pk-'+k;if(v===undefined){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}try{localStorage.setItem(key,JSON.stringify(v))}catch(e){}}
 function pkRid(n){var a='abcdefghijkmnpqrstuvwxyz23456789',s='',r=crypto.getRandomValues(new Uint8Array(n));for(var i=0;i<r.length;i++)s+=a[r[i]%a.length];return s}
 function pkBack(){if(Q.b){location.href=Q.b;return}if(history.length>1)history.back();else location.href='./'}
 var PKN=null,PKR=null;
-async function pkPeek(){if(!Q.r)return;try{var r=await Promise.all([kuGet('kroom/'+Q.r),kuList('kroom/'+Q.r+'/u')]);PKR=r[0]||null;PKN=r[1]?kuPres(r[1]).length:0}catch(e){PKR=null;PKN=null}var el=document.getElementById('pkn');if(el)el.outerHTML=pkCnt()}
-function pkCnt(){var on=PKN!=null;return '<div class="pkn'+(on&&PKN?'':' off')+'" id="pkn"><i></i>'+(!on?'Salon bilgisi alınıyor…':PKN?PKN+' kişi şu an salonda çalışıyor':'Salon şu an boş · ilk gelen sen ol')+'</div>'}
+async function pkPeek(){if(!Q.r)return;try{var r=await Promise.all([kuGet('kroom/'+Q.r),pkSum(Q.r)]);PKR=r[0]||null;PKN=r[1]?r[1].n||0:0}catch(e){PKR=null;PKN=null}var el=document.getElementById('pkn');if(el)el.outerHTML=pkCnt()}
+function pkCnt(){var on=PKN!=null;return '<div class="pkn'+(on&&PKN?'':' off')+'" id="pkn"><i></i>'+(!on?'Salon bilgisi alınıyor…':PKN?PKN.toLocaleString('tr-TR')+' kişi şu an salonda çalışıyor':'Salon şu an boş · ilk gelen sen ol')+'</div>'}
 function pkHome(){var el=document.getElementById('pk');document.body.classList.toggle('kug',GUEST);
   if(!Q.r){el.innerHTML='<div class="pkc"><div class="pkh"></div><div class="pkb"><div class="pkl"><img src="icons/icon-192.png" alt=""><div><b>Pusula Kütüphanesi</b><small>Sessiz etüt salonu</small></div></div><div class="pke">Bağlantı eksik. Öğretmeninin paylaştığı bağlantıyla ya da Sınıf Pusulası öğrenci/veli sayfasından gir.</div><button class="pkbt g" onclick="location.href=\'./\'">Sınıf Pusulası’na git</button></div></div>';return}
   var pub=PKR&&PKR.pub;var closed=GUEST&&PKR&&!pub;

@@ -108,3 +108,31 @@ ff.cloudEvent('bildirim', async ce => {
 
 // 3) zamanlı hatırlatmalar: Cloud Scheduler 5 dakikada bir sp-zaman konusuna ileti yollar
 ff.cloudEvent('zamanli', async () => { await vapid(); const z = await zamanli(db); if (z.slots.length) console.log('zamanlı', JSON.stringify(z)); });
+
+// 4) Pusula Kütüphanesi özeti: Cloud Scheduler dakikada bir sp-kutup konusuna ileti yollar.
+// Kalabalık salonlarda (okulun tamamı) her cihaz bütün katılımcıları okumasın diye tek bir özet belgesi yazılır:
+// kroom/{oda}/s/now = { n: toplam, w: çalışan, mo: molada, tt: bugünkü toplam dk, p: döndürülerek gösterilecek en çok 60 kişi, rx: son tepkiler }
+const pick = (j, li, at) => ({ li, at, n: String(j.n || '').slice(0, 24), av: j.av || null, ds: j.ds || '', kn: String(j.kn || '').slice(0, 40), st: +j.st || 0, du: +j.du || 40, mo: j.mo ? 1 : 0, ms: +j.ms || 0, mb: +j.mb || 0, dr: j.dr || '', tt: +j.tt || 0 });
+async function kutupOzet() {
+  const now = Date.now(), rooms = await db.collection('kroom').get(), out = [];
+  for (const r of rooms.docs) {
+    if (r.data().pub === undefined) continue; // yalnız Pusula Kütüphanesi odaları (BireBir odası küçük, gerek yok)
+    const R = r.ref, us = await R.collection('u').where('at', '>', now - 150000).get();
+    const old = await R.collection('u').where('at', '<', now - 15 * 60000).limit(400).get(); // kopmuş eski kayıtlar
+    if (!old.empty) { const b = db.batch(); old.docs.forEach(d => b.delete(d.ref)); await b.commit(); }
+    const sref = R.collection('s').doc('now');
+    if (us.empty) { const s = await sref.get(); if (s.exists && JSON.parse(s.data().j || '{}').n) await sref.set({ j: JSON.stringify({ n: 0, w: 0, mo: 0, tt: 0, p: [], rx: [], at: now }), at: now }); continue; }
+    const P = us.docs.map(d => { let j = {}; try { j = JSON.parse(d.data().j || '{}'); } catch (e) {} return pick(j, d.id, +d.data().at || 0); });
+    const W = P.filter(p => !p.mo), M = P.filter(p => p.mo);
+    const sh = a => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+    const sample = sh(W.slice()).slice(0, 52).concat(sh(M.slice()).slice(0, 8));
+    const rx = await R.collection('rx').where('at', '>', now - 180000).get();
+    const rxl = rx.docs.map(d => { const p = d.id.split('_'); return { f: p[0], to: p[1], k: d.data().k, at: +d.data().at || 0 }; }).filter(x => x.to).sort((a, b) => b.at - a.at).slice(0, 40);
+    const rold = await R.collection('rx').where('at', '<', now - 6 * 3600e3).limit(400).get();
+    if (!rold.empty) { const b = db.batch(); rold.docs.forEach(d => b.delete(d.ref)); await b.commit(); }
+    await sref.set({ j: JSON.stringify({ n: P.length, w: W.length, mo: M.length, tt: Math.round(P.reduce((a, p) => a + p.tt, 0)), p: sample, rx: rxl, at: now }), at: now });
+    out.push(r.id.slice(0, 4) + ':' + P.length);
+  }
+  if (out.length) console.log('kütüphane', out.join(' '));
+}
+ff.cloudEvent('kutupOzet', async () => { await kutupOzet(); });
