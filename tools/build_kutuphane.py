@@ -2,9 +2,15 @@
 """Pusula Kütüphanesi sayfasını (kutuphane.html) üretir.
 Salon çekirdeği BireBir öğrenci sayfasından (birebir.html) alınır, Sınıf Pusulası'na uyarlanır.
 BireBir'deki salon değişirse bu betik yeniden çalıştırılır: python3 tools/build_kutuphane.py"""
+from pathlib import Path
 import re, pathlib
 R = pathlib.Path(__file__).resolve().parent.parent
-src = (R / 'birebir.html').read_text(encoding='utf-8')
+# BireBir öğrenci sayfası 10 Aralık 2026'dan beri ayrı depoda (tanerhocca-dot/birebir); kaynak oradan okunur.
+import os
+_bb = Path(os.environ.get('BBSRC') or (R.parent / 'birebir' / 'birebir.html'))
+src = _bb.read_text(encoding='utf-8')
+if 'BIREBIR-YONLENDIRME' in src or 'BireBir Kütüphanesi · ortak çekirdek' not in src:
+    raise SystemExit('Kaynak birebir.html bulunamadı: birebir deposunu ../birebir olarak klonla ya da BBSRC=<yol> ver')
 a = src.index('/* ===== BireBir Kütüphanesi · ortak çekirdek')
 b = src.index("\n(function(){\n'use strict';", a)
 c = src.index('/* ===== BireBir Kütüphanesi · öğrenci sayfası ===== */')
