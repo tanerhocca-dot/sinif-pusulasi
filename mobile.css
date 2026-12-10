@@ -330,3 +330,6 @@
 #mnav #nav>button.mcmp.prs .mcr{filter:brightness(.97)}
 #mmore .mac,#mmore .mit .mi{transition:transform .16s cubic-bezier(.3,1.6,.5,1)}
 #mmore .mac.prs{transform:scale(.94)}#mmore .mit.prs .mi{transform:scale(.88)}
+
+/* BireBir gizliyken (BB_GIZLI) alt çubuğun 4. yerinde Kütüphane */
+html.bbgz #mnav #nav>button[data-t="pkut"]{display:flex!important}

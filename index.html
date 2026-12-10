@@ -1366,7 +1366,7 @@ input.gin.gn{color:#C4503F!important}
 .fb.sup{background:transparent;border:0;box-shadow:none;overflow:visible}.fb.sup img{width:118%;height:118%;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(20,35,65,.45))}
 @media(max-width:599px){#supO .sqtg{grid-template-columns:1fr!important;gap:10px!important}#supO .sqt{display:flex!important;align-items:center;gap:12px;text-align:left;padding:10px 14px!important}#supO .sqt img{width:72px!important;margin:0!important;flex:none}#supO .sqbx{padding:16px!important}}
 </style>
-<link rel="stylesheet" href="mobile.css?v=20261210a">
+<link rel="stylesheet" href="mobile.css?v=20261210h">
 </head>
 <body>
 <div id="spIntro" aria-hidden="true"><div class="lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="Ibg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFCF3"/><stop offset="1" stop-color="#F6EEDB"/></linearGradient><linearGradient id="IgU" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE9A3"/><stop offset=".5" stop-color="#F6C445"/><stop offset=".5" stop-color="#E0A020"/><stop offset="1" stop-color="#B57708"/></linearGradient><linearGradient id="IbD" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3A3630"/><stop offset=".5" stop-color="#2A2723"/><stop offset=".5" stop-color="#1A1815"/><stop offset="1" stop-color="#0F0E0C"/></linearGradient></defs><rect width="1024" height="1024" rx="230" fill="url(#Ibg)"/><circle cx="512" cy="512" r="370" fill="none" stroke="#1E1D1A" stroke-width="44"/><g font-family="BBUI,'Plus Jakarta Sans',system-ui,sans-serif" font-weight="700" font-size="68" fill="#1E1D1A" text-anchor="middle"><text x="512" y="246">S</text><text x="802" y="536">N</text><text x="512" y="826">F</text><text x="222" y="536">P</text></g><g class="spl-n"><path d="M512 290 L576 512 L448 512Z" fill="url(#IgU)"/><path d="M448 512 L576 512 L512 734Z" fill="url(#IbD)"/></g></svg></div><div class="t">Sınıf Pusulası</div><div class="s">Sınıf Yönetimine Dair Her Şey…</div><div class="spi-c">created by <b>Taner Hoca</b></div></div>
@@ -1785,8 +1785,13 @@ function renderTop(){
   var re=$('rise');if(re&&getComputedStyle(re).display!=='none')setH(re,riseH());
   document.body.classList.toggle('nothome',UI.tab!=='home');document.body.classList.toggle('ishome',UI.tab==='home');document.body.classList.toggle('isset',UI.tab==='settings');document.body.classList.toggle('isex',UI.tab==='exams');document.body.classList.toggle('ishub',UI.tab==='classes'||UI.tab==='exams'||UI.tab==='report');
 }
+/* BireBir koçluk modülü GİZLİ (10 Aralık 2026). Yeniden yayına almak için false yapın.
+   Önizleme: adres sonuna ?birebir eklenirse ya da localStorage 'sp-bb-on'='1' ise görünür. Veriler ve kod olduğu gibi duruyor. */
+var BB_GIZLI=window.BB_GIZLI=(function(){try{if(/[?&]birebir\b/.test(location.search)){localStorage.setItem('sp-bb-on','1');return false}return localStorage.getItem('sp-bb-on')!=='1'}catch(e){return true}})();
+try{document.documentElement.classList.toggle('bbgz',!!BB_GIZLI)}catch(e){}
 function renderNav(){
   var T=[['home','🏠','Ana Sayfa','Ana'],['classes','👥','Sınıflar','Sınıf'],['kulup','🎯','Kulüp/DYK','Kulüp'],['lists','📋','Görevler','Görev'],['guide','🫶','Rehberlik','Rehber'],['evrak','🗂','Evrak','Evrak'],['pkut','📚','Kütüphane','Kütüphane'],['bb','<img class="bbni" src="icons/birebir-128.png" alt="">','<span class="bbwm"><span class="bbB">B</span>ireBir</span>','<span class="bbwm"><span class="bbB">B</span>ireBir</span>'],['settings','⚙️','Ayarlar','Ayar']],at=navOf(UI.tab);
+  if(BB_GIZLI)T=T.filter(function(x){return x[0]!=='bb'});
   setH($('nav'),T.map(function(t){return '<button data-a="tab" data-t="'+t[0]+'" class="'+(at===t[0]?'on':'')+'"><span class="ni">'+t[1]+'</span><span class="nl">'+t[2]+'</span><span class="ns">'+t[3]+'</span>'+(t[0]==='bb'?''+bbNavBadge():'')+'</button>'}).join(''));
 }
 var LASTV='';var VDIR=0,RM=false;try{RM=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
@@ -1799,6 +1804,7 @@ function renderView0(){
   if(UI.tab==='classes'){if(!S.classes.length)return vClasses(v);return vHub(v)}
   if(UI.tab==='home')return vHome(v);
   if(UI.tab==='guide')return vGuide(v);
+  if(UI.tab==='bb'&&BB_GIZLI){UI.tab='home';return vHome(v)}
   if(UI.tab==='bb')return vBB(v);
   if(UI.tab==='evrak')return vEvrak(v);
   if(UI.tab==='pkut')return vPk(v);
@@ -3926,7 +3932,7 @@ function demoDel(silent){if(S.demoVault&&!S.classes.some(function(x){return x.de
   if(S.set.tg)delete S.set.tg[cid];save();savePh();if(!silent){simSet('');toast('Tanıtım sınıfı silindi, gerçek tarihe dönüldü');render()}}
 function demoCard(){var on=S.classes.some(function(c){return c.demo}),off=!on&&!!S.demoVault,has=on||off,sm=simGet();
   return '<div class="sgh">Tanıtım ve zaman makinesi</div><div class="card sgrp dmc"><div class="sinl"><span class="srt"><b>Tanıtım sınıfı (7-A)</b><small>'+(on?'<b class="dmon">Açık</b> · 7-A tüm ekranlarda görünüyor, zaman 15 Ocak 2027.':off?'<b class="dmoff">Kapalı</b> · 7-A ve tüm verileri hiçbir ekranda görünmüyor; açınca kaldığı yerden döner.':'20 hayali öğrenci, fotoğraflar, 9 deneme, yazılı/performans notları, ödev-kitap listeleri ve dönem boyu lig. Gerçek sınıflarınıza dokunmaz.')+'</small></span>'+(has?'<div class="dmt"><button class="dmsw'+(on?' on':'')+'" data-a="demoTog" aria-label="Aç/kapa"><i></i></button><button class="btn g" data-a="demoDel">Sil</button></div>':'<button class="btn y" data-a="demoMake">Oluştur</button>')+'</div>'+
-   bbSimRow()+'<div class="sinl"><span class="srt"><b>🕰 Zaman makinesi</b><small>'+(sm?'Uygulama şu an <b>'+new Date(sm+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+'</b> tarihindeymiş gibi çalışıyor.':'Uygulamayı ileri bir tarihe sararak dönem sonu tablosunu görün.')+'</small></span><div class="dmt"><input type="date" id="simD" value="'+(sm||'2027-01-15')+'"><button class="btn y" data-a="simGo">Sar</button>'+(sm?'<button class="btn g" data-a="simOff">Bugüne dön</button>':'')+'</div></div></div>'}
+   (BB_GIZLI?'':bbSimRow())+'<div class="sinl"><span class="srt"><b>🕰 Zaman makinesi</b><small>'+(sm?'Uygulama şu an <b>'+new Date(sm+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})+'</b> tarihindeymiş gibi çalışıyor.':'Uygulamayı ileri bir tarihe sararak dönem sonu tablosunu görün.')+'</small></span><div class="dmt"><input type="date" id="simD" value="'+(sm||'2027-01-15')+'"><button class="btn y" data-a="simGo">Sar</button>'+(sm?'<button class="btn g" data-a="simOff">Bugüne dön</button>':'')+'</div></div></div>'}
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
   if(a==='demoMake'){toast('7-A hazırlanıyor…');setTimeout(function(){demoMake();render();toast('🎉 7-A tanıtım sınıfı hazır · zaman 15 Ocak 2027’ye sarıldı')},60)}
   else if(a==='demoDel'){if(confirmDel('demo'))demoDel()}
@@ -5647,7 +5653,7 @@ function bbMsgV(st){var sid=st.id,M=bbMsgs(sid),had=bbUnread(sid);if(had){st.mr=
    '<p class="mut bbfoot">Mesajlar uygulama açıkken birkaç saniyede bir alınır. Öğrenci mesajınızı sayfasını açtığında görür.</p>';
   setTimeout(function(){var c=$('bbChat');if(c)c.scrollTop=c.scrollHeight},0);return h}
 function bbBeep(){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return;var c=bbBeep.c||(bbBeep.c=new A()),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(880,c.currentTime);o.frequency.setValueAtTime(1320,c.currentTime+.09);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.18,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.3);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.32)}catch(e){}}
-function bbNotify(list){var by={};list.forEach(function(x){(by[x.sid]=by[x.sid]||[]).push(x.m)});var sids=Object.keys(by),st=bbStu(sids[0]);if(!st)return;var ms=by[sids[0]],last=ms[ms.length-1];
+function bbNotify(list){if(typeof BB_GIZLI!=='undefined'&&BB_GIZLI)return;var by={};list.forEach(function(x){(by[x.sid]=by[x.sid]||[]).push(x.m)});var sids=Object.keys(by),st=bbStu(sids[0]);if(!st)return;var ms=by[sids[0]],last=ms[ms.length-1];
   var tt=sids.length>1?'💬 '+list.length+' yeni mesaj':'💬 '+st.name,body=sids.length>1?sids.map(function(s){var x=bbStu(s);return x?x.name.split(' ')[0]:''}).join(', '):last.t;
   bbBeep();var old=document.getElementById('bbNt');if(old)old.remove();var n=document.createElement('button');n.id='bbNt';n.type='button';n.innerHTML='<img src="icons/birebir-128.png" alt=""><span><b>'+esc(tt)+'</b><small>'+esc(body.slice(0,120))+'</small></span><i>Aç ›</i>';
   n.onclick=function(){n.remove();goTab('bb');BBU.sid=sids[0];BBU.tab='msg';BBU.mlist=0;setTimeout(render,30)};document.body.appendChild(n);setTimeout(function(){n.classList.add('out');setTimeout(function(){n.remove()},400)},7000);
@@ -8210,7 +8216,7 @@ function hbbItems(){var B;try{B=bbS()}catch(e){return []}if(!B||!B.st||!B.st.len
     L.sort(function(a,b){return b.sc-a.sc});L.slice(0,8).forEach(function(x){var top=x.BD[0];o.push({sid:x.p.st.id,nm:x.p.st.name,tag:'🎖 Rozet sahibi',big:BBLEG_TN[top.lv]+' '+top.b[2],sub:x.BD.length+' rozet · '+x.sc+' seviye',col:BBLEG_TC[top.lv],meds:x.BD.slice(0,4).map(function(b){return '<b style="--mc:'+BBLEG_TC[b.lv]+'" title="'+esc(BBLEG_TN[b.lv]+' '+b.b[2])+'">'+b.b[1]+'</b>'}).join('')})})}catch(e){}
   return o}
 function hbbSlide(x){return '<div class="hbbs" style="--c:'+x.col+'"><span class="hbbav" style="--c:'+x.col+'">'+esc(ini(x.nm))+'<i class="hbbmd">'+x.meds+'</i></span><span class="hbbt"><small>'+x.tag+'</small><b>'+esc(x.nm)+'</b><em style="color:'+x.col+'">'+esc(x.big)+'</em>'+(x.sub?'<small class="hbbsub">'+x.sub+'</small>':'')+'</span></div>'}
-function hbbCard(){HBB=hbbItems();if(!HBB.length)return '';return '<div class="card hc hbb" data-a="hbbGo" role="button" tabindex="0"><div class="row"><span class="ft"><img class="hbbl" src="icons/birebir-128.png" alt=""><span class="hbbtt"><span class="bbwm"><span class="bbB">B</span>ireBir</span><small>Koçluk ligi</small></span></span><span class="hbbgo">›</span><span class="hbbdots">'+HBB.map(function(_,i){return '<i'+(i===0?' class="on"':'')+'></i>'}).join('')+'</span></div><div class="hbbw" id="hbbw">'+hbbSlide(HBB[0])+'</div></div>'}
+function hbbCard(){if(BB_GIZLI){HBB=[];return ''}HBB=hbbItems();if(!HBB.length)return '';return '<div class="card hc hbb" data-a="hbbGo" role="button" tabindex="0"><div class="row"><span class="ft"><img class="hbbl" src="icons/birebir-128.png" alt=""><span class="hbbtt"><span class="bbwm"><span class="bbB">B</span>ireBir</span><small>Koçluk ligi</small></span></span><span class="hbbgo">›</span><span class="hbbdots">'+HBB.map(function(_,i){return '<i'+(i===0?' class="on"':'')+'></i>'}).join('')+'</span></div><div class="hbbw" id="hbbw">'+hbbSlide(HBB[0])+'</div></div>'}
 function hbbRun(){clearInterval(HBBT);UI.hbi=0;if(HBB.length<2)return;HBBT=setInterval(function(){var el=$('hbbw');if(!el||UI.tab!=='home'){clearInterval(HBBT);return}UI.hbi=(UI.hbi+1)%HBB.length;el.classList.remove('hbbin');void el.offsetWidth;el.innerHTML=hbbSlide(HBB[UI.hbi]);el.classList.add('hbbin');var d=el.parentNode.querySelectorAll('.hbbdots i');d.forEach(function(x,i){x.classList.toggle('on',i===UI.hbi)})},3800)}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-a="hbbGo"]');if(!b)return;e.preventDefault();e.stopPropagation();try{BBU.tab='lig';BBU.sid=null}catch(x){}goTab('bb')},true);
 (function(){var c=document.createElement('style');c.textContent=
@@ -9894,6 +9900,6 @@ document.addEventListener('change',function(e){var t=e.target;if(!t||t.id!=='fsn
  function fit(){var n=document.getElementById('nav');if(!n)return;var B=document.body;n.classList.remove('nshort');B.classList.remove('navtight');if(!cut(n))return;B.classList.add('navtight');if(!cut(n))return;n.classList.add('nshort')}
  var q=0,f=function(){if(q)return;q=requestAnimationFrame(function(){q=0;fit()})};addEventListener('resize',f);addEventListener('orientationchange',function(){setTimeout(fit,350)});
  function obs(){var n=document.getElementById('nav');if(!n){setTimeout(obs,400);return}new MutationObserver(f).observe(n,{childList:true,subtree:true,characterData:true});fit()}obs();setTimeout(fit,800);setTimeout(fit,2000);try{document.fonts.ready.then(fit)}catch(e){}})();</script>
-<script src="mobile.js?v=20261210a"></script>
+<script src="mobile.js?v=20261210h"></script>
 </body>
 </html>

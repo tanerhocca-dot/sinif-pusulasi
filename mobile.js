@@ -66,7 +66,7 @@
       '<div class="msec">Hızlı işlemler</div><div class="mact">' + ACTS.map(function (x) {
         return '<button class="mac" data-a="' + x.a + '"><span>' + x.e + '</span><small>' + x.n + '</small></button>';
       }).join('') + '</div>' +
-      '<div class="msec">Modüller</div><div class="mgrid">' + MODS.map(function (x) {
+      '<div class="msec">Modüller</div><div class="mgrid">' + MODS.filter(function (x) { return !(x.t === 'bb' && window.BB_GIZLI); }).map(function (x) {
         var on = n && n.querySelector('button[data-t="' + x.t + '"].on');
         return '<button class="mit' + (on ? ' on' : '') + '" data-mt="' + x.t + '"><span class="mi">' + iconOf(x.t) + '</span><b>' + x.n + '</b></button>';
       }).join('') + '</div></div>';
