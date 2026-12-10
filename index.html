@@ -1396,7 +1396,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <input type="file" id="fex" class="vh" multiple tabindex="-1" aria-hidden="true">
 <input type="file" id="fin" class="vh" multiple tabindex="-1" aria-hidden="true">
 <input type="file" id="fsnd" class="vh" accept="audio/*" tabindex="-1" aria-hidden="true">
-<input type="file" id="fgr" class="vh" multiple tabindex="-1" aria-hidden="true">
+<input type="file" id="fgr" class="vh" multiple tabindex="-1" aria-hidden="true"><input type="file" id="fexb" class="vh" accept="application/pdf,.pdf" tabindex="-1" aria-hidden="true">
 <input type="file" id="fph" class="vh" accept="image/*" tabindex="-1" aria-hidden="true">
 <button id="fab" class="fab" hidden><span>+</span></button>
 <div id="ts" class="ts" hidden></div>
@@ -2418,6 +2418,7 @@ async function pdfText(file){
 }
 async function exImport(files,pasted){
   var c=cls(UI.exC);
+  if(files&&files.length===1&&(files[0].type==='application/pdf'||/\.pdf$/i.test(files[0].name))){try{var ob=await exBulkParse(files[0]);if(ob&&ob.pages.length){var pk=ob.pages.length===1?ob.pages[0]:ob.pages.find(function(p){return c&&p.cls&&p.cls===exbKey(c.name)});if(pk&&c){reviewImport(c,{name:ob.name,date:'',subjects:pk.subs,students:pk.students});return}if(ob.pages.length>1){EXB={o:ob,sel:ob.pages.map(function(p){var cc=exbClsFor(p.cls);return cc?cc.id:''}),add:ob.pages.map(function(){return 0})};exbDraw();return}}}catch(er){console.warn(er)}}
   openM('<h3>📈 Sonuç listesi okunuyor…</h3><div class="spin"></div><p class="mut" style="text-align:center">Öğrenci adları, ders netleri ve puanlar çıkarılıyor. Bu 20-60 saniye sürebilir.</p>');
   try{
     var sample=await claude.use('sample');
@@ -2440,6 +2441,62 @@ async function exImport(files,pasted){
     openM('<h3>Okunamadı</h3><p>'+m+'</p><div class="acts"><button class="btn g" data-a="close">Kapat</button></div>');
   }
 }
+/* ================= Toplu deneme aktarımı (sınıf bazlı sonuç listesi, ör. yayınevi "Sınıf Net Listesi") =================
+   Yapay zekâ kullanmaz: PDF metnini konumuyla okur. Her sayfa bir şube: başlıktaki D/Y/N sütunlarının x konumlarına göre
+   her öğrencinin netleri ilgili derse yerleşir (boş bırakılan dersler kaymaz). Sayfadaki şube adı uygulamadaki sınıfla eşleştirilir. */
+var EXB_D=[[/^t[üu]r(k[çc]e)?\.?$/i,'Türkçe',20],[/^(tarih|ink[ıi]lap.*|t\.?c\.?.*)$/i,'T.C. İnkılap Tarihi',10],[/^din/i,'Din Kültürü',10],[/^(ingilizce|ing\.?|yabanc[ıi].*)$/i,'İngilizce',10],[/^mat(ematik)?\.?$/i,'Matematik',20],[/^fen( bil.*)?\.?$/i,'Fen Bilimleri',20],[/^sos(yal.*)?\.?$/i,'Sosyal Bilgiler',''],[/^toplam$/i,'__t',0]];
+function exbD(s){s=String(s||'').trim().toLocaleLowerCase('tr-TR');for(var i=0;i<EXB_D.length;i++)if(EXB_D[i][0].test(s))return EXB_D[i];return null}
+function exbNum(s){s=String(s).trim();return /^-?\d{1,4}([.,]\d{1,3})?$/.test(s)?parseFloat(s.replace(',','.')):null}
+function exbSplit(items){var o=[];items.forEach(function(it){var s=it.s,parts=s.trim().split(/\s+/);if(it.rot||parts.length<2||!(it.x1>it.x0)){o.push(it);return}var per=(it.x1-it.x0)/Math.max(1,s.length),off=0;parts.forEach(function(pt){var i0=s.indexOf(pt,off);off=i0+pt.length;var a=it.x0+per*i0;o.push({s:pt,x0:a,x1:a+per*pt.length,cx:a+per*pt.length/2,cy:it.cy})})});return o}
+function exbKey(n){var m=String(n||'').toLocaleUpperCase('tr-TR').match(/(\d{1,2})\s*[-\/. ]?\s*([A-ZÇĞİÖŞÜ])\b/);return m?m[1]+'-'+m[2]:''}
+async function exBulkParse(file){var g=await pdfGrid(file),out={name:'',pages:[]};
+  g.pages.forEach(function(pg){var rows=pg.rows.map(function(r){return {y:r.y,items:exbSplit(r.items.filter(function(i){return !i.rot}))}}),txt=rows.map(function(r){return r.items.map(function(i){return i.s}).join(' ')});
+    var ck='';txt.forEach(function(t){var m=t.match(/SINIF\s*:\s*(\S+)/i)||t.match(/^\s*(\d{1,2}\s*[-\/]\s*[A-ZÇĞİÖŞÜ])\s+SINIFI/i);if(m&&!ck)ck=exbKey(m[1])});
+    if(!out.name)txt.forEach(function(t){var m=t.match(/(\d{1,2}\s*\.?\s*SINIF\b.*?)(?:\s+\d+){2,}\s*$/i);if(m&&!out.name)out.name=m[1].replace(/\s+/g,' ').trim()});
+    var hi=rows.findIndex(function(r){return r.items.filter(function(i){return /^[DYN]$/.test(i.s.trim())}).length>=9});if(hi<0)return;
+    var H=rows[hi].items.filter(function(i){return /^[DYN]$/.test(i.s.trim())}).sort(function(a,b){return a.cx-b.cx});
+    var lab=[];for(var k=Math.max(0,hi-3);k<hi;k++)rows[k].items.forEach(function(i){var d=exbD(i.s);if(d)lab.push({d:d,cx:i.cx})});
+    var tri=[];for(var t=0;t+2<H.length;t+=3){if(H[t].s.trim()!=='D')break;var mid=H[t+1].cx,b=null,bd=1e9;lab.forEach(function(l){var dd=Math.abs(l.cx-mid);if(dd<bd){bd=dd;b=l}});tri.push({d:b?b.d:null,x:[H[t].cx,H[t+1].cx,H[t+2].cx]})}
+    var used={};tri.forEach(function(q){if(q.d&&used[q.d[1]])q.d=null;if(q.d)used[q.d[1]]=1});
+    var lastX=H[H.length-1].cx,gapX=tri.length>1?(tri[1].x[0]-tri[0].x[0])/3:12,cols=[];tri.forEach(function(q,qi){['d','y','n'].forEach(function(f,fi){cols.push({qi:qi,f:f,x:q.x[fi]})})});
+    var extra=rows[hi].items.concat(rows[hi-1]?rows[hi-1].items:[]).filter(function(i){return /^(puan[ıi]?|snf|sınıf|okul|ilçe|il|genel)$/i.test(i.s.trim())&&i.cx>lastX});
+    var pX=(extra.find(function(i){return /^puan/i.test(i.s.trim())})||{}).cx||lastX+gapX*3,rX=(extra.find(function(i){return /^(snf|sınıf)$/i.test(i.s.trim())})||{}).cx||pX+gapX*2.2;
+    cols.push({f:'p',x:pX});cols.push({f:'rk',x:rX});var firstX=tri.length?tri[0].x[0]:0,stu=[];
+    rows.slice(hi+1).forEach(function(r){var it=r.items;if(!it.length||!/^\d{1,3}$/.test(it[0].s.trim()))return;var nm=it.filter(function(i){return i.cx<firstX-gapX*.8&&/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(i.s)});if(!nm.length)return;
+      var pre=it.filter(function(i){return i.cx<Math.min.apply(0,nm.map(function(z){return z.x0}))&&/^\d+$/.test(i.s.trim())}),no=pre.length>1?pre[1].s.trim():'';
+      var name=nm.map(function(i){return i.s.trim()}).join(' ').replace(/\s*\d{1,2}\s*-\s*[A-ZÇĞİÖŞÜ]\s*$/,'').replace(/\s+\d{1,2}-[A-ZÇĞİÖŞÜ]\b/,'').replace(/\s+/g,' ').trim();if(!name||/ortalama/i.test(name))return;
+      var x={no:no==='0'?'':no,name:name.split(' ').map(function(w){return w.charAt(0)+w.slice(1).toLocaleLowerCase('tr-TR')}).join(' '),res:{},total:null,score:null,rank:null},vals={};
+      it.filter(function(i){return i.cx>=firstX-gapX*.8}).forEach(function(i){var v=exbNum(i.s);if(v==null)return;var b=null,bd=1e9;cols.forEach(function(c2){var dd=Math.abs(c2.x-i.cx);if(dd<bd){bd=dd;b=c2}});if(!b||bd>gapX*.75)return;var key=b.f+(b.qi!=null?b.qi:'');if(vals[key]==null)vals[key]=v});
+      tri.forEach(function(q,qi){var d=vals['d'+qi],y=vals['y'+qi],n=vals['n'+qi];if(d==null&&y==null&&n==null)return;if(q.d&&q.d[1]==='__t'){x.total=n!=null?n:null;return}if(q.d)x.res[q.d[1]]={d:d!=null?d:0,y:y!=null?y:0,n:n!=null?n:Math.round(((d||0)-(y||0)/3)*100)/100}});
+      if(x.total==null){var s2=0;Object.keys(x.res).forEach(function(k){s2+=x.res[k].n||0});x.total=Math.round(s2*100)/100}x.score=vals.p!=null&&vals.p>100?vals.p:null;x.rank=vals.rk!=null&&vals.rk<1000?vals.rk:null;stu.push(x)});
+    if(!stu.length)return;var subs=tri.filter(function(q){return q.d&&q.d[1]!=='__t'}).map(function(q){return {name:q.d[1],q:q.d[2]}});
+    var pg0=out.pages.find(function(p){return p.cls===ck&&ck});if(pg0)pg0.students=pg0.students.concat(stu);else out.pages.push({cls:ck,subs:subs,students:stu})});
+  return out}
+var EXB=null;
+function exbClsFor(k){if(!k)return null;return S.classes.find(function(c){return !c.demo&&exbKey(c.name)===k})||null}
+async function exBulkImport(file){openM('<h3>📊 Sonuç listesi okunuyor…</h3><div class="spin"></div><p class="mut" style="text-align:center">Şubeler, öğrenciler ve ders netleri çıkarılıyor.</p>');
+  var o=null;try{o=await exBulkParse(file)}catch(e){console.warn(e)}
+  if(!o||!o.pages.length){openM('<h3>Liste okunamadı</h3><p>Bu PDF’de şube bazlı sonuç tablosu bulunamadı.</p><p class="mut">Yayınevinin “Sınıf bazlı liste / Sınıf net listesi” PDF’ini (her sayfada bir şube, D-Y-N sütunlu) seçin. Taranmış fotoğraf değil, asıl PDF olmalı.</p><div class="acts"><button class="btn g" data-a="close">Tamam</button></div>');return}
+  EXB={o:o,sel:o.pages.map(function(p){var c=exbClsFor(p.cls);return c?c.id:''}),add:o.pages.map(function(){return 0})};exbDraw()}
+function exbDraw(){var o=EXB.o,tot=o.pages.reduce(function(a,p){return a+p.students.length},0);
+  openM('<div id="exbM"><h3>📊 Toplu deneme aktarımı</h3><p class="mut">'+o.pages.length+' şube · '+tot+' öğrenci okundu. Her şubeyi uygulamadaki sınıfınızla eşleştirin; eşleşmeyen şubeleri atlayabilir ya da yeni sınıf olarak ekleyebilirsiniz.</p>'+
+   '<div class="g2"><div><label>Deneme adı</label><input id="exbN" value="'+esc(o.name||'Deneme')+'"></div><div><label>Tarih</label><input type="date" id="exbD" value="'+today()+'"></div></div>'+
+   '<div class="exbl">'+o.pages.map(function(p,i){var c=cls(EXB.sel[i]),m=c?p.students.filter(function(x){return matchStu(c,x)}).length:0;
+     return '<div class="exbr'+(EXB.sel[i]?' on':'')+'"><div class="exbh"><b>'+esc(p.cls||('Sayfa '+(i+1)))+'</b><small>'+p.students.length+' öğrenci · '+esc(p.subs.map(function(s){return s.name.split(' ')[0]}).join(', '))+'</small></div><select data-exb="'+i+'"><option value="">Atla</option><option value="+"'+(EXB.sel[i]==='+'?' selected':'')+'>➕ Yeni sınıf oluştur ('+esc(p.cls||'')+')</option>'+S.classes.filter(function(x){return !x.demo}).map(function(x){return '<option value="'+x.id+'"'+(x.id===EXB.sel[i]?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select>'+
+       (c?'<p class="exbm"><b>'+m+'</b> / '+p.students.length+' öğrenci eşleşti'+(m<p.students.length?' · <label class="exbck"><input type="checkbox" data-exba="'+i+'"'+(EXB.add[i]?' checked':'')+'> eşleşmeyen '+(p.students.length-m)+' öğrenciyi sınıfa ekle</label>':'')+'</p>':EXB.sel[i]==='+'?'<p class="exbm">'+p.students.length+' öğrenciyle yeni sınıf oluşturulur.</p>':'')+'</div>'}).join('')+'</div>'+
+   '<div class="acts"><button class="btn y" data-a="exbGo" style="flex:1">Denemeleri kaydet</button><button class="btn g" data-a="close">Vazgeç</button></div></div>')}
+function exbSave(){var o=EXB.o,name=($('exbN').value||'').trim()||'Deneme',date=$('exbD').value||today(),nE=0,nS=0;
+  o.pages.forEach(function(p,i){var sel=EXB.sel[i];if(!sel)return;var c=sel==='+'?null:cls(sel);
+    if(!c){c={id:uid(),name:p.cls||('Şube '+(i+1)),students:[]};S.classes.push(c)}
+    var subs=p.subs.map(function(s){return {n:s.name,q:+s.q||''}}),e={id:uid(),cid:c.id,name:name,date:date,subs:subs,r:{},cr:Date.now()},add=sel==='+'||EXB.add[i];
+    p.students.forEach(function(x){var st=matchStu(c,x);if(!st&&add){st={id:uid(),no:String(x.no||''),name:x.name,parent:'',phone:''};c.students.push(st)}if(!st)return;
+      var r={s:{},t:num(x.total),p:num(x.score),rk:num(x.rank)};subs.forEach(function(s){var q=x.res[s.n];if(q)r.s[s.n]={d:num(q.d),y:num(q.y),n:num(q.n)}});e.r[st.id]=r;nS++});
+    if(Object.keys(e.r).length){S.exams.push(e);nE++}});
+  if(!nE){toast('Kaydedilecek şube seçmediniz');return}save();EXB=null;closeM();renderNav();renderView();toast('📊 '+nE+' şubeye deneme eklendi · '+nS+' öğrenci sonucu')}
+document.addEventListener('change',function(e){var t=e.target;if(!t)return;if(t.dataset&&t.dataset.exb!=null&&EXB){EXB.sel[+t.dataset.exb]=t.value;exbDraw();return}if(t.dataset&&t.dataset.exba!=null&&EXB){EXB.add[+t.dataset.exba]=t.checked?1:0;return}
+  if(t.id==='fexb'&&t.files.length){var f=t.files[0];t.value='';exBulkImport(f)}});
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a="exbGo"],[data-a="exbPick"]');if(!b)return;if(b.dataset.a==='exbGo')return exbSave();var i=$('fexb');if(i){i.value='';i.click()}});
+(function(){var e=document.createElement('style');e.textContent='.exbl{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;margin:10px 0}.exbr{border:1.5px solid var(--bd);border-radius:14px;padding:9px 11px;display:grid;grid-template-columns:1fr minmax(140px,44%);gap:6px 10px;align-items:center}.exbr.on{border-color:#9AD3B3;background:#F2FBF6}.exbh b{display:block;font-size:15px;font-weight:900}.exbh small{color:var(--mut);font-weight:700;font-size:12px}.exbr select{font:inherit;border:1.5px solid var(--bd);border-radius:10px;padding:7px;background:#fff;min-width:0}.exbm{grid-column:1/-1;margin:0;font-size:12.5px;font-weight:700;color:#2E6B4F}.exbck{display:inline!important;margin:0!important;font-weight:700;color:var(--mut);cursor:pointer}.exbck input{width:auto!important;display:inline!important;margin:0 4px 0 0!important;vertical-align:-2px}';document.head.appendChild(e)})();
 var IMP=null;
 function nrm(s){return (s||'').toLocaleLowerCase('tr-TR').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim()}
 function matchStu(c,x){
@@ -2573,7 +2630,7 @@ document.addEventListener('click',function(ev){
   case 'xC':UI.exC=b.dataset.v;renderView();break;
   case 'xTab':UI[b.dataset.k]=b.dataset.v;renderView();break;
   case 'xCls':UI.exC=b.dataset.id;UI.exCset=true;UI.ex=null;UI.exStu=null;renderView();scrollTo(0,0);break;
-  case 'xAdd':openM('<h3>➕ Deneme ekle</h3><p class="mut">Öğrenciler sınıf listesiyle otomatik eşleştirilir.</p>'+ANDH+'<div class="qpick"><label class="qpb qpy" for="fex" role="button"><span class="qpe">📥</span><span class="qpt"><b>Sonuç listesi yükle</b><small>PDF, fotoğraf ya da Excel</small></span><span class="qpa">›</span></label><button class="qpb" data-a="xPaste"><span class="qpe">📋</span><span class="qpt"><b>Metni yapıştır</b><small>Sonuç tablosunu kopyalayıp yapıştırın</small></span><span class="qpa">›</span></button><button class="qpb" data-a="xNew"><span class="qpe">✎</span><span class="qpt"><b>Elle oluştur</b><small>Netleri kendiniz girin</small></span><span class="qpa">›</span></button></div><div class="acts"><button class="btn g" data-a="close">Vazgeç</button></div>');break;
+  case 'xAdd':openM('<h3>➕ Deneme ekle</h3><p class="mut">Öğrenciler sınıf listesiyle otomatik eşleştirilir.</p>'+ANDH+'<div class="qpick"><label class="qpb qpy" for="fex" role="button"><span class="qpe">📥</span><span class="qpt"><b>Sonuç listesi yükle</b><small>PDF, fotoğraf ya da Excel</small></span><span class="qpa">›</span></label><button class="qpb" data-a="exbPick"><span class="qpe">📊</span><span class="qpt"><b>Toplu deneme aktar</b><small>Şube bazlı sonuç listesi (tüm şubeler tek PDF)</small></span><span class="qpa">›</span></button><button class="qpb" data-a="xPaste"><span class="qpe">📋</span><span class="qpt"><b>Metni yapıştır</b><small>Sonuç tablosunu kopyalayıp yapıştırın</small></span><span class="qpa">›</span></button><button class="qpb" data-a="xNew"><span class="qpe">✎</span><span class="qpt"><b>Elle oluştur</b><small>Netleri kendiniz girin</small></span><span class="qpa">›</span></button></div><div class="acts"><button class="btn g" data-a="close">Vazgeç</button></div>');break;
   case 'xImp':$('fex').value='';$('fex').click();break;
   case 'xPaste':openM('<h3>📋 Sonuç listesini yapıştır</h3><p class="mut">PDF’i telefonunuzda açın, tüm metni seçip kopyalayın (ya da Excel’den satırları kopyalayın) ve buraya yapıştırın. Claude öğrenci adlarını ve netleri ayıklar.</p><textarea id="xpT" rows="10" placeholder="Sıra  No  Adı Soyadı  Türkçe D Y N ..."></textarea><div class="acts"><button class="btn y" data-a="xPasteOk">Oku</button><button class="btn g" data-a="close">Vazgeç</button></div>');break;
   case 'xPasteOk':{var pt=$('xpT').value.trim();if(pt.length<20){toast('Önce listeyi yapıştırın');return}exImport([],pt);break}
@@ -3468,8 +3525,8 @@ function gridParse(pages,c,mode){var roster=c.students,byNoMap={};roster.forEach
     var sub=hrows.length?splitIt(hrows[hrows.length-1]):[],grp=hrows.length>1?hrows.slice(0,-1):[];var pgKeys={};
     cl.forEach(function(k){var lab='',ders=null,tur=null;
       var near=function(arr,cx,mx){var b=null,bd=1e9;arr.forEach(function(it){var d=Math.abs(it.cx-cx);if(it.x0-3<=cx&&cx<=it.x1+3)d=0;if(d<bd){bd=d;b=it}});return b&&bd<=mx?b:null};
-      var sb=near(sub,k.m,tol*2.5);if(sb){lab=sb.s.trim();tur=turOf(lab);ders=dersOf(lab)}
-      var rv=near(rot,k.m,tol*2);if(rv){lab=(rv.s.trim()+(lab&&rv.s.trim()!==lab?' · '+lab:''));ders=ders||dersOf(rv.s.trim());if(!tur)tur=turOf(rv.s)}
+      var sb=near(sub,k.m,tol*2.5);if(sb&&(sb.s.trim().length>22||/okul|müdür|valil|şube/i.test(sb.s)))sb=null;if(sb){lab=sb.s.trim();tur=turOf(lab);ders=dersOf(lab)}
+      var rv=near(rot,k.m,tol*2);if(rv){lab=(rv.s.trim()+(lab&&rv.s.trim()!==lab&&turOf(lab)?' · '+lab:''));ders=ders||dersOf(rv.s.trim());if(!tur)tur=turOf(rv.s)}
       for(var gi=grp.length-1;gi>=0&&!ders;gi--){var gr=grp[gi].filter(function(it){return /[A-Za-zÇĞİÖŞÜ]/.test(it.s)}),g0=null;
         if(mode==='left'){gr.forEach(function(it){if(it.x0<=k.m+tol)g0=it})}else g0=near(gr,k.m,1e9);
         if(g0){var dg=dersOf(g0.s.trim());if(dg){ders=dg;lab=g0.s.trim()+(lab?' · '+lab:'')}}}
@@ -3493,10 +3550,12 @@ async function pdfGrid(file){var B='https://cdnjs.cloudflare.com/ajax/libs/pdf.j
       // birleşik metinleri parçala (örn. "85 90 77")
       var parts=s.trim().split(/\s{2,}|\t/);if(!rot&&parts.length>1&&w>0){var per=w/s.length,off=0;parts.forEach(function(pt){var i0=s.indexOf(pt,off);off=i0+pt.length;var x0=vt[4]+per*i0;its.push({s:pt,x0:x0,x1:x0+per*pt.length,cx:x0+per*pt.length/2,cy:cy,rot:false})})}
       else{var sp=s.trim().split(/\s+/);if(!rot&&sp.length>1&&sp.every(isScore)&&w>0){var per2=w/s.length,o2=0;sp.forEach(function(pt){var i1=s.indexOf(pt,o2);o2=i1+pt.length;var x2=vt[4]+per2*i1;its.push({s:pt,x0:x2,x1:x2+per2*pt.length,cx:x2+per2*pt.length/2,cy:cy,rot:false})})}
-      else its.push({s:s,x0:rot?cx-fh/2:vt[4],x1:rot?cx+fh/2:vt[4]+w,cx:cx,cy:cy,rot:rot})}});
+      else its.push({s:s,x0:rot?cx-fh/2:vt[4],x1:rot?cx+fh/2:vt[4]+w,cx:cx,cy:cy,rot:rot,len:w,fh:fh})}});
     var hz=its.filter(function(i){return !i.rot}).sort(function(a,b){return a.cy-b.cy}),rows=[];hz.forEach(function(it){var r=rows[rows.length-1];if(r&&Math.abs(r.y-it.cy)<=3.2){r.items.push(it)}else rows.push({y:it.cy,items:[it]})});
     rows.forEach(function(r){r.items.sort(function(a,b){return a.x0-b.x0})});
-    var rotIts=its.filter(function(i){return i.rot});if(rotIts.length){var top=rows.filter(function(r){return r.y<Math.max.apply(0,rotIts.map(function(i){return i.cy}))+40});if(rows.length)rows[0].items=rows[0].items.concat(rotIts);else rows.push({y:0,items:rotIts})}
+    /* dikey (döndürülmüş) başlıklar pdf.js'te harf harf parçalanabiliyor (e-Okul not çizelgesi: "MATEMAT"+"İ"+"K"): aynı sütundakileri birleştir */
+    var rotIts=[],rr0=its.filter(function(i){return i.rot}).sort(function(a,b){return a.cx-b.cx||b.cy-a.cy});rr0.forEach(function(it){var g=rotIts.find(function(q){return Math.abs(q.cx-it.cx)<3});if(g)g.parts.push(it);else rotIts.push({cx:it.cx,parts:[it]})});
+    rotIts=rotIts.map(function(g){var P=g.parts.sort(function(a,b){return b.cy-a.cy}),t='';P.forEach(function(it,k){if(k){var a=P[k-1],gap=(a.cy-(a.len||0)/2)-(it.cy+(it.len||0)/2);if(gap>(it.fh||6)*.3&&!/\s$/.test(t))t+=' '}t+=it.s});var f=P[0];return {s:t.replace(/\s+/g,' ').trim(),x0:f.x0,x1:f.x1,cx:g.cx,cy:P.reduce(function(a,b){return a+b.cy},0)/P.length,rot:true}});if(rotIts.length){var top=rows.filter(function(r){return r.y<Math.max.apply(0,rotIts.map(function(i){return i.cy}))+40});if(rows.length)rows[0].items=rows[0].items.concat(rotIts);else rows.push({y:0,items:rotIts})}
     var ws=hz.map(function(i){return (i.x1-i.x0)/Math.max(1,i.s.length)}).sort(function(a,b){return a-b}),cw=ws[Math.floor(ws.length/2)]||5;
     pages.push({rows:rows,text:rows.map(function(r){return r.items.map(function(i){return i.s}).join(' ')}).join('\n'),tol:Math.max(5,cw*1.6),ix:p})}
   return {pages:pages,chars:chars}}
@@ -3507,7 +3566,8 @@ async function aiGrid(files,c){var sample=await claude.use('sample');if(!sample)
   var res=await sample('Ekteki görsel(ler) Türkiye e-Okul sisteminden alınmış bir öğrenci NOT listesidir. Tablodaki HER öğrenciyi ve HER not sütununu eksiksiz çıkar. Her sütun için ders adını (Türkçe, Matematik, Fen Bilimleri, Sosyal Bilgiler, İngilizce, Din Kültürü ve Ahlak Bilgisi, Görsel Sanatlar, Müzik, Beden Eğitimi ve Spor, Bilişim Teknolojileri ve Yazılım vb.) ve türünü (y1,y2,y3 yazılı/sınav; p1,p2,p3 performans/etkinliğe katılım; pr proje; o ortalama/puan) belirle. Notları olduğu gibi yaz (ondalık virgül korunabilir; girmedi ise "G"). Sıra numarasını değil OKUL numarasını "no" alanına yaz. SADECE şu JSON ile yanıt ver: {"kolonlar":[{"ders":"Türkçe","tur":"y1","baslik":"1. Yazılı"}],"ogrenciler":[{"no":"20","ad":"Ali Mirza Kaya","notlar":["85","90"]}]} — notlar dizisi kolonlar ile aynı sırada ve uzunlukta olmalı. Sınıf listesi (eşleştirme için): '+c.students.map(function(s){return s.no+' '+s.name}).join('; '),{images:blobs,modelTier:'default'});
   var t=res.text||'',j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)),out={cols:(j.kolonlar||[]).map(function(k){return {lab:k.baslik||((k.ders||'')+' '+(k.tur||'')),ders:dersOf(k.ders)||k.ders||'',tur:TUR.some(function(z){return z[0]===k.tur})?k.tur:(turOf(k.baslik||'')||'o')}}),rows:[]};
   (j.ogrenciler||[]).forEach(function(o){var st=c.students.find(function(s){return s.no&&String(s.no)===String(o.no)})||c.students.find(function(s){return tlc(s.name)===tlc(o.ad)});var v={};(o.notlar||[]).forEach(function(x,i){if(x!=null&&String(x).trim())v[i]=String(x).trim()});out.rows.push({sid:st?st.id:null,no:String(o.no||''),name:st?st.name:o.ad,v:v})});return out}
-async function gradeImport(files){var c=rgClass();openM('<h3>📥 Not listesi okunuyor…</h3><div class="spin"></div><p class="mut" style="text-align:center" id="gst">Belge çözümleniyor</p>');
+function ngC(){return UI.tab==='classes'?cls(UI.hc)||rgClass():rgClass()}
+async function gradeImport(files){var c=ngC();openM('<h3>📥 Not listesi okunuyor…</h3><div class="spin"></div><p class="mut" style="text-align:center" id="gst">Belge çözümleniyor</p>');
   var res=null,src='',err='';try{
     if(files.length===1&&/\.(xlsx|xls|csv)$/i.test(files[0].name)){res=gridParse((await xlsxGrid(files[0])).pages,c,'left');src='Excel'}
     else{var pdfs=files.filter(function(f){return f.type==='application/pdf'||/\.pdf$/i.test(f.name)});
@@ -3518,7 +3578,7 @@ async function gradeImport(files){var c=rgClass();openM('<h3>📥 Not listesi ok
   }catch(e){err=e&&e.code||'x'}
   if(!res||!res.rows.length){closeM();openM('<h3>Not listesi okunamadı</h3><p>Belgeden not tablosu çıkarılamadı.'+(err==='unavailable'?' (Görüntü okuma bu görünümde kullanılamıyor.)':'')+'</p><p class="mut">İpucu: e-Okul’dan <b>PDF</b> ya da <b>Excel</b> olarak indirdiğiniz dosyayı doğrudan seçin; ekran görüntüsü yerine asıl dosya en sağlıklısıdır.</p><div class="acts"><button class="btn g" data-a="close">Tamam</button></div>');return}
   UI.gi={cols:res.cols,rows:res.rows,src:src};gradeReview()}
-function gradeReview(){var gi=UI.gi,c=rgClass(),m=gi.rows.filter(function(r){return r.sid}).length,un=gi.rows.filter(function(r){return !r.sid}),miss=c.students.filter(function(s){return !gi.rows.some(function(r){return r.sid===s.id})});
+function gradeReview(){var gi=UI.gi,c=ngC(),m=gi.rows.filter(function(r){return r.sid}).length,un=gi.rows.filter(function(r){return !r.sid}),miss=c.students.filter(function(s){return !gi.rows.some(function(r){return r.sid===s.id})});
   var dopt=function(cur){var L=DERSLER.map(function(d){return d[0]});if(cur&&L.indexOf(cur)<0)L.unshift(cur);return '<option value="">— ders —</option>'+L.map(function(d){return '<option'+(d===cur?' selected':'')+'>'+esc(d)+'</option>'}).join('')};
   var ders=gi.cols.reduce(function(a,k){if(k.ders&&k.tur!=='x'&&a.indexOf(k.ders)<0)a.push(k.ders);return a},[]);
   openM('<div class="grv"><h3>📥 Not listesi · kontrol</h3><div class="grsum"><span class="pill y">✓ '+m+' öğrenci eşleşti</span><span class="pill p">'+ders.length+' ders · '+gi.cols.filter(function(k){return k.tur!=='x'}).length+' not sütunu</span>'+(un.length?'<span class="pill e">'+un.length+' eşleşmeyen satır</span>':'')+(miss.length?'<span class="pill n">'+miss.length+' öğrenci listede yok</span>':'')+'<span class="mut">Kaynak: '+esc(gi.src)+'</span></div>'+
@@ -3528,22 +3588,24 @@ function gradeReview(){var gi=UI.gi,c=rgClass(),m=gi.rows.filter(function(r){ret
     '<div class="acts grbar"><button class="btn y" data-a="grSave" style="flex:1">💾 Notları kaydet</button><button class="btn g" data-a="close">Vazgeç</button></div><p class="mut">Aynı derse ait eski notlar bu dosyadakilerle güncellenir; diğer dersler korunur.</p></div>')}
 function grSave(){var gi=UI.gi,ng=ngS(),tk=gi.term||termDef(),T=ng.terms[tk]=ng.terms[tk]||{d:{},date:today()},n=0,ds={};
   gi.rows.forEach(function(r){if(!r.sid)return;var D=T.d[r.sid]=T.d[r.sid]||{};gi.cols.forEach(function(k,i){if(!k.ders||k.tur==='x'||r.v[i]==null)return;var val=gnum(r.v[i]);if(val==null)return;var e=D[k.ders]=D[k.ders]||{};e[k.tur]=val;ds[k.ders]=1;n++})});
-  T.date=today();T.src=gi.src;ng.cur=tk;save();UI.gi=null;closeM();UI.rg='not';renderView();toast('💾 '+n+' not kaydedildi · '+Object.keys(ds).length+' ders')}
+  T.date=today();T.src=gi.src;ng.cur=tk;save();UI.gi=null;closeM();if(UI.tab!=='classes')UI.rg='not';else UI.hn='all';renderView();toast('💾 '+n+' not kaydedildi · '+Object.keys(ds).length+' ders')}
 function gAvg(e){if(!e)return null;if(typeof e.o==='number')return e.o;var v=['y1','y2','y3','p1','p2','p3','pr'].map(function(k){return e[k]}).filter(function(x){return typeof x==='number'});return v.length?v.reduce(function(a,b){return a+b},0)/v.length:null}
 function stuGrades(sid,tk){var T=ngS().terms[tk||ngS().cur];return T&&T.d[sid]||null}
 function genAvg(G){if(!G)return null;var v=Object.keys(G).map(function(k){return gAvg(G[k])}).filter(function(x){return x!=null});return v.length?v.reduce(function(a,b){return a+b},0)/v.length:null}
 function gcol(v){return v==null?'p':v<50?'n':v<70?'e':'y'}
+var GR_DEF=['Türkçe','Matematik','Fen Bilimleri','Din Kültürü ve Ahlak Bilgisi','İngilizce'];
+function termDersC(T,c){var ids={};(c&&c.students||[]).forEach(function(s){ids[s.id]=1});return termDers({d:Object.keys(T.d).reduce(function(o,k){if(ids[k])o[k]=T.d[k];return o},{})})}
 function termDers(T){var o={};Object.keys(T.d).forEach(function(sid){Object.keys(T.d[sid]).forEach(function(d){o[d]=1})});var ord=DERSLER.map(function(x){return x[0]});return Object.keys(o).sort(function(a,b){var ia=ord.indexOf(a),ib=ord.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)})}
 function gradeMsg(st,tk){var G=stuGrades(st.id,tk)||{},L=termDers(ngS().terms[tk]||{d:{}}).filter(function(d){return G[d]});var line=function(d){var e=G[d],p=[];['y1','y2','y3'].forEach(function(k,i){if(e[k]!=null)p.push((i+1)+'.Y '+fmtN(e[k]))});['p1','p2','p3'].forEach(function(k,i){if(e[k]!=null)p.push((i+1)+'.P '+fmtN(e[k]))});if(e.pr!=null)p.push('Proje '+fmtN(e.pr));var a=gAvg(e);return '• *'+d+'*: '+p.join(', ')+(a!=null?' → *'+fmtN(a)+'*':'')};
   var ga=genAvg(G);return 'Sayın '+(st.parent||'Velimiz')+',\n*'+st.name+'* ('+termLab(tk)+') ders notları:\n\n'+L.map(line).join('\n')+(ga!=null?'\n\n📊 Genel ortalama: *'+fmtN(ga)+'*':'')+'\n\nSorunuz olursa bana yazabilirsiniz.\n'+S.set.teacher}
 function fmtN(v){return typeof v==='number'?(Math.round(v*100)/100).toLocaleString('tr-TR'):String(v)}
 function rgNot(v,c){var ng=ngS(),tk=ng.cur,T=ng.terms[tk],keys=Object.keys(ng.terms).sort().reverse();if(keys.indexOf(tk)<0)keys.unshift(tk);
-  var h=rgHead('📑 Ders notları',c,'<p class="mut">e-Okul’dan indirdiğiniz toplu not listesini (PDF ya da Excel) yükleyin; notlar öğrencilere otomatik dağıtılır. Ders ders ayrı PDF’ler de olur, hepsini birlikte seçebilirsiniz.</p><div class="acts xa2"><label class="btn y grow" for="fgr" role="button">📥 Not listesi yükle</label>'+(T?'<button class="btn wa grow" data-a="grQueue">💬 Velilere gönder</button>':'')+'</div>'+(keys.length>1?'<div class="chips" style="margin-top:8px">'+keys.map(function(k){return '<button class="chip'+(k===tk?' on':'')+'" data-a="grTk" data-v="'+k+'">'+termLab(k)+'</button>'}).join('')+'</div>':''));
-  var DL0=T?termDers(T):[];Object.keys(UI.grNew||{}).forEach(function(d){if(DL0.indexOf(d)<0)DL0.push(d)});if(UI.grD&&DL0.indexOf(UI.grD)<0)UI.grD='';
+  var h=rgHead('📑 Ders notları',c,'<p class="mut">e-Okul’dan indirdiğiniz <b>veli toplantısı not çizelgesini</b> ya da toplu not listesini (PDF ya da Excel) yükleyin; dersler sütun başlıklarından tanınır, notlar okul numarasıyla öğrencilere otomatik dağıtılır. Ders ders ayrı PDF’ler de olur, hepsini birlikte seçebilirsiniz.</p><div class="acts xa2"><label class="btn y grow" for="fgr" role="button">📥 Not çizelgesi yükle</label><button class="btn g grow" data-a="exbPick">📊 Toplu deneme aktar</button>'+(T?'<button class="btn wa grow" data-a="grQueue">💬 Velilere gönder</button>':'')+'</div>'+(keys.length>1?'<div class="chips" style="margin-top:8px">'+keys.map(function(k){return '<button class="chip'+(k===tk?' on':'')+'" data-a="grTk" data-v="'+k+'">'+termLab(k)+'</button>'}).join('')+'</div>':''));
+  var DL0=T?termDersC(T,c):[];GR_DEF.forEach(function(d){if(DL0.indexOf(d)<0)DL0.push(d)});Object.keys(UI.grNew||{}).forEach(function(d){if(DL0.indexOf(d)<0)DL0.push(d)});if(UI.grD&&DL0.indexOf(UI.grD)<0)UI.grD='';
   h+='<div class="chips grdc"><button class="chip'+(!UI.grD?' on':'')+'" data-a="grD" data-v="">📊 Özet</button>'+DL0.map(function(d){return '<button class="chip'+(UI.grD===d?' on':'')+'" data-a="grD" data-v="'+esc(d)+'">✎ '+esc(d.replace(' ve Ahlak Bilgisi','').replace(' Teknolojileri ve Yazılım','').replace(' Eğitimi ve Spor',''))+'</button>'}).join('')+'<button class="chip" data-a="grDNew">＋ Ders</button><button class="chip" data-a="clOpen" data-k="not" data-c="'+c.id+'">🧹 Temizle</button></div>';
   if(UI.grD){v.innerHTML=h+grEdH(c);return}
-  if(!T){v.innerHTML=h+'<div class="card empty"><p>📑 '+termLab(tk)+' için henüz not yok.</p><p><button class="btn y" data-a="grDNew">✎ Elle not girmeye başla</button></p><p class="mut">e-Okul → Not işlemleri → şube not listesi / not çizelgesi raporunu PDF ya da Excel olarak indirip yukarıdan yükleyin. Taranmış (fotoğraf) belgeler de okunur.</p></div>';return}
-  var DL=termDers(T),stus=c.students.slice().sort(byNo).map(function(st){var G=T.d[st.id];return {st:st,G:G,ga:genAvg(G),low:G?Object.keys(G).filter(function(d){var a=gAvg(G[d]);return a!=null&&a<50}).length:0}});
+  if(!T||!c.students.some(function(s){return T.d[s.id]})){v.innerHTML=h+'<div class="card empty"><p>📑 '+esc(c.name)+' · '+termLab(tk)+' için henüz not yok.</p><p><button class="btn y" data-a="grDNew">✎ Elle not girmeye başla</button></p><p class="mut">e-Okul → Not işlemleri → şube not listesi / not çizelgesi raporunu PDF ya da Excel olarak indirip yukarıdan yükleyin. Taranmış (fotoğraf) belgeler de okunur.</p></div>';return}
+  var DL=termDersC(T,c),stus=c.students.slice().sort(byNo).map(function(st){var G=T.d[st.id];return {st:st,G:G,ga:genAvg(G),low:G?Object.keys(G).filter(function(d){var a=gAvg(G[d]);return a!=null&&a<50}).length:0}});
   h+='<div class="rg2"><div class="card"><div class="row"><span class="ft">📊 Ders ortalamaları</span><span class="tag">'+termLab(tk)+'</span></div>'+DL.map(function(d){var vs=c.students.map(function(s){return T.d[s.id]&&gAvg(T.d[s.id][d])}).filter(function(x){return x!=null}),a=vs.length?vs.reduce(function(x,y){return x+y},0)/vs.length:null;return '<div class="rgsb"><span>'+esc(d.replace(' ve Ahlak Bilgisi','').replace(' Teknolojileri ve Yazılım','').replace(' Eğitimi ve Spor',''))+'</span><div class="bar"><i class="b1" style="width:'+(a||0)+'%"></i></div><b>'+(a==null?'—':fmtN(Math.round(a*10)/10))+'</b></div>'}).join('')+'</div>';
   var risk=stus.filter(function(x){return x.low}).sort(function(a,b){return b.low-a.low||(a.ga||0)-(b.ga||0)}).slice(0,8),top=stus.filter(function(x){return x.ga!=null}).sort(function(a,b){return b.ga-a.ga}).slice(0,5);
   h+='<div class="card"><span class="ft">🔔 Takip gerektirenler (50 altı)</span>'+(risk.length?risk.map(function(x){return '<div class="rgcd" data-a="grStu" data-sid="'+x.st.id+'" style="cursor:pointer">'+avH(x.st,32)+'<div class="lm"><b>'+esc(x.st.name)+'</b><small class="mut">'+Object.keys(x.G).filter(function(d){var a=gAvg(x.G[d]);return a!=null&&a<50}).map(function(d){return esc(d.split(' ')[0])+' '+fmtN(Math.round(gAvg(x.G[d])))}).join(' · ')+'</small></div><span class="pill n">'+x.low+'</span></div>'}).join(''):'<p class="mut">50 altı ders ortalaması olan öğrenci yok 👏</p>')+'<div class="sec">🏆 En yüksek ortalamalar</div>'+top.map(function(x,i){return '<div class="rgcd" data-a="grStu" data-sid="'+x.st.id+'" style="cursor:pointer"><span class="rgrk">'+(['🥇','🥈','🥉'][i]||i+1)+'</span>'+avH(x.st,30)+'<div class="lm"><b>'+esc(x.st.name)+'</b></div><span class="pill y">'+fmtN(Math.round(x.ga*100)/100)+'</span></div>'}).join('')+'</div></div>';
@@ -3575,7 +3637,7 @@ async function gradePdf(c,list,bw){var tk=ngS().cur;openM('<h3>📄 Not formu ha
 document.addEventListener('change',function(e){var t=e.target;if(!t)return;if(t.id==='fgr'&&t.files.length){var f=Array.prototype.slice.call(t.files);t.value='';gradeImport(f);return}
   if(t.dataset&&t.dataset.gc!=null&&UI.gi){UI.gi.cols[+t.dataset.gc][t.dataset.f]=t.value;var cc=t.closest('.grc');if(cc)cc.classList.toggle('off',UI.gi.cols[+t.dataset.gc].tur==='x')}
   if(t.dataset&&t.dataset.gr!=null&&UI.gi){UI.gi.rows[+t.dataset.gr].sid=t.value||null}});
-document.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;if(['grSave','grTerm','grTk','grStu','grPdf1','grPdfAll','grQueue'].indexOf(a)<0)return;var c=rgClass(),sid=b.dataset.sid;
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;if(['grSave','grTerm','grTk','grStu','grPdf1','grPdfAll','grQueue'].indexOf(a)<0)return;var c=ngC(),sid=b.dataset.sid;
   if(a==='grSave')grSave();else if(a==='grTerm'){UI.gi.term=b.dataset.v;b.parentNode.querySelectorAll('.chip').forEach(function(x){x.classList.toggle('on',x===b)})}
   else if(a==='grTk'){ngS().cur=b.dataset.v;save();renderView()}
   else if(a==='grStu')grStuModal(c,c.students.find(function(x){return x.id===sid}));
@@ -4547,7 +4609,7 @@ function grEdH(c){var ng=ngS(),tk=ng.cur,T=grTerm(tk),d=UI.grD,cols=grCols(T,d,c
    L.map(function(st){var e=T&&T.d[st.id]&&T.d[st.id][d],a=gAvg(e);return '<tr><td><b>'+esc(st.no?st.no+' ':'')+'</b>'+esc(st.name)+'</td>'+cols.map(function(g){return cell(st,g[0])}).join('')+'<td class="gavg g'+gcol(a)+'" data-gav="'+st.id+'"><b>'+(a==null?'—':fmtN(Math.round(a*100)/100))+'</b></td><td>'+(e?'<button class="x gx" data-a="grClrRow" data-sid="'+st.id+'" aria-label="'+esc(st.name)+' notlarını sil">×</button>':'')+'</td></tr>'}).join('')+'</tbody></table></div>'+
    '<div class="acts">'+more.map(function(k){return '<button class="btn s g" data-a="grAddCol" data-k="'+k+'">＋ '+GK.find(function(g){return g[0]===k})[1]+'</button>'}).join('')+'<button class="btn s del" data-a="grDelD">'+(UI.clArm==='grD'?'Emin misiniz? Sil':'🗑 '+esc(d.split(' ')[0])+' notlarını sil')+'</button></div></div>'}
 function grDersPick(){var T=grTerm(),have=T?termDers(T):[];openM('<h3>＋ Ders ekle</h3><p class="mut">Not girmek istediğiniz dersi seçin.</p><div class="chips">'+DERSLER.map(function(D){return '<button class="chip'+(have.indexOf(D[0])>=0?' on':'')+'" data-a="grPickD" data-v="'+esc(D[0])+'">'+esc(D[0])+'</button>'}).join('')+'</div><label>Listede yoksa</label><div class="row"><input id="grNewD" placeholder="ör. Seçmeli Okuma Becerileri"><button class="btn y" data-a="grPickD">Ekle</button></div><div class="acts"><button class="btn g" data-a="close">Vazgeç</button></div>')}
-function grSet(sid,k,raw,inp){var c=rgClass(),d=UI.grD;if(!d)return;var s=String(raw||'').trim(),T=grTerm(null,!!s);if(!T)return;var D=T.d[sid],e=D&&D[d];
+function grSet(sid,k,raw,inp){var c=ngC(),d=UI.grD;if(!d)return;var s=String(raw||'').trim(),T=grTerm(null,!!s);if(!T)return;var D=T.d[sid],e=D&&D[d];
   if(!s){if(e){delete e[k];if(!Object.keys(e).length)delete D[d];if(D&&!Object.keys(D).length)delete T.d[sid]}}
   else{var v=gnum(s);if(v==null){toast('Geçersiz not: 0–100 arası sayı ya da G/M yazın');if(inp){var ov=e?e[k]:null;inp.value=ov==null?'':String(ov).replace('.',',')}return}
     D=T.d[sid]=T.d[sid]||{};e=D[d]=D[d]||{};e[k]=v;if(k!=='o'&&e.o!=null&&typeof e.o==='number')delete e.o}
@@ -4558,7 +4620,7 @@ document.addEventListener('change',function(e){var t=e.target;if(t&&t.classList&
 document.addEventListener('keydown',function(e){var t=e.target;if(e.key!=='Enter'||!t||!t.classList||!t.classList.contains('gin'))return;e.preventDefault();var all=[].slice.call(document.querySelectorAll('.gin[data-gk="'+t.dataset.gk+'"]')),i=all.indexOf(t);t.blur();if(all[i+1]){all[i+1].focus();all[i+1].select()}});
 document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('gin'))setTimeout(function(){try{t.select()}catch(x){}},0)});
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;if(a.indexOf('cl')!==0&&a.indexOf('grD')!==0&&['grClrCol','grClrRow','grAddCol','grPickD','grNewD','grStuDel','awDelAll','kF'].indexOf(a)<0)return;
-  var c=UI.tab==='guide'?rgClass():cls(UI.clC),sid=b.dataset.sid;
+  var c=UI.tab==='guide'?rgClass():(a.indexOf('gr')===0?ngC():cls(UI.clC)),sid=b.dataset.sid;
   switch(a){
   case 'clOpen':clOpen(b.dataset.c||(UI.tab==='guide'?rgClass().id:null),b.dataset.k||'');break;
   case 'clC':UI.clC=b.dataset.id;UI.clS='';UI.clArm='';clRender();break;
@@ -8014,7 +8076,7 @@ function hubH(act){var id=UI.hc,K=UI.grp==='k',TT=hubT();return '<div class="hub
   (id?'<div class="seg2 hubt" style="grid-template-columns:repeat('+TT.length+',minmax(0,1fr))!important">'+TT.map(function(t){return '<button class="'+(act===t[0]?'on':'')+'" data-a="hubT" data-v="'+t[0]+'"><span class="hti">'+t[1]+'</span> '+t[2]+'</button>'}).join('')+'</div>'+hubSub(act):'')+'</div>'}
 function hubSub(act){var c=cls(UI.hc),chips=null,cur=null;
   if(act==='lig'){chips=[['lig','Lig tablosu'],['bdg','Rozetler']];cur=UI.hl||'lig'}
-  if(act==='not'){var rg=rgClass();chips=[['tr','Türkçe']].concat(rg&&c&&rg.id===c.id?[['all','Tüm dersler (e-Okul)']]:[]);cur=UI.hn||'tr';if(chips.length<2)return ''}
+  if(act==='not'){chips=[['tr','Türkçe'],['all','Tüm dersler (e-Okul)']];cur=UI.hn||'tr'}
   if(act==='rep'){chips=[['vr','Veli toplantısı raporu'],['od','Ödev ve devam raporu']];cur=UI.tab==='report'?'od':'vr'}
   if(!chips)return '';return '<div class="chips hubs">'+chips.map(function(q){return '<button class="chip'+(cur===q[0]?' on':'')+'" data-a="hubS" data-t="'+act+'" data-v="'+q[0]+'">'+q[1]+'</button>'}).join('')+'</div>'}
 function hubWrap(v,act){[].slice.call(v.children).forEach(function(e){if(e.classList&&e.classList.contains('cnav')&&!e.classList.contains('hubc'))e.remove()});
@@ -8024,7 +8086,7 @@ function vHub(v){hubSync();var c=cls(UI.hc),ht=UI.ht||'stu';if(ht==='ex'||ht==='
   if(ht==='yok'){v.className='c1';v.innerHTML=yokH(c);return hubWrap(v,'yok')}
   if(ht==='ai'){v.className='rgv rgsub';rgPlan(v,c);return hubWrap(v,'ai')}
   if(ht==='lig'){if(UI.hl==='bdg'){v.className='rgv rgsub';rgBdg(v,c);return hubWrap(v,'lig')}v.className='c1';v.innerHTML='<div class="card lgpage">'+ligH(c)+'</div>';return hubWrap(v,'lig')}
-  if(ht==='not'){var rg=rgClass();if(UI.hn==='all'&&rg&&rg.id===c.id){v.className='rgv rgsub';rgNot(v,c);return hubWrap(v,'not')}v.className='c1';v.innerHTML=trnH();return hubWrap(v,'not')}
+  if(ht==='not'){if(UI.hn==='all'){v.className='rgv rgsub';rgNot(v,c);return hubWrap(v,'not')}v.className='c1';v.innerHTML=trnH();return hubWrap(v,'not')}
   if(ht==='rep'){v.className='c1';v.innerHTML=rprH();return hubWrap(v,'rep')}
   vClass(v);hubWrap(v,'stu');bkFeedMount(v,c)}
 function infoize(root){root.querySelectorAll('.card > p.mut').forEach(function(p){if(p.dataset.inf||p.textContent.length<70||p.closest('.exempty,.empty'))return;if(p.parentNode.children.length<3)return;p.dataset.inf=1;p.hidden=true;var b=document.createElement('button');b.className='infb';b.type='button';b.innerHTML='ⓘ <span>Açıklama</span>';b.setAttribute('aria-expanded','false');b.onclick=function(){p.hidden=!p.hidden;b.setAttribute('aria-expanded',String(!p.hidden));b.classList.toggle('on',!p.hidden)};p.parentNode.insertBefore(b,p)})}
