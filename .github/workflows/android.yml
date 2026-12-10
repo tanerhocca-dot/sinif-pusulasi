@@ -11,6 +11,7 @@ on:
       - 'push.js'
       - 'oyun.js'
       - 'bbai.js'
+      - 'plan_pdf.js'
       - 'birebir.html'
       - 'config.js'
       - 'mobile.css'
