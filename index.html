@@ -1403,7 +1403,8 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <div id="md" class="md" hidden><div class="mb" id="mb"></div></div>
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261204z"></script>
-<script src="cloud.js?v=20261210e"></script>
+<script src="oyun.js?v=20261210a"></script>
+<script src="cloud.js?v=20261210f"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -9802,6 +9803,34 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-a^="
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='pkMe'){var on2=e.target.checked,k3=pkS();k3.on=on2;save();(on2?pkMembers(false).then(pkBeat):pkLeave()).then(function(){toast(on2?'🧑‍🏫 Öğretmen masasındasın':'Salondan ayrıldın');pkTRot(false);renderView()}).catch(function(er){toast(kutErr(er))});return}
   if(e.target&&e.target.id==='pkPub'){var on=e.target.checked,k=pkS();k.pub=on;save();pkRoomPut(null,on).then(function(){toast(on?'🔗 Açık bağlantı açıldı':'Açık bağlantı kapatıldı');renderView()}).catch(function(er){k.pub=!on;save();toast(kutErr(er));renderView()})}});
 
+/* ===== OYUN LİGİ · öğretmen tarafı (ortak çekirdek oyun.js · window.SPOyun) =====
+   Bütün sınıflar + BireBir öğrencileri tek lig. Öğrenci denemeleri oyunreq/{portal id}; bu uygulama hepsini okuyup
+   oyunlig/{uid} belgesini günceller (aynısını tools/push/oyun.mjs 5 dk'da bir sunucuda da yapar). Sonuçlar: Sınıflar'daki yüzen 🧠 düğmesi. */
+var OYT={busy:0,at:0,lig:null,names:{},wk:null,err:'',p:''};
+function oyStu(){var L=[],P=S.portal||{};(S.classes||[]).forEach(function(c){if(c.demo)return;(c.students||[]).forEach(function(st){var e=P[st.id];if(e&&e.o&&e.o.id)L.push({pid:e.o.id,n:st.name,c:c.name||''})})});if(!bbSimOn())((S.bb&&S.bb.st)||[]).forEach(function(st){if(st.sim||st.demo||!st.lg||!st.lg.id)return;L.push({pid:st.lg.id,n:st.name,c:'BireBir'})});return L}
+async function oyTSync(force){if(!window.SPOyun||!ptOn()||OYT.busy||document.body.classList.contains('spport'))return;if(!force&&Date.now()-OYT.at<10*60e3)return;OYT.busy=1;OYT.p='';if(document.getElementById('oyT'))oyTDraw();
+  try{var tok=await kutTok(),uid=await ntUid();if(!uid)throw new Error('uid');var r=await SPOyun.compile(oyStu(),tok,uid,function(d,n){OYT.p=d+'/'+n;var e=document.getElementById('oyTp');if(e)e.textContent='Öğrenci kayıtları okunuyor… '+OYT.p});OYT.lig=r.lig;OYT.names=r.names;OYT.at=Date.now();OYT.err=''}
+  catch(e){OYT.err=e&&e.status===403?'Bulut izni alınamadı (Firestore kuralları yayınlanmamış olabilir).':(e&&e.status===401?'Oturum açık değil.':'Bağlantı kurulamadı, sonra tekrar deneyin.')}
+  OYT.busy=0;if(document.getElementById('oyT'))oyTDraw()}
+function oyTDraw(){var o=document.getElementById('oyT');if(!o)return;var O=window.SPOyun,i=O.wIdx(),L=OYT.lig||{w:{}},ks=Object.keys(L.w||{}).filter(function(k){return O.keyIdx(k)!=null&&O.keyIdx(k)<=i});if(ks.indexOf(O.wKey(i))<0)ks.push(O.wKey(i));ks.sort().reverse();var k=OYT.wk&&ks.indexOf(OYT.wk)>=0?OYT.wk:ks[0],wi=O.keyIdx(k),g=O.gameOf(wi),R=O.rank(L,k),cur=wi===i;
+  var nm=function(e){var x=OYT.names[e.h];return x?x.n:e.n},cl=function(e){var x=OYT.names[e.h];return x?x.c:e.c},tot=R.reduce(function(a,e){return a+(e.k||0)},0),nst=oyStu().length;
+  var h='<div class="oy-tb" role="dialog" aria-label="Oyun Ligi"><button class="oy-x" data-ot="x" aria-label="Kapat">✕</button><div class="oy-th"><span class="oy-hi">'+O.BRAIN+'</span><div><h2>Oyun Ligi</h2><small>Bütün sınıflar ve BireBir · tek lig · her Perşembe 08:00\'de yeni oyun</small></div></div>';
+  h+='<div class="oy-chips">'+ks.map(function(x){var gi=O.keyIdx(x),gg=O.gameOf(gi);return '<button data-ot="wk" data-k="'+x+'" class="'+(x===k?'on':'')+'">'+gg.em+' '+O.wLab(gi)+(gi===i?' · bu hafta':'')+'</button>'}).join('')+'</div>';
+  h+='<div class="oy-ts"><div><small>'+(cur?'Bu haftanın oyunu':'Oyun')+'</small><b>'+g.em+' '+g.ad+'</b></div><div><small>Oynayan öğrenci</small><b>'+R.length+'<span style="font-size:13px;color:#8A8270"> / '+nst+'</span></b></div><div><small>Kullanılan hak</small><b>'+tot+'</b></div><div><small>'+(cur?'Şu an lider':'Şampiyon')+'</small><b>'+(R[0]?esc(nm(R[0]).split(' ')[0])+' · '+O.fmtV(g,R[0]):'—')+'</b></div></div>';
+  if(OYT.err)h+='<p class="oy-note" style="background:#FDECE8">⚠️ '+esc(OYT.err)+'</p>';
+  if(OYT.busy)h+='<p class="oy-note" id="oyTp">Öğrenci kayıtları okunuyor… '+OYT.p+'</p>';
+  h+=R.length?'<div style="overflow:auto"><table class="oy-tt"><thead><tr><th>#</th><th>Öğrenci</th><th>Sınıf</th><th>En iyi</th><th>Hak</th></tr></thead><tbody>'+R.map(function(e,x){return '<tr class="'+(x<3?'t'+(x+1):'')+'"><td>'+(x<3?['🥇','🥈','🥉'][x]:x+1)+'</td><td>'+esc(nm(e))+'</td><td>'+esc(cl(e))+'</td><td class="v">'+O.fmtV(g,e)+'</td><td>'+(e.k||0)+'/'+O.HAK+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="oy-none">'+(ptOn()?(cur?'Bu hafta henüz oynayan yok.':'Bu hafta oynayan olmadı.'):'Lig, hesabınızla giriş yaptığınızda ve öğrencilere giriş bilgisi verildiğinde çalışır.')+'</p>';
+  h+='<div class="oy-tf"><p class="oy-fine">Her öğrencinin haftada 3 hakkı var, en iyi sonucu sayılır. Geçen haftanın ilk üçü Perşembe sabahı veli/öğrenci ana sayfasında görünür. Veliler antrenman modunda oynar. '+(nst?'':'Henüz giriş bilgisi verilmiş öğrenci yok (Ayarlar › Veli ve öğrenci girişi).')+'</p><button class="oy-b" data-ot="re">↻ Yenile</button><button class="oy-b oy-bp" data-ot="try">🎯 '+O.gameOf(i).em+' Oyunu dene</button></div>';
+  h+='<div class="oy-tf" style="margin-top:6px"><small style="font-weight:800;color:#8A8270">Bütün oyunları dene:</small>'+O.G.map(function(x){return '<button class="oy-b" data-ot="g" data-g="'+x.id+'">'+x.em+' '+x.ad+'</button>'}).join('')+'</div></div>';
+  o.innerHTML=h}
+function oyTOpen(){if(!window.SPOyun)return;SPOyun.css();var o=document.getElementById('oyT');if(!o){o=document.createElement('div');o.id='oyT';document.body.appendChild(o);
+  o.addEventListener('click',function(ev){if(ev.target===o)return oyTClose();var b=ev.target.closest('[data-ot]');if(!b)return;var a=b.dataset.ot;
+    if(a==='x')return oyTClose();if(a==='wk'){OYT.wk=b.dataset.k;return oyTDraw()}if(a==='re')return oyTSync(true);if(a==='try')return SPOyun.practice({role:'t'});if(a==='g')return SPOyun.playGame(b.dataset.g,{role:'t'})})}
+  OYT.wk=null;oyTDraw();oyTSync(Date.now()-OYT.at>60e3)}
+function oyTClose(){var o=document.getElementById('oyT');if(o)o.remove()}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('oyT')&&!document.getElementById('oyO'))oyTClose()});
+function oyFab(){if(!window.SPOyun||document.getElementById('oyFab'))return;SPOyun.css();var b=document.createElement('button');b.id='oyFab';b.type='button';b.title='Oyun Ligi sonuçları';b.setAttribute('aria-label','Oyun Ligi sonuçları');b.innerHTML='<span class="oy-fi">'+SPOyun.BRAIN+'</span><span class="oy-fl">Oyun Ligi</span>';b.onclick=oyTOpen;document.body.appendChild(b)}
+setTimeout(oyFab,600);setTimeout(function(){oyTSync()},25000);setInterval(function(){if(document.visibilityState==='visible')oyTSync()},10*60e3);
 load().then(function(){window.SPIntroDone&&SPIntroDone();setTimeout(welcomeMaybe,500);setTimeout(avPull,4000)},function(){window.SPIntroDone&&SPIntroDone();setTimeout(welcomeMaybe,500)});
 })();
 

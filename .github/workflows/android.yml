@@ -9,6 +9,7 @@ on:
       - 'index.html'
       - 'cloud.js'
       - 'push.js'
+      - 'oyun.js'
       - 'birebir.html'
       - 'config.js'
       - 'mobile.css'

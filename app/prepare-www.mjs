@@ -6,7 +6,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const www = path.resolve(import.meta.dirname, 'www');
 fs.rmSync(www, { recursive: true, force: true });
 fs.mkdirSync(www, { recursive: true });
-for (const f of ['config.js', 'push.js', 'cloud.js', 'manifest.webmanifest', 'mobile.css', 'mobile.js', 'birebir.html', 'birebir.webmanifest']) fs.copyFileSync(path.join(root, f), path.join(www, f));
+for (const f of ['config.js', 'push.js', 'oyun.js', 'cloud.js', 'manifest.webmanifest', 'mobile.css', 'mobile.js', 'birebir.html', 'birebir.webmanifest']) fs.copyFileSync(path.join(root, f), path.join(www, f));
 fs.cpSync(path.join(root, 'icons'), path.join(www, 'icons'), { recursive: true });
 fs.cpSync(path.join(root, 'av3d'), path.join(www, 'av3d'), { recursive: true });
 fs.cpSync(path.join(root, 'img'), path.join(www, 'img'), { recursive: true });
