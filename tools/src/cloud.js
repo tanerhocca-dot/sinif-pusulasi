@@ -601,7 +601,13 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const hadCtrl = !!navigator.serviceWorker.controller;
   let reloaded = false;
   // güncelleme gelince sayfa kullanılırken yenilenmesin: sekme arka plana geçince yenile
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtrl || reloaded) return; reloaded = true; if (document.visibilityState === 'hidden') location.reload(); else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') location.reload(); }); });
+  // uygulamaya yeni dönüldüyse (15 sn içinde, yazı alanı açık değilse) hemen yenile: iPad ana ekran uygulaması kapanmadan aylarca bellekte kalabiliyor
+  let visAt = Date.now();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') visAt = Date.now(); });
+  const idle = () => { const a = document.activeElement; return !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && !document.querySelector('#md:not([hidden]),.lbo,#ppCm'); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtrl || reloaded) return; reloaded = true;
+    if (document.visibilityState === 'hidden' || (Date.now() - visAt < 15000 && idle())) location.reload();
+    else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') location.reload(); }); });
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(e => console.warn('sw', e)));
