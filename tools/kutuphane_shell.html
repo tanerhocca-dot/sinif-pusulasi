@@ -37,7 +37,7 @@ html,body{margin:0;min-height:100%;background:radial-gradient(1000px 420px at 50
 .pkbt:active{transform:scale(.97)}.pkbt[disabled]{opacity:.6}
 .pkbt.g{background:#fff;border:1px solid rgba(48,38,16,.12);box-shadow:none;font-weight:700;height:46px;margin-top:10px}
 .pkm{font-size:12.5px;color:#7D786E;line-height:1.45;margin:12px 0 0;text-align:center}
-.pke{margin-top:12px;background:#FDE7E3;color:#9C2F24;border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:600}
+.pke.pkz{background:#F1F4FA;color:#25406B}.pke.pkz b{display:block;font-size:15px;margin-bottom:2px}.pke{margin-top:12px;background:#FDE7E3;color:#9C2F24;border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:600}
 /* misafir: tepki gönderemez */
 body.kug .kupop .kurxs,body.kug .kupop [data-ku="rx"]{display:none!important}
 </style>
@@ -99,7 +99,8 @@ function pkRot(adv){var k=kuKl(),S=PKB.S;if(!k||!S)return;var me=k.i,TT=null,O=(
   var mst=M.length>3?(PKB.win*3)%M.length:0,mw=[];for(var j=0;j<Math.min(3,M.length);j++)mw.push(M[(mst+j)%M.length]);
   var P=win.concat(mw);if(TT)P.push(TT);if(KUS.me)P.push(Object.assign(kuMePub(),{li:me,at:Date.now(),av:kuAvOk(kuLs('av'))}));KUS.P=P}
 kuFetch=async function(){var k=kuKl();if(!k)return;try{var r=await Promise.all([pkSum(k.r),kuGet('kroom/'+k.r)]);PKB.S=r[0];
-    var j={};try{j=JSON.parse(r[1]&&r[1].j||'{}')}catch(e){}KUS.room=j;
+    var j={};try{j=JSON.parse(r[1]&&r[1].j||'{}')}catch(e){}KUS.room=j;if(r[1])PKR=r[1];
+    if(!pkOpenSt(j.op).o){kuToast('<span>🔒 Kütüphane kapandı. '+bbEsc(pkOpenSt(j.op).t)+'</span>');kuClose();return}
     var rx=(PKB.S.rx||[]).map(function(x){return {id:x.f+'_'+x.to,k:x.k,at:x.at}});KUS.rxl=(PKB.S.rx||[]).slice();KUS.rx=kuRxMap(rx);
     var inc=KUS.rxl.filter(function(x){return x.to===k.i&&x.at>KUS.seen&&Date.now()-x.at<180000});if(KUS.seen&&inc.length)inc.forEach(function(x){var r2=kuRxInfo(x.k);kuToast(kuStk(x.k,24,r2[3])+'<span>'+(x.f==='koc'?'Öğretmenin':'Bir arkadaşın')+' sana '+r2[1].toLocaleLowerCase('tr-TR')+' gönderdi</span>')});
     KUS.seen=Date.now();pkRot(false);KUS.cnt=Math.max(PKB.S.n||0,KUS.me?1:0)}catch(e){}};
@@ -120,27 +121,35 @@ kuPoll=function(){clearInterval(KUS.tm);KUS.tick=0;var run=async function(){if(!
 function pkLs(k,v){var key='pk-'+k;if(v===undefined){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}try{localStorage.setItem(key,JSON.stringify(v))}catch(e){}}
 function pkRid(n){var a='abcdefghijkmnpqrstuvwxyz23456789',s='',r=crypto.getRandomValues(new Uint8Array(n));for(var i=0;i<r.length;i++)s+=a[r[i]%a.length];return s}
 function pkBack(){if(Q.b){location.href=Q.b;return}if(history.length>1)history.back();else location.href='./'}
+function pkOpenSt(op,now){now=now||Date.now();var L=new Date(now+3*3600e3),dw=(L.getUTCDay()+6)%7+1,mn=L.getUTCHours()*60+L.getUTCMinutes(),hm=function(s){var p=String(s||'').split(':');return (+p[0]||0)*60+(+p[1]||0)},f=function(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')},DN=['','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+  if(!op||!op.m||op.m==='on')return {o:1,t:''};if(op.m==='off')return {o:0,t:'Öğretmen salonu kapattı'};
+  var W=(op.w||[]).map(function(x){return [hm(x[0]),hm(x[1])]}).filter(function(x){return x[1]>x[0]}),D=op.d||[];
+  if(D.indexOf(dw)>=0)for(var i=0;i<W.length;i++)if(mn>=W[i][0]&&mn<W[i][1])return {o:1,t:'Kapanış '+f(W[i][1])};
+  for(var k=0;k<8;k++){var dd=(dw-1+k)%7+1;if(D.indexOf(dd)<0)continue;var st=W.map(function(x){return x[0]}).filter(function(s){return k>0||s>mn}).sort(function(a,b){return a-b})[0];if(st!=null)return {o:0,t:'Açılış: '+(k===0?'bugün':k===1?'yarın':DN[dd])+' '+f(st)}}
+  return {o:0,t:'Açılış saati belirlenmedi'}}
+function pkRoomOp(R){try{return JSON.parse(R&&R.j||'{}').op||null}catch(e){return null}}
 var PKN=null,PKR=null;
 async function pkPeek(){if(!Q.r)return;try{var r=await Promise.all([kuGet('kroom/'+Q.r),pkSum(Q.r)]);PKR=r[0]||null;PKN=r[1]?r[1].n||0:0}catch(e){PKR=null;PKN=null}var el=document.getElementById('pkn');if(el)el.outerHTML=pkCnt()}
 function pkCnt(){var on=PKN!=null;return '<div class="pkn'+(on&&PKN?'':' off')+'" id="pkn"><i></i>'+(!on?'Salon bilgisi alınıyor…':PKN?PKN.toLocaleString('tr-TR')+' kişi şu an salonda çalışıyor':'Salon şu an boş · ilk gelen sen ol')+'</div>'}
 function pkHome(){var el=document.getElementById('pk');document.body.classList.toggle('kug',GUEST);
   if(!Q.r){el.innerHTML='<div class="pkc"><div class="pkh"></div><div class="pkb"><div class="pkl"><img src="icons/icon-192.png" alt=""><div><b>Pusula Kütüphanesi</b><small>Sessiz etüt salonu</small></div></div><div class="pke">Bağlantı eksik. Öğretmeninin paylaştığı bağlantıyla ya da Sınıf Pusulası öğrenci/veli sayfasından gir.</div><button class="pkbt g" onclick="location.href=\'./\'">Sınıf Pusulası’na git</button></div></div>';return}
-  var pub=PKR&&PKR.pub;var closed=GUEST&&PKR&&!pub;
+  var pub=PKR&&PKR.pub;var OS=pkOpenSt(pkRoomOp(PKR)),shut=PKR&&!OS.o;var closed=!shut&&GUEST&&PKR&&!pub;
   var nm=GUEST?(pkLs('gn')||''):(Q.n||'');
-  el.innerHTML='<div class="pkc"><div class="pkh"></div><div class="pkb"><div class="pkl"><img src="icons/icon-192.png" alt=""><div><b>Pusula Kütüphanesi</b><small>'+(GUEST?'Açık bağlantı ile katılım':'Hoş geldin, '+bbEsc(kuFirst(nm)))+'</small></div></div>'+pkCnt()+
-   (closed?'<div class="pke">Bu bağlantı şu an kapalı. Öğretmenin açık bağlantıyı yeniden açınca girebilirsin.</div>':
+  el.innerHTML='<div class="pkc"><div class="pkh"></div><div class="pkb"><div class="pkl"><img src="icons/icon-192.png" alt=""><div><b>Pusula Kütüphanesi</b><small>'+(GUEST?'Açık bağlantı ile katılım':'Hoş geldin, '+bbEsc(kuFirst(nm)))+'</small></div></div>'+(shut?'':pkCnt())+
+   (shut?'<div class="pke pkz"><b>🔒 Kütüphane şu an kapalı</b>'+bbEsc(OS.t)+'</div>':closed?'<div class="pke">Bu bağlantı şu an kapalı. Öğretmenin açık bağlantıyı yeniden açınca girebilirsin.</div>':
    (GUEST?'<label class="pkf"><span>Adın</span><input id="pkName" maxlength="16" autocomplete="given-name" placeholder="Yalnız adın" value="'+bbEsc(nm)+'"></label>':'')+
    '<button class="pkbt" id="pkGo">Kütüphaneye gir</button>')+
    (GUEST?'':'<button class="pkbt g" onclick="pkBack()">‹ Geri dön</button>')+
    '<p class="pkm">Sessiz salon: yazışma yok. Herkes yalnız avatarını ve adını görür; gerçek fotoğraf kullanılmaz.'+(GUEST?' Misafirler tepki gönderemez.':'')+'</p></div></div>';
   var go=document.getElementById('pkGo');if(go)go.onclick=pkGo;
   var ni=document.getElementById('pkName');if(ni)ni.addEventListener('keydown',function(e){if(e.key==='Enter')pkGo()})}
-function pkGo(){if(GUEST){var ni=document.getElementById('pkName'),n=(ni&&ni.value||'').trim().replace(/[<>"'`]/g,'').replace(/\s+/g,' ').slice(0,16);if(n.length<2){ni&&ni.focus();ni&&(ni.style.borderColor='#E0453A');return}
+function pkGo(){if(PKR&&!pkOpenSt(pkRoomOp(PKR)).o){pkHome();return}if(GUEST){var ni=document.getElementById('pkName'),n=(ni&&ni.value||'').trim().replace(/[<>"'`]/g,'').replace(/\s+/g,' ').slice(0,16);if(n.length<2){ni&&ni.focus();ni&&(ni.style.borderColor='#E0453A');return}
     n=n.split(' ')[0];pkLs('gn',n);var gi=pkLs('gi-'+Q.r);if(!gi){gi='g'+pkRid(12);pkLs('gi-'+Q.r,gi)}DOC={name:n,kl:{r:Q.r,i:gi},ch:[]};SES={id:gi}}
   else{DOC={name:Q.n||'Öğrenci',kl:{r:Q.r,i:Q.i},ch:[]};SES={id:Q.i}}
   kuOpen()}
 /* başlık ve geri: salon kapanınca açılış ekranına dönülür */
 pkHome();pkPeek().then(pkHome);
+setInterval(function(){if(KUS.on||!Q.r||document.visibilityState!=='visible')return;var a=pkOpenSt(pkRoomOp(PKR)).o+'|'+pkOpenSt(pkRoomOp(PKR)).t;pkPeek().then(function(){if(pkOpenSt(pkRoomOp(PKR)).o+'|'+pkOpenSt(pkRoomOp(PKR)).t!==a)pkHome()})},60000);
 </script>
 </body>
 </html>

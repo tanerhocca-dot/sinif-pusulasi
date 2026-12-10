@@ -1,3 +1,9 @@
+function pkOpenSt(op,now){now=now||Date.now();var L=new Date(now+3*3600e3),dw=(L.getUTCDay()+6)%7+1,mn=L.getUTCHours()*60+L.getUTCMinutes(),hm=function(s){var p=String(s||'').split(':');return (+p[0]||0)*60+(+p[1]||0)},f=function(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')},DN=['','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+  if(!op||!op.m||op.m==='on')return {o:1,t:''};if(op.m==='off')return {o:0,t:'Öğretmen salonu kapattı'};
+  var W=(op.w||[]).map(function(x){return [hm(x[0]),hm(x[1])]}).filter(function(x){return x[1]>x[0]}),D=op.d||[];
+  if(D.indexOf(dw)>=0)for(var i=0;i<W.length;i++)if(mn>=W[i][0]&&mn<W[i][1])return {o:1,t:'Kapanış '+f(W[i][1])};
+  for(var k=0;k<8;k++){var dd=(dw-1+k)%7+1;if(D.indexOf(dd)<0)continue;var st=W.map(function(x){return x[0]}).filter(function(s){return k>0||s>mn}).sort(function(a,b){return a-b})[0];if(st!=null)return {o:0,t:'Açılış: '+(k===0?'bugün':k===1?'yarın':DN[dd])+' '+f(st)}}
+  return {o:0,t:'Açılış saati belirlenmedi'}}
 // Sınıf Pusulası · veli / öğrenci sayfası (salt okunur)
 import { doc, getDoc } from 'firebase/firestore';
 import { classItems } from '../push/lib.mjs';
@@ -425,7 +431,7 @@ body.spport,html.spport{background:#F5F2EC!important}
 #spP .pp-nav button .pp-i{transition:transform .18s cubic-bezier(.3,1.6,.5,1)}#spP .pp-nav button.prs .pp-i{transform:scale(.86)}
 #spP .pp-nav .pp-cmp{transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}#spP .pp-nav .pp-cmp.prs{transform:scale(.88)}
 #ppCm .cmg button{transition:transform .16s cubic-bezier(.3,1.6,.5,1)}#ppCm .cmg button.prs{transform:scale(.94)}
-#spP .pp-c.pp-pk,.pp-pk{display:flex!important;align-items:center;gap:12px;text-decoration:none;color:#1E1D1A!important;padding:14px 16px!important;min-height:86px;background:#F3E6CF url(kutup/salon-pk-s.webp) 88% 60%/auto 250% no-repeat!important;border:1px solid rgba(233,180,60,.30)!important;position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#spP .pp-c.pp-pkoff{filter:saturate(.3);opacity:.9}#spP .pp-c.pp-pkoff small{color:#9C2F24!important;font-weight:700}#spP .pp-c.pp-pk,.pp-pk{display:flex!important;align-items:center;gap:12px;text-decoration:none;color:#1E1D1A!important;padding:14px 16px!important;min-height:86px;background:#F3E6CF url(kutup/salon-pk-s.webp) 88% 60%/auto 250% no-repeat!important;border:1px solid rgba(233,180,60,.30)!important;position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent}
 #spP .pp-c.pp-pk::before{content:""!important;display:block!important;position:absolute!important;inset:0!important;height:auto!important;width:auto!important;border-radius:0!important;opacity:1!important;background:linear-gradient(90deg,#FFFBF0 0%,rgba(255,251,240,.95) 52%,rgba(255,251,240,0) 92%)!important;pointer-events:none}
 .pp-pk>*{position:relative}.pp-pki img{width:48px;height:48px;border-radius:15px;display:block;box-shadow:0 0 0 3px #fff,0 8px 18px -10px rgba(70,52,16,.5)}
 .pp-pkt{flex:1;min-width:0}.pp-pkt b{display:block;font-size:16.5px;font-weight:800;letter-spacing:-.01em}.pp-pkt small{display:block;font-size:12.5px;color:#6B665C;font-weight:600;margin-top:2px}
@@ -563,7 +569,8 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   /* Pusula Kütüphanesi: öğretmen salonu açtıysa öğrenci ve veli kendi kimliğiyle girer */
   const pkLi = D.pk && D.pk.r ? (veli ? D.pk.v : D.pk.o) : '';
   const pkHref = pkLi ? 'kutuphane.html#r=' + encodeURIComponent(D.pk.r) + '&i=' + encodeURIComponent(pkLi) + '&rl=' + (veli ? 'v' : 'o') + '&n=' + encodeURIComponent(veli ? first + ' (veli)' : (D.name || first)) : '';
-  const pkCard = () => pkHref ? `<a class="pp-c pp-span pp-pk" href="${pkHref}"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>${veli ? 'Sessiz etüt salonu · çocuğunla birlikte çalış' : 'Sessiz etüt salonu · arkadaşlarınla birlikte çalış'}</small></span><span class="pp-pkg">Gir ›</span></a>` : '';
+  const pkSt = pkHref ? pkOpenSt(D.pk.op) : null;
+  const pkCard = () => pkHref ? (!pkSt.o ? `<div class="pp-c pp-span pp-pk pp-pkoff"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>🔒 Şu an kapalı · ${esc(pkSt.t)}</small></span></div>` : `<a class="pp-c pp-span pp-pk" href="${pkHref}"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>${veli ? 'Sessiz etüt salonu · çocuğunla birlikte çalış' : 'Sessiz etüt salonu · arkadaşlarınla birlikte çalış'}</small></span><span class="pp-pkg">Gir ›</span></a>`) : '';
   const body = { oz: () => pkCard() + secOz(), od: secOd, nt: secNt, dn: () => '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
   const g2 = PTAB === 'oz' || PTAB === 'nt' || PTAB === 'rz';
   const NBN = nbState(D).n;

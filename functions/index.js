@@ -113,11 +113,26 @@ ff.cloudEvent('zamanli', async () => { await vapid(); const z = await zamanli(db
 // Kalabalık salonlarda (okulun tamamı) her cihaz bütün katılımcıları okumasın diye tek bir özet belgesi yazılır:
 // kroom/{oda}/s/now = { n: toplam, w: çalışan, mo: molada, tt: bugünkü toplam dk, p: döndürülerek gösterilecek en çok 60 kişi, rx: son tepkiler }
 const pick = (j, li, at) => ({ li, at, n: String(j.n || '').slice(0, 24), av: j.av || null, ds: j.ds || '', kn: String(j.kn || '').slice(0, 40), st: +j.st || 0, du: +j.du || 40, mo: j.mo ? 1 : 0, ms: +j.ms || 0, mb: +j.mb || 0, dr: j.dr || '', tt: +j.tt || 0, tv: /^t[0-5]$/.test(j.tv || '') ? j.tv : '' });
+function pkOpenSt(op,now){now=now||Date.now();var L=new Date(now+3*3600e3),dw=(L.getUTCDay()+6)%7+1,mn=L.getUTCHours()*60+L.getUTCMinutes(),hm=function(s){var p=String(s||'').split(':');return (+p[0]||0)*60+(+p[1]||0)},f=function(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')},DN=['','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+  if(!op||!op.m||op.m==='on')return {o:1,t:''};if(op.m==='off')return {o:0,t:'Öğretmen salonu kapattı'};
+  var W=(op.w||[]).map(function(x){return [hm(x[0]),hm(x[1])]}).filter(function(x){return x[1]>x[0]}),D=op.d||[];
+  if(D.indexOf(dw)>=0)for(var i=0;i<W.length;i++)if(mn>=W[i][0]&&mn<W[i][1])return {o:1,t:'Kapanış '+f(W[i][1])};
+  for(var k=0;k<8;k++){var dd=(dw-1+k)%7+1;if(D.indexOf(dd)<0)continue;var st=W.map(function(x){return x[0]}).filter(function(s){return k>0||s>mn}).sort(function(a,b){return a-b})[0];if(st!=null)return {o:0,t:'Açılış: '+(k===0?'bugün':k===1?'yarın':DN[dd])+' '+f(st)}}
+  return {o:0,t:'Açılış saati belirlenmedi'}}
 async function kutupOzet() {
   const now = Date.now(), rooms = await db.collection('kroom').get(), out = [];
   for (const r of rooms.docs) {
     if (r.data().pub === undefined) continue; // yalnız Pusula Kütüphanesi odaları (BireBir odası küçük, gerek yok)
-    const R = r.ref, us = await R.collection('u').where('at', '>', now - 150000).get();
+    const R = r.ref;
+    let op = null; try { op = JSON.parse(r.data().j || '{}').op || null; } catch (e) {}
+    if (!pkOpenSt(op, now).o) { // salon kapalı (elle ya da zamanlayıcı): içeridekiler çıkarılır, sayaç işlemez
+      const all = await R.collection('u').limit(450).get();
+      if (!all.empty) { const b = db.batch(); all.docs.forEach(d => b.delete(d.ref)); await b.commit(); }
+      const s0 = await R.collection('s').doc('now').get();
+      if (!s0.exists || JSON.parse(s0.data().j || '{}').n || (JSON.parse(s0.data().j || '{}').p || []).length) await R.collection('s').doc('now').set({ j: JSON.stringify({ n: 0, w: 0, mo: 0, tt: 0, p: [], rx: [], at: now, cl: 1 }), at: now });
+      out.push(r.id.slice(0, 4) + ':kapalı'); continue;
+    }
+    const us = await R.collection('u').where('at', '>', now - 150000).get();
     const old = await R.collection('u').where('at', '<', now - 15 * 60000).limit(400).get(); // kopmuş eski kayıtlar
     if (!old.empty) { const b = db.batch(); old.docs.forEach(d => b.delete(d.ref)); await b.commit(); }
     const sref = R.collection('s').doc('now');
