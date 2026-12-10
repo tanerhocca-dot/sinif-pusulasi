@@ -444,7 +444,7 @@ function showLogin() {
       let x;
       try { x = await portalLogin(fs, u, p, prole); }
       catch (e1) { const dg = u.replace(/\D/g, ''); if (e1.code === 'nf' && dg.length >= 10 && /^[\d\s()+-]+$/.test(u)) x = await portalLogin(fs, dg.slice(-10), p, prole); else throw e1; }
-      if (x && x._bb) { let par = 0; try { par = JSON.parse(x.d || '{}').par ? 1 : 0; } catch (e2) {} localStorage.setItem('bb-sess', JSON.stringify({ id: x._id, u: u, par: par })); location.href = 'birebir.html'; return; }
+      if (x && x._bb) { let par = 0; try { par = JSON.parse(x.d || '{}').par ? 1 : 0; } catch (e2) {} location.href = 'https://www.birebironline.com.tr/birebir.html'; return; }
       location.reload();
     }
     catch (x) { pe(x.code === 'nf' ? 'Kullanıcı adı ya da şifre yanlış.' : x.code === 'notk' ? 'Bu bilgiler sınıf girişi için. Üstten “Veli” ya da “Öğrenci”yi seçin.' : x.code === 'isk' ? 'Bu bilgiler Kulüp/DYK girişi için. Üstten “Kulüp/DYK”yı seçin.' : x.code === 'role' ? (x.role === 'v' ? 'Bu bilgiler veli girişi için. Üstten “Veli”yi seçin.' : 'Bu bilgiler öğrenci girişi için. Üstten “Öğrenci”yi seçin.') : 'Bağlanılamadı. İnternet bağlantınızı kontrol edin.'); }
