@@ -408,18 +408,28 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-ku]'
    Herkes bütün katılımcıları okumaz: sunucu dakikada bir kroom/{oda}/s/now özetini yazar (toplam sayı + en çok 60 kişilik örnek + son tepkiler).
    Salonda 12 masa var: kendin hep masandasın, diğer masalarda örnekteki kişiler 8 saniyede bir sırayla değişir; başlıkta toplam sayı görünür.
    Özet yoksa (işlev kurulmadıysa) en çok 60 kişi doğrudan okunur. Durum bildirimi 50 sn'de bir gönderilir. */
+/* öğretmen masası (salon-pk görselinde arka sağdaki masa) ve öğretmen avatarı: öğretmen (li 'koc') koltuklara oturmaz, kendi masasında görünür */
+var PK_TD=[1338,556],PK_TAV=['t0','t1','t2','t3','t4','t5'];
+function pkTeachLay(root,T){var box=root.querySelector('.kusc .ku2av')||root.querySelector('.ku2av');if(!box)return;var el=box.querySelector('.pkteach'),k=T?(PK_TAV.indexOf(T.tv)>=0?T.tv:'t0'):'',sig=k;if(el&&el._s===sig&&el.parentNode)return;if(el)el.remove();if(!T)return;
+  el=document.createElement('button');el.type='button';el.className='ku3s pkteach';el._s=sig;el.setAttribute('data-ku','who');el.setAttribute('data-li','koc');el.setAttribute('aria-label','Öğretmen');
+  el.style.cssText='left:'+(PK_TD[0]/19.2).toFixed(2)+'%;top:'+(PK_TD[1]/10.72).toFixed(2)+'%;z-index:'+PK_TD[1]+';width:8.4%';
+  el.innerHTML='<span><img src="av3d/t/'+k+'.webp" alt="" draggable="false"></span><em class="pktag">Öğretmen</em>';box.appendChild(el);
+  if(!document.getElementById('pktcss')){var s=document.createElement('style');s.id='pktcss';s.textContent='.pkteach .pktag{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);background:linear-gradient(135deg,#FFDE6A,#F5A524);color:#1E1D1A;font:800 10px/1 BBUI,Nunito,system-ui,sans-serif;padding:4px 8px;border-radius:99px;white-space:nowrap;box-shadow:0 4px 10px -4px rgba(120,80,10,.6);font-style:normal;letter-spacing:.02em}@media(max-width:700px){.pkteach .pktag{font-size:8px;padding:2px 5px}}';document.head.appendChild(s)}}
+function pkSplitT(P){var T=null,R=[];(P||[]).forEach(function(p){if(p.li==='koc')T=p;else R.push(p)});return {T:T,P:R}}
+(function(){var o=kuScene;kuScene=function(root,P,opt){var x=pkSplitT(P);o(root,x.P,opt);pkTeachLay(root,x.T)}})();
+kuFreeSeat=function(P,me){var used={};P.forEach(function(p){if(p.li!==me&&!p.mo&&p.seat>=0)used[p.seat]=1});var pref=[1,4,7,10,0,3,6,9,2,5,8];for(var i=0;i<pref.length;i++)if(!used[pref[i]])return pref[i];return 0};
 var PKB={S:null,win:0,small:false};
 function pkDocs(j){return (j&&j.documents||[]).map(function(d){var o={id:d.name.split('/').pop()};Object.keys(d.fields||{}).forEach(function(k){o[k]=kuVal(d.fields[k])});return o})}
 async function pkSum(r){var S=null;try{var d=await kuGet('kroom/'+r+'/s/now');S=d&&JSON.parse(d.j||'null')}catch(e){}
   if(S&&Date.now()-(S.at||0)<5*60000){PKB.small=false;return S}
   var L=kuPres(pkDocs(await kuReq('GET','kroom/'+r+'/u?pageSize=60')));PKB.small=true;
   return {n:L.length,w:L.filter(function(p){return !p.mo}).length,mo:L.filter(function(p){return p.mo}).length,p:L,rx:[],at:Date.now()}}
-function pkRot(adv){var k=kuKl(),S=PKB.S;if(!k||!S)return;var me=k.i,O=(S.p||[]).filter(function(p){return p.li!==me}).map(function(p){var q=Object.assign({},p);q.av=kuAvOk(p.av);q.at=Date.now();return q});
-  var W=O.filter(function(p){return !p.mo}),M=O.filter(function(p){return p.mo}),mySeat=KUS.me&&!KUS.me.mo?KUS.me.seat:-1,n=(KUS.me&&!KUS.me.mo)?11:12;
+function pkRot(adv){var k=kuKl(),S=PKB.S;if(!k||!S)return;var me=k.i,TT=null,O=(S.p||[]).filter(function(p){if(p.li==='koc'){TT=Object.assign({},p);return false}return p.li!==me}).map(function(p){var q=Object.assign({},p);q.av=kuAvOk(p.av);q.at=Date.now();return q});
+  var W=O.filter(function(p){return !p.mo}),M=O.filter(function(p){return p.mo}),mySeat=KUS.me&&!KUS.me.mo?KUS.me.seat:-1,n=(KUS.me&&!KUS.me.mo)?10:11;
   if(adv)PKB.win++;var st=W.length>n?(PKB.win*n)%W.length:0,win=[];for(var i=0;i<Math.min(n,W.length);i++)win.push(W[(st+i)%W.length]);
-  var seats=[];for(var s2=0;s2<12;s2++)if(s2!==mySeat)seats.push(s2);win.forEach(function(p,i){p.seat=seats[i]});
+  var seats=[];for(var s2=0;s2<11;s2++)if(s2!==mySeat)seats.push(s2); // 11. yer öğretmen masasıwin.forEach(function(p,i){p.seat=seats[i]});
   var mst=M.length>3?(PKB.win*3)%M.length:0,mw=[];for(var j=0;j<Math.min(3,M.length);j++)mw.push(M[(mst+j)%M.length]);
-  var P=win.concat(mw);if(KUS.me)P.push(Object.assign(kuMePub(),{li:me,at:Date.now(),av:kuAvOk(kuLs('av'))}));KUS.P=P}
+  var P=win.concat(mw);if(TT)P.push(TT);if(KUS.me)P.push(Object.assign(kuMePub(),{li:me,at:Date.now(),av:kuAvOk(kuLs('av'))}));KUS.P=P}
 kuFetch=async function(){var k=kuKl();if(!k)return;try{var r=await Promise.all([pkSum(k.r),kuGet('kroom/'+k.r)]);PKB.S=r[0];
     var j={};try{j=JSON.parse(r[1]&&r[1].j||'{}')}catch(e){}KUS.room=j;
     var rx=(PKB.S.rx||[]).map(function(x){return {id:x.f+'_'+x.to,k:x.k,at:x.at}});KUS.rxl=(PKB.S.rx||[]).slice();KUS.rx=kuRxMap(rx);

@@ -118,6 +118,11 @@ service cloud.firestore {
         allow get: if true;
         allow list, write: if false;
       }
+      // günlük dakika sayacı (sunucu yazar; yalnız oda sahibi okur → 25+ dk lig puanı)
+      match /g/{d} {
+        allow get, list: if own();
+        allow write: if false;
+      }
       match /rx/{rid} {
         allow get, list: if true;
         allow create, update: if request.resource.data.keys().hasOnly(['k', 'at'])
