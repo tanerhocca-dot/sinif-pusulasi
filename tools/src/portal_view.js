@@ -527,7 +527,7 @@ const CPDERS = ['Türkçe', 'Matematik', 'Fen Bilimleri', 'Sosyal Bilgiler', 'İ
 export function cpInit(box, cp, veli, io, meta) {
   if (!box) return;
   if (!cp || !cp.gunler) { box.innerHTML = `<div class="pp-c pp-span"><p class="pp-none">Öğretmenin henüz bu hafta için bir çalışma programı göndermedi.</p></div>`; return; }
-  let S = veli ? { id: cp.id, m: cp.m || {}, at: 0 } : cpLoad(cp), day = cpTodayIdx(cp), tm = 0, ED = null, addOpen = false;
+  let S = veli ? { id: cp.id, m: cp.m || {}, at: 0 } : cpLoad(cp), day = cpTodayIdx(cp), tm = 0, ED = null, addOpen = false, KS = null;
   const wk = cpWeek(cp.date), es = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const persist = () => { S.at = Date.now(); try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} if (!io) return; clearTimeout(tm); tm = setTimeout(async () => { try { await io.save(S.ed ? { id: S.id, m: S.m, ed: S.ed } : { id: S.id, m: S.m }); S.sent = Date.now(); localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) { console.warn('plan kaydı', e); } }, 1500); };
   // öğretmen öneriyi yanıtladıysa bekleyen öneri kapanır (onaylananlar artık programın kendisinde)
@@ -539,6 +539,13 @@ export function cpInit(box, cp, veli, io, meta) {
     return tp === 'soru' || tp === 'deneme' ? `<div class="pp-dyb">${['d', 'y', 'b'].map(z => `<label><em>${z.toLocaleUpperCase('tr-TR')}</em><input type="number" inputmode="numeric" min="0" max="300" data-cp="n" data-k="${k}" data-z="${z}" value="${m[z] != null ? es(m[z]) : ''}"${ro} placeholder="–"></label>`).join('')}</div>`
       : tp === 'kitap' ? `<div class="pp-dyb"><label class="w"><em>Sayfa</em><input type="number" inputmode="numeric" min="0" max="999" data-cp="n" data-k="${k}" data-z="s" value="${m.s != null ? es(m.s) : ''}"${ro} placeholder="–"></label><button class="pp-cpok${m.ok ? ' on' : ''}" data-cp="ok" data-k="${k}"${ro}>${m.ok ? '✓ Okudum' : 'Okudum'}</button></div>`
         : `<div class="pp-dyb"><button class="pp-cpok${m.ok ? ' on' : ''}" data-cp="ok" data-k="${k}"${ro}>${m.ok ? '✓ Yaptım' : 'Yaptım'}</button></div>`; };
+  const KL = cp.kl || {};
+  const knH = (t, k, m) => { if (t.tp === 'kitap' || t.tp === 'deneme' || !KL[t.ders]) return '';
+    const ch = m.kn && m.kn !== t.kn ? m.kn : '', cur = ch || t.kn || '';
+    if (veli) return cur ? `<div class="pp-cpkn ro">📚 ${ch ? 'Çalıştığı konu' : 'Konu'}: <b>${es(cur)}</b>${ch && t.kn ? `<s>${es(t.kn)}</s>` : ''}</div>` : '';
+    return `<button class="pp-cpkn${ch ? ' ch' : ''}" data-cp="kn" data-k="${k}">📚 <span>${ch ? 'Çalıştığın konu' : 'Konu'}:</span> <b>${es(cur || 'Konuyu seç')}</b><i>▾ değiştir</i>${ch && t.kn ? `<s>Programda: ${es(t.kn)}</s>` : ''}</button>`; };
+  const sheetH = () => { const p = KS.k.split('-'), t = rows(+p[0]).find(r => r.k === KS.k), tt = t && t.t; if (!tt) return ''; const L = KL[tt.ders] || [], m = S.m[KS.k] || {}, cur = m.kn || tt.kn || '';
+    return `<div class="pp-cpsh" data-cp="shx"><div class="pp-cpshb" role="dialog" aria-label="Konu seç"><b>📚 ${es(tt.ders)} · bu görevde hangi konuyu çalıştın?</b><small>Sınıfta işlediğin konuyu seç; öğretmenin yeni programını buna göre hazırlar.</small><div class="pp-cpshl">${L.map(x => `<button data-cp="knp" data-v="${es(x)}" class="${x === cur ? 'on' : ''}">${x === cur ? '✓ ' : ''}${es(x)}${x === tt.kn ? '<em>programdaki</em>' : ''}</button>`).join('')}</div><button class="pp-cpshx" data-cp="shx">Kapat</button></div></div>`; };
   const editH = () => { const g = cp.gunler[day] || { gorevler: [] }, O = g.gorevler || [], A = ED.a.map((t, j) => ({ t, j })).filter(x => +x.t.g === day);
     let h = `<div class="pp-cped"><p class="pp-cpedi">✎ Süreleri değiştirebilir, yeni görev ekleyebilirsin. Önerin <b>öğretmeninin onayından sonra</b> programına işlenir.</p>`;
     h += O.map((t, ti) => { const k = day + '-' + ti, c = cpDc(t.ders), v = ED.s[k] != null ? +ED.s[k] : (+t.sure || 0), ch = ED.s[k] != null;
@@ -560,8 +567,9 @@ export function cpInit(box, cp, veli, io, meta) {
     if (ED) h += editH();
     else { const R = rows(day);
       h += `<div class="pp-cptl">${R.length ? R.map(r => { const t = r.t, c = cpDc(t.ders), m = S.m[r.k] || {}, dn = cpDone(m);
-        return `<div class="pp-cpt1${dn ? ' dn' : ''}${r.pend ? ' pd' : ''}" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span><small>${r.ns != null ? `${+t.sure || 0} → ${+r.ns} dk ⏳` : (+t.sure || 0) + ' dk'}</small></div>${r.pend ? '<em class="pp-cpw8">⏳ Onay bekliyor</em>' : t.ek ? '<em class="pp-cpw8 ok">✎ Senin eklediğin</em>' : ''}<p>${es(t.is)}</p>${ctlH(t, r.k, m, ro)}</div>`; }).join('') : `<p class="pp-none">Bugün dinlenme günü. Kitabını unutma! 📖</p>`}</div>`; }
+        return `<div class="pp-cpt1${dn ? ' dn' : ''}${r.pend ? ' pd' : ''}" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span><small>${r.ns != null ? `${+t.sure || 0} → ${+r.ns} dk ⏳` : (+t.sure || 0) + ' dk'}</small></div>${r.pend ? '<em class="pp-cpw8">⏳ Onay bekliyor</em>' : t.ek ? '<em class="pp-cpw8 ok">✎ Senin eklediğin</em>' : ''}<p>${es(t.is)}</p>${knH(t, r.k, m)}${ctlH(t, r.k, m, ro)}</div>`; }).join('') : `<p class="pp-none">Bugün dinlenme günü. Kitabını unutma! 📖</p>`}</div>`; }
     h += `</div>`;
+    if (KS && !ED) h += sheetH();
     if ((cp.tavsiyeler || []).length) h += `<div class="pp-c pp-cpx t1"><b>💜 ${veli ? 'Öğretmenin tavsiyeleri' : 'Sana özel tavsiyeler'}</b>${cp.tavsiyeler.map(x => `<span>${es(x)}</span>`).join('')}</div>`;
     const kb = cp.kitaplar; if (kb && ((kb.okuma || []).length || (kb.kaynak || []).length)) h += `<div class="pp-c pp-cpx t2"><b>📚 Kitap önerileri</b>${(kb.okuma || []).map(x => `<span>📖 ${es(x)}</span>`).join('')}${(kb.kaynak || []).map(x => `<span>📘 ${es(x)}</span>`).join('')}</div>`;
     if (cp.ipucu) h += `<div class="pp-c pp-cpx t3"><b>💡 İpucu</b><span>${es(cp.ipucu)}</span></div>`;
@@ -573,6 +581,10 @@ export function cpInit(box, cp, veli, io, meta) {
     const b = ev.target.closest('[data-cp]'); if (!b || b.disabled) return; const a = b.dataset.cp;
     if (a === 'd') { keepNote(); day = +b.dataset.i; addOpen = false; draw(); return; }
     if (a === 'ok' && !veli) { const k = b.dataset.k, m = S.m[k] = S.m[k] || {}; m.ok = m.ok ? 0 : 1; if (!m.ok) delete m.ok; if (!Object.keys(m).length) delete S.m[k]; persist(); try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} draw(); return; }
+    if (a === 'kn' && !veli) { KS = { k: b.dataset.k }; draw(); const sh = box.querySelector('.pp-cpshl .on'); if (sh) sh.scrollIntoView({ block: 'center' }); return; }
+    if (a === 'shx') { if (ev.target.closest('.pp-cpshb') && !b.classList.contains('pp-cpshx')) return; KS = null; draw(); return; }
+    if (a === 'knp' && KS && !veli) { const k = KS.k, p = k.split('-'), r = rows(+p[0]).find(x => x.k === k), v = b.dataset.v, m = S.m[k] = S.m[k] || {};
+      if (!r || v === r.t.kn) delete m.kn; else m.kn = String(v).slice(0, 80); if (!Object.keys(m).length) delete S.m[k]; KS = null; persist(); draw(); return; }
     if (a === 'resx') { S.edSeen = cp.edr && cp.edr.at; try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} draw(); return; }
     if (a === 'ed') { ED = { s: {}, a: [], n: '' }; addOpen = false; draw(); return; }
     if (a === 'edx') { ED = null; addOpen = false; draw(); return; }
@@ -616,7 +628,10 @@ const CPCSS = `#spP .pp-cph{display:flex;align-items:center;gap:12px;text-align:
 #spP .pp-cpadb{display:flex;gap:8px}#spP .pp-cpadb button{flex:1;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:900;font-size:14px;background:#25406B;color:#fff;cursor:pointer}#spP .pp-cpadb button.g{background:#EEF1F6;color:#25406B}#spP .pp-cpadb button:disabled{opacity:.5;cursor:default}
 #spP .pp-cpres{display:flex;flex-direction:column;gap:4px;border-radius:14px;padding:10px 12px;margin:10px 0 0;font-size:13.5px}#spP .pp-cpres b{font-weight:900}#spP .pp-cpres span{font-weight:600}#spP .pp-cpres button{align-self:flex-start;border:0;border-radius:10px;padding:6px 12px;font:inherit;font-weight:900;font-size:12.5px;cursor:pointer;background:#fff;color:#25406B}
 #spP .pp-cpres.ok{background:#E9F7EF;border:1.5px solid #9AD3B3}#spP .pp-cpres.no{background:#FDF1EE;border:1.5px solid #EDB9AE}#spP .pp-cpres.wt{background:#FFF8E1;border:1.5px solid #F3D17A}
-#spP .pp-cpw8{display:inline-block;font-style:normal;font-size:11.5px;font-weight:900;background:#FFE08A;border-radius:99px;padding:2px 8px;margin-top:6px}#spP .pp-cpw8.ok{background:#DDF3E9;color:#1F6E52}#spP .pp-cpt1.pd{border-style:dashed}`;
+#spP .pp-cpw8{display:inline-block;font-style:normal;font-size:11.5px;font-weight:900;background:#FFE08A;border-radius:99px;padding:2px 8px;margin-top:6px}#spP .pp-cpw8.ok{background:#DDF3E9;color:#1F6E52}#spP .pp-cpt1.pd{border-style:dashed}
+#spP .pp-cpkn{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:100%;text-align:left;margin:2px 0 8px;border:1.5px dashed #9CCBF2;background:#F5F9FF;border-radius:12px;padding:7px 10px;font:inherit;font-size:13px;color:#25406B;cursor:pointer}#spP .pp-cpkn b{font-weight:900}#spP .pp-cpkn i{margin-left:auto;font-style:normal;font-size:11.5px;font-weight:800;color:#3D7CC9}#spP .pp-cpkn s{flex-basis:100%;font-size:11.5px;color:#8A98AE}#spP .pp-cpkn.ch{border-style:solid;border-color:#E9C46A;background:#FFF8E1}#spP .pp-cpkn.ro{cursor:default}
+#spP .pp-cpsh{position:fixed;inset:0;z-index:9999;background:rgba(20,34,58,.45);display:flex;align-items:flex-end;justify-content:center}#spP .pp-cpshb{width:100%;max-width:560px;max-height:82vh;display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:22px 22px 0 0;padding:16px 14px calc(14px + env(safe-area-inset-bottom))}#spP .pp-cpshb>b{font-size:15.5px;font-weight:900}#spP .pp-cpshb>small{font-size:12.5px;color:#62789B;font-weight:600}
+#spP .pp-cpshl{overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px 0}#spP .pp-cpshl button{text-align:left;border:1.5px solid #D5E5F8;background:#fff;border-radius:12px;padding:11px 12px;font:inherit;font-size:14px;font-weight:800;color:#25406B;cursor:pointer}#spP .pp-cpshl button.on{background:#25406B;color:#fff;border-color:#25406B}#spP .pp-cpshl em{font-style:normal;font-size:11px;font-weight:800;margin-left:8px;padding:2px 7px;border-radius:99px;background:#FFE08A;color:#25406B}#spP .pp-cpshx{border:0;background:#EEF1F6;border-radius:12px;padding:11px;font:inherit;font-weight:900;color:#25406B;cursor:pointer}`;
 
 export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   if (!document.getElementById('ppCpCss')) { const cs = document.createElement('style'); cs.id = 'ppCpCss'; cs.textContent = CPCSS; document.head.appendChild(cs); }
