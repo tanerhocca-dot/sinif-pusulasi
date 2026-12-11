@@ -5,6 +5,7 @@
 import admin from 'firebase-admin';
 import webpush from 'web-push';
 import { zamanli } from './sched.mjs';
+import { acik, kuyruga, kuyruguBosalt } from './pencere.mjs';
 import { oyunLig } from './oyun.mjs';
 import { h, first, classItems, bbItems, reqItems, libItems, squash } from './lib.mjs';
 
@@ -45,6 +46,7 @@ async function deliver(list, ev, o) {
       url: o.url, icon: o.icon, tag: o.tag
     };
     if (DRY) { console.log('DRY', s.role, JSON.stringify(p)); continue; }
+    if (!acik()) { await kuyruga(db, s, p); continue; } // 15:30–20:00 dışı: bekletilir
     try { await webpush.sendNotification(JSON.parse(s.s), JSON.stringify(p), { TTL: 6 * 3600, urgency: 'normal' }); sent++; }
     catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) { await db.collection('push').doc(s._id).delete().catch(() => {}); dropped++; } else console.warn('gönderilemedi', e && e.statusCode, e && e.body); }
   }
@@ -58,7 +60,10 @@ async function main() {
   if (!pc.exists || pc.data().k !== v.pub) await db.collection('pubcfg').doc('vapid').set({ k: v.pub });
   webpush.setVapidDetails('mailto:sinifppusulasi@gmail.com', v.pub, v.priv);
 
-  // zamanlı hatırlatmalar (08:30 · 17:30 · 20:00 öğrenci, 21:00 koç özeti)
+  // pencere dışında bekletilen bildirimler (15:30–20:00 arası gönderilir)
+  if (!DRY) { try { const q = await kuyruguBosalt(db, webpush); if (q.q) console.log('kuyruk:', JSON.stringify(q)); } catch (e) { console.warn('kuyruk hatası', e && e.message); } }
+
+  // zamanlı hatırlatmalar (15:30 · 17:30 · 19:30 öğrenci, 19:45 koç özeti)
   try { const z = await zamanli(db, { dry: DRY, force: process.env.ZFORCE || '' }); if (z.slots.length) console.log('zamanlı:', JSON.stringify(z)); } catch (e) { console.warn('zamanlı bildirim hatası', e && e.message); }
 
   // Oyun Ligi sıralamaları (oyunreq → oyunlig)

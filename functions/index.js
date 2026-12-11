@@ -9,6 +9,7 @@ import admin from 'firebase-admin';
 import webpush from 'web-push';
 import * as ff from '@google-cloud/functions-framework';
 import { zamanli } from './sched.mjs';
+import { acik, kuyruga, kuyruguBosalt } from './pencere.mjs';
 import { h, first, classItems, bbItems, reqItems, libItems, squash } from './lib.mjs';
 
 setGlobalOptions({ region: process.env.REGION || 'europe-west1', maxInstances: 5, memory: '256MiB', timeoutSeconds: 60 });
@@ -56,6 +57,7 @@ async function deliver(list, ev, o) {
       body: one ? (o.who && s.role === 'v' ? o.who + ' · ' : '') + E[0].body : E.slice(0, 4).map(e => { const t = o.who && e.title.endsWith(' ' + o.who) ? e.title.slice(0, -o.who.length - 1) : e.title; return (t + (e.body ? (/[A-Za-zÇĞİÖŞÜçğıöşü0-9]/.test(t) ? ' — ' : ' ') + e.body : '')).slice(0, 90); }).join('\n') + (E.length > 4 ? '\n+' + (E.length - 4) + ' daha' : ''),
       url: o.url, icon: o.icon, tag: o.tag
     };
+    if (!acik()) { await kuyruga(db, s, p); R.push(s.role + ':kuyruk'); continue; } // 15:30–20:00 dışı: bekletilir
     try { const r = await webpush.sendNotification(JSON.parse(s.s), JSON.stringify(p), { TTL: 6 * 3600, urgency: 'high' }); R.push(s.role + ':' + (r && r.statusCode)); }
     catch (e) { R.push(s.role + ':hata' + (e && e.statusCode) + ' ' + String((e && (e.body || e.message)) || '').slice(0, 120)); if (e && (e.statusCode === 404 || e.statusCode === 410)) await db.collection('push').doc(s._id).delete().catch(() => {}); else console.warn('gönderilemedi', e && e.statusCode); }
   }
@@ -115,8 +117,9 @@ ff.cloudEvent('bildirim', async ce => {
   await RUN[m[1]](m[2], snap.data());
 });
 
-// 3) zamanlı hatırlatmalar: Cloud Scheduler 5 dakikada bir sp-zaman konusuna ileti yollar
-ff.cloudEvent('zamanli', async () => { await vapid(); const z = await zamanli(db); if (z.slots.length) console.log('zamanlı', JSON.stringify(z)); });
+// 3) zamanlı hatırlatmalar: Cloud Scheduler 15:00–19:55 arası 5 dakikada bir sp-zaman konusuna ileti yollar
+// 15:30–20:00 penceresinde 5 dakikada bir: önce bekleyen (pencere dışında oluşan) bildirimler, sonra zamanlı hatırlatmalar
+ff.cloudEvent('zamanli', async () => { await vapid(); const q = await kuyruguBosalt(db, webpush); if (q.q) console.log('kuyruk', JSON.stringify(q)); const z = await zamanli(db); if (z.slots.length) console.log('zamanlı', JSON.stringify(z)); });
 
 // 4) Pusula Kütüphanesi özeti: Cloud Scheduler dakikada bir sp-kutup konusuna ileti yollar.
 // Kalabalık salonlarda (okulun tamamı) her cihaz bütün katılımcıları okumasın diye tek bir özet belgesi yazılır:

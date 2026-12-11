@@ -1,11 +1,12 @@
 // Sınıf Pusulası · zamanlı bildirimler (BireBir)
-// Türkiye saatiyle (UTC+3):
-//   08:30 öğrenciye bugünkü görevleri · 17:30 kalan görevler / program saati · 20:00 kitap okuma
-//   21:00 koça günün özeti (görevi kalan öğrenciler + 2 gündür uygulamayı açmayanlar)
-// Sınıf öğrencileri (öğretmen uygulamasındaki ✨ Program): hafta içi 17:30, hafta sonu 11:00 bugünkü program görevleri
+// Bütün bildirimler Türkiye saatiyle 15:30–20:00 penceresinde gider (pencere.mjs):
+//   15:30 öğrenciye bugünkü görevleri · 17:30 kalan görevler / program saati · 19:30 kitap okuma
+//   19:45 koça günün özeti (görevi kalan öğrenciler + 2 gündür uygulamayı açmayanlar)
+// Sınıf öğrencileri (öğretmen uygulamasındaki ✨ Program): hafta içi 17:30, hafta sonu 15:30 bugünkü program görevleri
 // Hem GitHub zamanlayıcısı (run.mjs) hem Cloud Scheduler işlevi (functions/) çağırır;
 // pushst/z_<gün> belgesindeki işlem kilidi sayesinde her bildirim günde bir kez gider.
 import webpush from 'web-push';
+import { acik, PENCERE } from './pencere.mjs';
 
 const TZ = 3 * 3600e3;
 const ymd = t => new Date(t + TZ).toISOString().slice(0, 10);
@@ -17,11 +18,11 @@ const TP = { soru: 'soru', konu: 'konu çalışma', tekrar: 'tekrar', video: 'vi
 
 // hedef saat, erken başlama payı (GitHub zamanlayıcısı için) ve geç kalma sınırı dakika olarak
 export const SLOTS = [
-  { id: 'zsabah', at: 8 * 60 + 30 },
+  { id: 'zsabah', at: 15 * 60 + 30 },
   { id: 'zprogram', at: 17 * 60 + 30 },
-  { id: 'zkitap', at: 20 * 60 },
-  { id: 'zozet', at: 21 * 60 },
-  { id: 'cphat', at: loc => (loc.getUTCDay() % 6 === 0 ? 11 * 60 : 17 * 60 + 30) }
+  { id: 'zkitap', at: 19 * 60 + 30 },
+  { id: 'zozet', at: 19 * 60 + 45 },
+  { id: 'cphat', at: loc => (loc.getUTCDay() % 6 === 0 ? 15 * 60 + 30 : 17 * 60 + 30) }
 ];
 const slotAt = (s, loc) => (typeof s.at === 'function' ? s.at(loc) : s.at);
 const EARLY = 12, LATE = 80;
@@ -52,7 +53,7 @@ function studentMsg(slot, s, day) {
   const nm = first(s.D.name), T = todays(s.D, day), done = doneSet(s.D, s.j), left = T.filter(t => !done.has(t.id));
   if (slot === 'zsabah') {
     if (!T.length) return null;
-    return { title: '☀️ Günaydın ' + nm + '! Bugün ' + T.length + ' görevin var', body: list(T, 3) };
+    return { title: '📋 ' + (nm ? nm + ', b' : 'B') + 'ugün ' + T.length + ' görevin var', body: list(T, 3) };
   }
   if (slot === 'zprogram') {
     if (!left.length) return null;
@@ -103,7 +104,8 @@ async function loadStudents(db) {
 
 export async function zamanli(db, o = {}) {
   const now = o.now || Date.now(), loc = new Date(now + TZ), mins = loc.getUTCHours() * 60 + loc.getUTCMinutes(), day = ymd(now);
-  const due = SLOTS.filter(s => o.force ? o.force.split(',').includes(s.id) : (mins >= slotAt(s, loc) - EARLY && mins < slotAt(s, loc) + LATE));
+  if (!o.force && !acik(now)) return { day, slots: [] }; // 15:30–20:00 dışında zamanlı bildirim yok
+  const due = SLOTS.filter(s => o.force ? o.force.split(',').includes(s.id) : (mins >= Math.max(slotAt(s, loc) - EARLY, PENCERE[0]) && mins < Math.min(slotAt(s, loc) + LATE, PENCERE[1])));
   if (!due.length) return { day, slots: [] };
   let claimed = due;
   if (!o.dry) {

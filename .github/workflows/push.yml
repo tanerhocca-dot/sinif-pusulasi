@@ -4,10 +4,11 @@ on:
   schedule:
     - cron: '*/5 * * * *'
     # zamanlı hatırlatmalar için hedef saatten biraz önce ek çalışmalar (UTC; Türkiye = UTC+3)
-    - cron: '19 5 * * *'
+    # bildirim penceresi 15:30–20:00 (TR): 15:30 · 17:30 · 19:30 · 19:45 hatırlatmaları
+    - cron: '19 12 * * *'
     - cron: '19 14 * * *'
-    - cron: '49 16 * * *'
-    - cron: '49 17 * * *'
+    - cron: '19 16 * * *'
+    - cron: '34 16 * * *'
   workflow_dispatch:
 
 permissions:

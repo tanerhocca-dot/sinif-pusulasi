@@ -33,15 +33,15 @@ for X in "bildirim-sayfa portal" "bildirim-birebir bbreq" "bildirim-kitap bkreq"
 done
 [ $OK = 4 ] && echo "✅ Anlık bildirimler yayında" || echo "⚠️ $OK/4 işlev kuruldu"
 
-# zamanlı hatırlatmalar (08:30 · 17:30 · 20:00 öğrenci, 21:00 koç özeti): 5 dakikada bir tetiklenir
+# zamanlı hatırlatmalar + bekleyen bildirimler: yalnız 15:00–19:55 arası 5 dakikada bir (bildirim penceresi 15:30–20:00)
 echo "▶ Zamanlı bildirim işlevi kuruluyor (2-4 dk)…"
 gcloud pubsub topics create sp-zaman --quiet >/dev/null 2>&1
 zdep() { gcloud functions deploy bildirim-zaman --gen2 --runtime=nodejs22 --region=$R --source=. --entry-point=zamanli \
     --memory=256Mi --max-instances=1 --timeout=120s --service-account=$SA --trigger-topic=sp-zaman --quiet; }
 if zdep || { sleep 60; zdep; }; then
   gcloud scheduler jobs delete sp-zaman --location=$R --quiet >/dev/null 2>&1
-  if gcloud scheduler jobs create pubsub sp-zaman --location=$R --schedule="*/5 * * * *" --time-zone="Europe/Istanbul" --topic=sp-zaman --message-body=x --quiet >/dev/null; then
-    echo "✅ Zamanlı bildirimler yayında (5 dakikada bir denetlenir)"; else echo "❌ Zamanlayıcı kurulamadı (yukarıdaki son satırları gönderin)"; fi
+  if gcloud scheduler jobs create pubsub sp-zaman --location=$R --schedule="*/5 15-19 * * *" --time-zone="Europe/Istanbul" --topic=sp-zaman --message-body=x --quiet >/dev/null; then
+    echo "✅ Zamanlı bildirimler yayında (15:00–19:55 arası 5 dakikada bir)"; else echo "❌ Zamanlayıcı kurulamadı (yukarıdaki son satırları gönderin)"; fi
 else echo "❌ bildirim-zaman kurulamadı (yukarıdaki son satırları gönderin)"; fi
 
 # Pusula Kütüphanesi özeti: yalnız 18:00–23:59 arası dakikada bir (maliyet) (kalabalık salonda her cihaz tek belge okur)
