@@ -2,6 +2,7 @@
 // Türkiye saatiyle (UTC+3):
 //   08:30 öğrenciye bugünkü görevleri · 17:30 kalan görevler / program saati · 20:00 kitap okuma
 //   21:00 koça günün özeti (görevi kalan öğrenciler + 2 gündür uygulamayı açmayanlar)
+// Sınıf öğrencileri (öğretmen uygulamasındaki ✨ Program): hafta içi 17:30, hafta sonu 11:00 bugünkü program görevleri
 // Hem GitHub zamanlayıcısı (run.mjs) hem Cloud Scheduler işlevi (functions/) çağırır;
 // pushst/z_<gün> belgesindeki işlem kilidi sayesinde her bildirim günde bir kez gider.
 import webpush from 'web-push';
@@ -19,8 +20,10 @@ export const SLOTS = [
   { id: 'zsabah', at: 8 * 60 + 30 },
   { id: 'zprogram', at: 17 * 60 + 30 },
   { id: 'zkitap', at: 20 * 60 },
-  { id: 'zozet', at: 21 * 60 }
+  { id: 'zozet', at: 21 * 60 },
+  { id: 'cphat', at: loc => (loc.getUTCDay() % 6 === 0 ? 11 * 60 : 17 * 60 + 30) }
 ];
+const slotAt = (s, loc) => (typeof s.at === 'function' ? s.at(loc) : s.at);
 const EARLY = 12, LATE = 80;
 
 function todays(D, day) {
@@ -62,6 +65,29 @@ function studentMsg(slot, s, day) {
   }
   return null;
 }
+// ---- sınıf öğrencilerinin haftalık çalışma programı (portal.d.cp; öğrenci işaretlemeleri planreq/{id}) ----
+const cpMon = d => { const x = new Date(String(d || '') + 'T12:00:00Z'); if (isNaN(x)) return null; const w = x.getUTCDay(); x.setUTCDate(x.getUTCDate() + (w === 6 ? 2 : w === 0 ? 1 : 1 - w)); return x.toISOString().slice(0, 10); };
+function cpDayIdx(cp, day) { const m = cpMon(cp.date); if (!m) return -1; for (let i = 0; i < 7; i++) if (addD(m, i) === day) return i; return -1; }
+const cpDone = m => !!(m && (m.ok || ['d', 'y', 'b', 's'].some(z => m[z] !== undefined && m[z] !== '')));
+function cpTodayState(s, day) {
+  const cp = s.D.cp, gi = cpDayIdx(cp, day); if (gi < 0) return null;
+  const T = ((cp.gunler || [])[gi] || {}).gorevler || []; if (!T.length) return null;
+  const M = s.j && s.j.id === (cp.id || cp.date) ? s.j.m || {} : {};
+  return { T, left: T.map((t, ti) => ({ t, k: gi + '-' + ti })).filter(x => !cpDone(M[x.k])).map(x => x.t) };
+}
+const cpLine = t => cut(t.ders, 16) + ' · ' + (+t.sure || 0) + ' dk: ' + cut(t.is, 38);
+function cpMsg(s, day) {
+  const st = cpTodayState(s, day); if (!st || !st.left.length) return null;
+  const nm = first(s.D.name), L = st.left;
+  return { title: '📅 ' + (nm ? nm + ', ' : '') + (L.length === st.T.length ? 'bugün ' + L.length + ' program görevin var' : L.length + ' program görevin kaldı'), body: L.slice(0, 3).map(cpLine).join('\n') + (L.length > 3 ? '\n+' + (L.length - 3) + ' görev daha' : '') };
+}
+async function loadClassPlans(db) {
+  const P = await db.collection('portal').where('role', '==', 'o').get(), L = [];
+  for (const d of P.docs) { let D = {}; try { D = JSON.parse(d.data().d || '{}'); } catch (e) {} if (D && D.cp && Array.isArray(D.cp.gunler)) L.push({ id: d.id, owner: d.data().owner || '', D, j: {} }); }
+  const R = await Promise.all(L.map(s => db.collection('planreq').doc(s.id).get().catch(() => null)));
+  R.forEach((r, i) => { if (r && r.exists) { try { L[i].j = JSON.parse(r.data().j || '{}'); } catch (e) {} } });
+  return L;
+}
 function lastSeen(s) { return Math.max(+s.j.ls || 0, s.reqAt || 0); }
 
 async function loadStudents(db) {
@@ -77,7 +103,7 @@ async function loadStudents(db) {
 
 export async function zamanli(db, o = {}) {
   const now = o.now || Date.now(), loc = new Date(now + TZ), mins = loc.getUTCHours() * 60 + loc.getUTCMinutes(), day = ymd(now);
-  const due = SLOTS.filter(s => o.force ? o.force.split(',').includes(s.id) : (mins >= s.at - EARLY && mins < s.at + LATE));
+  const due = SLOTS.filter(s => o.force ? o.force.split(',').includes(s.id) : (mins >= slotAt(s, loc) - EARLY && mins < slotAt(s, loc) + LATE));
   if (!due.length) return { day, slots: [] };
   let claimed = due;
   if (!o.dry) {
@@ -89,7 +115,7 @@ export async function zamanli(db, o = {}) {
     });
   }
   if (!claimed.length) return { day, slots: [] };
-  const S = await loadStudents(db), SUBS = new Map(), out = { day, slots: claimed.map(x => x.id), sent: 0, skip: 0, gone: 0 };
+  const S = await loadStudents(db), C = claimed.some(x => x.id === 'cphat' || x.id === 'zozet') ? await loadClassPlans(db) : [], SUBS = new Map(), out = { day, slots: claimed.map(x => x.id), sent: 0, skip: 0, gone: 0 };
   const subs = async (f, v) => { const k = f + ':' + v; if (!SUBS.has(k)) { const q = await db.collection('push').where(f, '==', v).get(); SUBS.set(k, q.docs.map(d => Object.assign({ _id: d.id }, d.data()))); } return SUBS.get(k); };
   const send = async (list, mod, p) => {
     for (const s of list) {
@@ -99,8 +125,16 @@ export async function zamanli(db, o = {}) {
       catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) { await db.collection('push').doc(s._id).delete().catch(() => {}); out.gone++; } else console.warn('gönderilemedi', e && e.statusCode); }
     }
   };
+  if (claimed.some(x => x.id === 'cphat')) {
+    for (const s of C) {
+      const np = Array.isArray(s.D.np) ? s.D.np : []; if (np.includes('cphat')) continue;
+      const m = cpMsg(s, day); if (!m) continue;
+      const L = (await subs('pid', s.id)).filter(x => x.role === 'o'); if (!L.length) continue;
+      await send(L, 'cphat', { title: m.title, body: m.body, url: './', icon: 'icons/icon-192.png', tag: 'sp-cphat-' + s.id.slice(0, 6) });
+    }
+  }
   for (const sl of claimed) {
-    if (sl.id === 'zozet') continue;
+    if (sl.id === 'zozet' || sl.id === 'cphat') continue;
     for (const s of S) {
       const np = Array.isArray(s.D.np) ? s.D.np : []; if (np.includes(sl.id)) continue;
       const m = studentMsg(sl.id, s, day); if (!m) continue;
@@ -109,26 +143,29 @@ export async function zamanli(db, o = {}) {
     }
   }
   if (claimed.some(x => x.id === 'zozet')) {
-    const by = {}; S.forEach(s => { if (s.owner) (by[s.owner] = by[s.owner] || []).push(s); });
-    for (const ow of Object.keys(by)) {
+    const by = {}, cby = {}; S.forEach(s => { if (s.owner) (by[s.owner] = by[s.owner] || []).push(s); });
+    C.forEach(s => { const st = s.owner && cpTodayState(s, day); if (st) { const o = cby[s.owner] = cby[s.owner] || { n: 0, ok: 0 }; o.n++; if (!st.left.length) o.ok++; } });
+    for (const ow of new Set([...Object.keys(by), ...Object.keys(cby)])) {
       const L = (await subs('owner', ow)).filter(x => x.role === 't'); if (!L.length) continue;
       const left = [], ok = [], idle = [];
-      for (const s of by[ow]) {
+      const cpo = cby[ow];
+      for (const s of by[ow] || []) {
         const nm = first(s.D.name) || 'Öğrenci', T = todays(s.D, day), dn = doneSet(s.D, s.j), n = T.filter(t => !dn.has(t.id)).length;
         if (T.length) (n ? left : ok).push(n ? nm + ' ' + n + '/' + T.length : nm);
         const ls = lastSeen(s); if (ls && now - ls >= 48 * 3600e3) idle.push(nm + ' (' + Math.floor((now - ls) / 864e5) + ' gün)');
       }
       for (const sub of L) {
-        const off = String(sub.off || '').split(','), a = !off.includes('zozet') && (left.length || ok.length), b = !off.includes('zpasif') && idle.length;
+        const off = String(sub.off || '').split(','), a = !off.includes('zozet') && (left.length || ok.length || !!cpo), b = !off.includes('zpasif') && idle.length;
         if (!a && !b) continue;
         const lines = [];
         if (a) { if (left.length) lines.push('⏳ Görevi kalan: ' + left.join(', ')); if (ok.length) lines.push('✅ Tamamlayan: ' + (left.length ? ok.length + ' öğrenci' : 'hepsi 🎉')); }
+        if (a && cpo) lines.push('📅 Çalışma programı: ' + cpo.ok + ' / ' + cpo.n + ' öğrenci bugünkü görevlerini bitirdi');
         if (b) lines.push('😴 2+ gündür girmedi: ' + idle.join(', '));
-        const title = a ? (left.length ? '🌙 Günün özeti · ' + left.length + ' öğrencinin görevi kaldı' : '🌙 Günün özeti · herkes tamamladı 🎉') : '😴 ' + idle.length + ' öğrenci 2 gündür girmedi';
+        const bbA = left.length || ok.length, title = a ? (bbA ? (left.length ? '🌙 Günün özeti · ' + left.length + ' öğrencinin görevi kaldı' : '🌙 Günün özeti · herkes tamamladı 🎉') : '🌙 Günün özeti · programda ' + cpo.ok + ' / ' + cpo.n + ' öğrenci tamamladı') : '😴 ' + idle.length + ' öğrenci 2 gündür girmedi';
         await send([sub], a ? 'zozet' : 'zpasif', { title, body: lines.join('\n'), url: './', icon: 'icons/birebir-192.png', tag: 'sp-zozet' });
       }
     }
   }
   return out;
 }
-export { todays, doneSet, studentMsg, ymd };
+export { todays, doneSet, studentMsg, ymd, cpMsg, cpTodayState };

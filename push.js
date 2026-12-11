@@ -18,14 +18,16 @@
     omesaj: ['💬', 'Öğrenci mesajları', 'Birebir öğrencin yazdığında'],
     okayit: ['✅', 'Öğrenci görev ve deneme kayıtları', 'Öğrenci görevini ya da denemesini girdiğinde'],
     okitap: ['📚', 'Öğrenci kitap eklemeleri', 'Öğrenci kitaplığına kitap eklediğinde'],
+    oplan: ['✎', 'Program değişiklik önerileri', 'Öğrenci çalışma programında değişiklik önerdiğinde'],
+    cphat: ['📅', 'Çalışma programı hatırlatması', 'Hafta içi 17:30, hafta sonu 11:00’de bugünkü görevler'],
     zsabah: ['☀️', 'Sabah hatırlatması', 'Her sabah 08:30’da bugünkü görevler'],
     zprogram: ['⏰', 'Program saati', '17:30’da kalan görevler'],
     zkitap: ['📖', 'Kitap okuma hatırlatması', '20:00’de, o gün okuma girilmediyse'],
-    zozet: ['🌙', 'Günün özeti', '21:00’de görevi kalan BireBir öğrencileri'],
+    zozet: ['🌙', 'Günün özeti', '21:00’de görevi kalan BireBir öğrencileri ve program durumu'],
     zpasif: ['😴', 'Giriş yapmayan öğrenciler', '2 gündür uygulamayı açmayanlar (21:00 özetinde)']
   };
-  var ROLE = { v: ['kontrol', 'yoklama', 'puan', 'yaptirim', 'rozet', 'not'], o: ['kontrol', 'yoklama', 'puan', 'yaptirim', 'rozet', 'not'], b: ['mesaj', 'program', 'hatirlatma', 'zsabah', 'zprogram', 'zkitap'], t: ['omesaj', 'okayit', 'okitap', 'zozet', 'zpasif'] };
-  var SEND = ['kontrol', 'yoklama', 'puan', 'yaptirim', 'rozet', 'not', 'mesaj', 'program', 'hatirlatma', 'zsabah', 'zprogram', 'zkitap'];
+  var ROLE = { v: ['kontrol', 'yoklama', 'puan', 'yaptirim', 'rozet', 'not'], o: ['kontrol', 'yoklama', 'puan', 'yaptirim', 'rozet', 'not', 'cphat'], b: ['mesaj', 'program', 'hatirlatma', 'zsabah', 'zprogram', 'zkitap'], t: ['omesaj', 'okayit', 'okitap', 'oplan', 'zozet', 'zpasif'] };
+  var SEND = ['kontrol', 'yoklama', 'puan', 'yaptirim', 'rozet', 'not', 'cphat', 'mesaj', 'program', 'hatirlatma', 'zsabah', 'zprogram', 'zkitap'];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function plat() {

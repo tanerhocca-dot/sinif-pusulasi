@@ -91,17 +91,26 @@ async function onBk(id, x) {
   const p = await portalOf(id); let L = [], D = {}; try { L = JSON.parse(x.j || '[]'); D = JSON.parse((p && p.d) || '{}'); } catch (er) {}
   await vapid(); await toTeacher(id, libItems(L, first(D.name) || 'Öğrenci'), 'k_', first(D.name));
 }
-const RUN = { portal: onPortal, bbreq: onBb, bkreq: onBk };
+// sınıf öğrencisi çalışma programında değişiklik önerdi (planreq/{id}.j.ed) → öğretmene bildirim
+async function onPlan(id, x) {
+  let j = {}; try { j = JSON.parse(x.j || '{}'); } catch (er) { return; }
+  const ed = j.ed; if (!ed || !ed.at) return; // yalnız işaretleme: bildirim yok
+  const p = await portalOf(id); let D = {}; try { D = JSON.parse((p && p.d) || '{}'); } catch (er) {}
+  const nm = first(D.name) || 'Öğrenci', n = Object.keys(ed.s || {}).length + (ed.a || []).length;
+  await vapid(); await toTeacher(id, { oplan: [{ k: 'ed|' + ed.at, title: '✎ ' + nm + ' programında değişiklik önerdi', body: n + ' değişiklik' + (ed.n ? ' · “' + String(ed.n).slice(0, 100) + '”' : '') + ' · onaylamak için ✨ Program sekmesine bakın' }] }, 'pl_', nm);
+}
+const RUN = { portal: onPortal, bbreq: onBb, bkreq: onBk, planreq: onPlan };
 
 // 1) firebase deploy ile (firebase-functions)
 export const bildirimSayfa = onDocumentWritten('portal/{id}', async e => { const x = after(e); if (x) await onPortal(e.params.id, x); });
 export const bildirimBirebir = onDocumentWritten('bbreq/{id}', async e => { const x = after(e); if (x) await onBb(e.params.id, x); });
 export const bildirimKitap = onDocumentWritten('bkreq/{id}', async e => { const x = after(e); if (x) await onBk(e.params.id, x); });
+export const bildirimPlan = onDocumentWritten('planreq/{id}', async e => { const x = after(e); if (x) await onPlan(e.params.id, x); });
 
 // 2) gcloud functions deploy ile (giriş bağlantısı gerektirmez): olay verisini çözmeden,
 // yalnız konu satırından (documents/portal/ID) belgeyi bulup güncel hâlini okur
 ff.cloudEvent('bildirim', async ce => {
-  const m = /documents\/(portal|bbreq|bkreq)\/([^/]+)$/.exec(String(ce.subject || '')); if (!m) return;
+  const m = /documents\/(portal|bbreq|bkreq|planreq)\/([^/]+)$/.exec(String(ce.subject || '')); if (!m) return;
   const snap = await db.collection(m[1]).doc(m[2]).get(); if (!snap.exists) return;
   await RUN[m[1]](m[2], snap.data());
 });

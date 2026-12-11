@@ -26,12 +26,12 @@ dep() { # ad, koleksiyon
     --trigger-event-filters-path-pattern="document=$2/{id}" --quiet
 }
 OK=0
-for X in "bildirim-sayfa portal" "bildirim-birebir bbreq" "bildirim-kitap bkreq"; do
+for X in "bildirim-sayfa portal" "bildirim-birebir bbreq" "bildirim-kitap bkreq" "bildirim-plan planreq"; do
   set -- $X
   echo "▶ $1 kuruluyor (2-4 dk)…"
   if dep $1 $2 || { echo "⏳ İzinlerin yerleşmesi bekleniyor, 60 sn sonra tekrar…"; sleep 60; dep $1 $2; }; then OK=$((OK+1)); else echo "❌ $1 kurulamadı (yukarıdaki son satırları gönderin)"; fi
 done
-[ $OK = 3 ] && echo "✅ Anlık bildirimler yayında" || echo "⚠️ $OK/3 işlev kuruldu"
+[ $OK = 4 ] && echo "✅ Anlık bildirimler yayında" || echo "⚠️ $OK/4 işlev kuruldu"
 
 # zamanlı hatırlatmalar (08:30 · 17:30 · 20:00 öğrenci, 21:00 koç özeti): 5 dakikada bir tetiklenir
 echo "▶ Zamanlı bildirim işlevi kuruluyor (2-4 dk)…"
