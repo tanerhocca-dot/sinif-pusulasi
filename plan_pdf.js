@@ -199,5 +199,97 @@
     for (var i = 0; i < items.length; i++) { var cv = await canvas(items[i].plan, items[i].meta || {}, bw, i + 1, items.length); if (i) doc.addPage(); doc.addImage(cv.toDataURL('image/jpeg', .92), 'JPEG', 0, 0, 297, 210); pages.push(cv); if (onStep) onStep(i + 1, items.length, cv); }
     return { blob: doc.output('blob'), pages: pages };
   }
-  window.SPPlan = { canvas: canvas, pdf: pdf, tpOf: tpOf, dcol: dcol };
+
+  /* ---- Gelişim raporu (dikey A4): son haftaların tamamlama ve doğru oranı, ders tablosu, konular ---- */
+  async function repCanvas(it, bw, pi, pn) {
+    await fonts();
+    var RW = 2480, RH = 3508, M = 150, iw = RW - 2 * M, meta = it.meta || {}, L = it.weeks || [], T = it.tot || {};
+    var cv = document.createElement('canvas'); cv.width = RW; cv.height = RH; var x = cv.getContext('2d');
+    var K = bw ? '#000' : INK, Mu = bw ? '#000' : MUT;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, RW, RH);
+    var logo = await img(meta.logo || ''), plogo = await img('icons/logo.svg');
+    function card(X, Y, w, h, r, fill, edge, lw) { rr(x, X, Y, w, h, r); if (!bw && fill) { x.fillStyle = fill; x.fill(); } x.lineWidth = bw ? 2 : (lw || 3); x.strokeStyle = bw ? '#000' : (edge || EDGE); x.stroke(); }
+    function dot(cx, cy, r, g) { x.beginPath(); x.arc(cx, cy, r, 0, 7); if (!bw) { x.fillStyle = YEL; x.fill(); } else { x.lineWidth = 2; x.strokeStyle = '#000'; x.stroke(); } x.fillStyle = K; x.textAlign = 'center'; x.font = '700 ' + Math.round(r * 1.05) + 'px ' + F; x.fillText(g, cx, cy + r * .38); x.textAlign = 'left'; }
+    function title(X, Y, g, t) { dot(X + 22, Y - 12, 22, g); x.fillStyle = K; x.font = '700 40px ' + F; x.fillText(t, X + 60, Y); }
+    function pctCol(p) { return bw ? '#000' : p >= 70 ? '#1F7A55' : p >= 50 ? '#9A6B12' : '#B4412F'; }
+    var pct = function (d, y, b) { var q = d + y + b; return q ? Math.round(d / q * 100) : null; };
+    /* başlık */
+    var y = 130, hh = 300; card(M, y, iw, hh, 48, CREAM, EDGE, 3);
+    var lr = 92, lcx = M + 60 + lr, lcy = y + 120, im = logo || plogo;
+    if (im) { x.save(); if (logo) { x.beginPath(); x.arc(lcx, lcy, lr, 0, 7); x.clip(); } if (bw) x.filter = 'grayscale(1) contrast(.8) brightness(1.3)'; x.drawImage(im, lcx - lr, lcy - lr, lr * 2, lr * 2); x.restore(); x.filter = 'none'; if (logo) { x.lineWidth = bw ? 2 : 4; x.strokeStyle = bw ? '#000' : GOLD; x.beginPath(); x.arc(lcx, lcy, lr, 0, 7); x.stroke(); } }
+    if (meta.teacher) { x.textAlign = 'center'; x.fillStyle = Mu; fit(x, meta.teacher, 2 * lr + 60, '600', 30, 22); x.fillText(meta.teacher, lcx, lcy + lr + 44); x.textAlign = 'left'; }
+    var tx = lcx + lr + 110; x.fillStyle = bw ? '#000' : EDGE; x.fillRect(tx - 50, y + 56, 4, hh - 112);
+    var bx = RW - M - 520, sch = (meta.school || 'Sınıf Pusulası').toLocaleUpperCase('tr-TR');
+    x.fillStyle = Mu; fit(x, sch, bx - tx - 40, '700', 30, 22); x.fillText(sch, tx, y + 92);
+    x.fillStyle = K; fit(x, 'Gelişim Raporu', bx - tx - 40, '700', 96, 60); x.fillText('Gelişim Raporu', tx, y + 190);
+    x.fillStyle = Mu; fit(x, 'Haftalık çalışma programı • son ' + L.length + ' hafta', bx - tx - 40, '500', 40, 26); x.fillText('Haftalık çalışma programı • son ' + L.length + ' hafta', tx, y + 248);
+    rr(x, bx, y + 50, 460, hh - 100, 34); if (bw) { x.lineWidth = 2; x.strokeStyle = '#000'; x.stroke(); } else { var g = x.createLinearGradient(bx, y, bx + 460, y + hh); g.addColorStop(0, G1); g.addColorStop(1, G2); x.fillStyle = g; x.fill(); }
+    x.textAlign = 'center'; x.fillStyle = K; x.font = '700 50px ' + F; x.fillText(L.length + ' HAFTA', bx + 230, y + 135);
+    var rg = L.length ? L[0].lab + ' – ' + L[L.length - 1].lab : ''; fit(x, rg, 420, '600', 36, 24); x.fillText(rg, bx + 230, y + 195); x.textAlign = 'left';
+    /* bilgi satırı */
+    y += hh + 24; card(M, y, iw, 90, 45, '#FFFFFF', EDGE, 3);
+    var info = 'Adı Soyadı: ' + (meta.name || '') + '      Şube: ' + (meta.cls || '') + (meta.no ? '      No: ' + meta.no : '');
+    x.fillStyle = K; fit(x, info, iw * .7, '700', 42, 28); x.fillText(info, M + 44, y + 60);
+    x.textAlign = 'right'; x.fillStyle = Mu; x.font = 'italic 500 34px ' + F; x.fillText(fdt(new Date(), { day: 'numeric', month: 'long', year: 'numeric' }), RW - M - 44, y + 58); x.textAlign = 'left';
+    /* göstergeler */
+    y += 90 + 30; var kw = (iw - 3 * 24) / 4, kh = 200, tq = (T.D || 0) + (T.Y || 0) + (T.B || 0), ba = pct(T.D || 0, T.Y || 0, T.B || 0), avg = T.t ? Math.round(T.n / T.t * 100) : 0;
+    [['%' + avg, 'ortalama tamamlama', avg >= 85 ? '#1F7A55' : null], [String(tq), 'çözülen soru', null], [ba == null ? '—' : '%' + ba, 'doğru oranı', ba == null ? null : pctCol(ba)], [(T.ok || 0) + ' / ' + L.length, '%85 yapılan hafta' + (it.seri && it.seri.cur >= 2 ? ' · seri ' + it.seri.cur : ''), null]].forEach(function (k, i) {
+      var X = M + i * (kw + 24); card(X, y, kw, kh, 34, i === 0 ? CREAM : '#FFFFFF', EDGE, 3);
+      x.textAlign = 'center'; x.fillStyle = bw ? '#000' : (k[2] || K); x.font = '700 84px ' + F; x.fillText(k[0], X + kw / 2, y + 112); x.fillStyle = Mu; fit(x, k[1], kw - 40, '600', 32, 22); x.fillText(k[1], X + kw / 2, y + 162); x.textAlign = 'left';
+    });
+    /* grafik */
+    y += kh + 34; var ch = 760; card(M, y, iw, ch, 38, '#FFFFFF', EDGE, 3); title(M + 40, y + 70, '↗', 'Haftalık tamamlama ve doğru oranı');
+    var gx = M + 150, gy = y + 130, gw = iw - 230, gh = ch - 260;
+    x.font = '600 26px ' + F; x.fillStyle = Mu; x.textAlign = 'right';
+    [0, 25, 50, 85, 100].forEach(function (v) { var yy = gy + gh - gh * v / 100; x.strokeStyle = bw ? '#000' : (v === 85 ? GOLD : '#EEE8DC'); x.lineWidth = v === 85 ? 3 : 2; if (v === 85) x.setLineDash([14, 10]); x.beginPath(); x.moveTo(gx, yy); x.lineTo(gx + gw, yy); x.stroke(); x.setLineDash([]); x.fillText('%' + v, gx - 18, yy + 9); });
+    x.textAlign = 'center';
+    var n = Math.max(1, L.length), sw = gw / n, bwid = Math.min(150, sw * .55), pts = [];
+    L.forEach(function (w, i) {
+      var p = w.t ? Math.round(w.n / w.t * 100) : 0, cx = gx + sw * i + sw / 2, h = gh * p / 100;
+      rr(x, cx - bwid / 2, gy + gh - h, bwid, Math.max(h, 2), 14); if (bw) { x.lineWidth = 2; x.strokeStyle = '#000'; x.stroke(); } else { var gg = x.createLinearGradient(0, gy + gh - h, 0, gy + gh); gg.addColorStop(0, p >= 85 ? G2 : '#E9D9A8'); gg.addColorStop(1, p >= 85 ? G1 : '#F3EBD3'); x.fillStyle = gg; x.fill(); }
+      x.fillStyle = K; x.font = '700 30px ' + F; x.fillText('%' + p, cx, gy + gh - h - 14);
+      x.fillStyle = Mu; x.font = '600 26px ' + F; x.fillText(w.lab, cx, gy + gh + 44);
+      var b = pct(w.D || 0, w.Y || 0, w.B || 0); if (b != null) pts.push([cx, gy + gh - gh * b / 100]);
+    });
+    if (pts.length) { x.strokeStyle = K; x.lineWidth = 5; x.beginPath(); pts.forEach(function (q, i) { if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); }); x.stroke(); pts.forEach(function (q) { x.beginPath(); x.arc(q[0], q[1], 11, 0, 7); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 4; x.strokeStyle = K; x.stroke(); }); }
+    x.textAlign = 'left'; var ly = y + ch - 50; x.font = '600 28px ' + F;
+    rr(x, gx, ly - 22, 34, 26, 6); if (bw) { x.lineWidth = 2; x.strokeStyle = '#000'; x.stroke(); } else { x.fillStyle = G2; x.fill(); } x.fillStyle = Mu; x.fillText('Görev tamamlama', gx + 48, ly);
+    x.strokeStyle = K; x.lineWidth = 5; x.beginPath(); x.moveTo(gx + 330, ly - 9); x.lineTo(gx + 380, ly - 9); x.stroke(); x.fillText('Doğru oranı (D / D+Y+B)', gx + 396, ly);
+    x.strokeStyle = bw ? '#000' : GOLD; x.lineWidth = 3; x.setLineDash([14, 10]); x.beginPath(); x.moveTo(gx + 830, ly - 9); x.lineTo(gx + 890, ly - 9); x.stroke(); x.setLineDash([]); x.fillText('%85 hedefi (+5 lig puanı)', gx + 906, ly);
+    /* ders tablosu */
+    y += ch + 30; var D = (it.ders || []).slice(0, 7), th = 210 + D.length * 66; card(M, y, iw, th, 38, '#FFFFFF', EDGE, 3); title(M + 40, y + 70, '≡', 'Derslere göre');
+    var cols = [['Ders', 0], ['Görev', .36], ['Soru', .52], ['D', .64], ['Y', .72], ['B', .80], ['Doğru', .89]], tx0 = M + 50, tw = iw - 100;
+    var ty = y + 108; rr(x, tx0 - 10, ty, tw + 20, 56, 14); if (!bw) { x.fillStyle = THEAD; x.fill(); } else { x.lineWidth = 2; x.strokeStyle = '#000'; x.stroke(); }
+    x.fillStyle = Mu; x.font = '700 28px ' + F; cols.forEach(function (c) { x.fillText(c[0], tx0 + tw * c[1], ty + 38); });
+    D.forEach(function (d, i) { var yy = ty + 56 + i * 66 + 46, q = d.D + d.Y + d.B, p = pct(d.D, d.Y, d.B), cc = dcol(d.n);
+      if (!bw) { x.fillStyle = cc[1]; x.beginPath(); x.arc(tx0 + 8, yy - 11, 9, 0, 7); x.fill(); }
+      x.fillStyle = K; x.font = '600 32px ' + F; x.fillText(lines(x, d.n, tw * .32, 1)[0], tx0 + (bw ? 0 : 28), yy);
+      x.fillText(d.dn + ' / ' + d.t, tx0 + tw * .36, yy); x.fillText(q ? String(q) : '—', tx0 + tw * .52, yy); x.fillText(String(d.D), tx0 + tw * .64, yy); x.fillText(String(d.Y), tx0 + tw * .72, yy); x.fillText(String(d.B), tx0 + tw * .80, yy);
+      x.fillStyle = p == null ? Mu : pctCol(p); x.font = '700 32px ' + F; x.fillText(p == null ? '—' : '%' + p, tx0 + tw * .89, yy);
+      if (i < D.length - 1) { x.strokeStyle = bw ? '#000' : '#EEE8DC'; x.lineWidth = bw ? 1 : 2; x.beginPath(); x.moveTo(tx0, yy + 22); x.lineTo(tx0 + tw, yy + 22); x.stroke(); } });
+    /* konular */
+    y += th + 30; var kh2 = 330, kw2 = (iw - 26) / 2;
+    [['★', 'Güçlü konular (%70+)', it.guclu || [], '#FFFFFF'], ['!', 'Çalışılması gereken konular', it.zayif || [], CREAM]].forEach(function (b, i) {
+      var X = M + i * (kw2 + 26); card(X, y, kw2, kh2, 34, b[3], i ? GOLD : EDGE, i ? 4 : 3); title(X + 36, y + 66, b[0], b[1]);
+      if (!b[2].length) { x.fillStyle = Mu; x.font = 'italic 500 30px ' + F; x.fillText(i ? 'Doğru oranı %70’in altında konu yok.' : 'Henüz %70’i geçen konu yok.', X + 40, y + 140); return; }
+      b[2].slice(0, 4).forEach(function (k, j) { var yy = y + 136 + j * 52; x.fillStyle = K; x.font = '600 31px ' + F; x.fillText(lines(x, k.kn, kw2 - 300, 1)[0], X + 40, yy); x.fillStyle = Mu; x.font = '500 24px ' + F; x.textAlign = 'right'; x.fillText(k.ders.split(' ')[0] + ' · ' + k.q + ' soru', X + kw2 - 130, yy); x.fillStyle = pctCol(k.p); x.font = '700 32px ' + F; x.fillText('%' + k.p, X + kw2 - 36, yy); x.textAlign = 'left'; });
+    });
+    /* öğretmen görüşü + imzalar */
+    y += kh2 + 30; var fh = 96, fy = RH - 100 - fh, nh = fy - 30 - y; card(M, y, iw, nh, 34, '#FFFFFF', EDGE, 3); title(M + 40, y + 66, '✎', 'Öğretmen görüşü');
+    x.strokeStyle = bw ? '#000' : '#DDD5C6'; x.lineWidth = 2; for (var ln = y + 140; ln < y + nh - 120; ln += 64) { x.beginPath(); x.moveTo(M + 40, ln); x.lineTo(M + iw - 40, ln); x.stroke(); }
+    ['Öğretmen', 'Veli'].forEach(function (t, i) { var sx = M + 40 + i * (iw / 2), sy = y + nh - 50; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + iw / 2 - 120, sy); x.stroke(); x.fillStyle = Mu; x.font = '700 26px ' + F; x.fillText(t.toLocaleUpperCase('tr-TR') + ' İMZA', sx, sy + 34); });
+    /* alt bilgi */
+    card(M, fy, iw, fh, 48, '#FFFFFF', EDGE, 3); if (plogo) { x.save(); if (bw) x.filter = 'grayscale(1) contrast(.8) brightness(1.3)'; x.drawImage(plogo, M + 30, fy + 14, 68, 68); x.restore(); x.filter = 'none'; }
+    x.fillStyle = K; x.font = '700 32px ' + F; x.fillText((meta.teacher ? meta.teacher + ' • ' : '') + 'Düzenli çalışan hedefine ulaşır.', M + 126, fy + 46);
+    x.fillStyle = Mu; x.font = '500 23px ' + F; x.fillText('Veriler öğrencinin Sınıf Pusulası’nda işaretlediği program görevlerinden hesaplanmıştır. D: doğru · Y: yanlış · B: boş', M + 126, fy + 78);
+    var pr = 36, pcx = RW - M - 30 - pr, pcy = fy + fh / 2; x.beginPath(); x.arc(pcx, pcy, pr, 0, 7); if (!bw) { var pg2 = x.createLinearGradient(pcx - pr, pcy - pr, pcx + pr, pcy + pr); pg2.addColorStop(0, G1); pg2.addColorStop(1, G2); x.fillStyle = pg2; x.fill(); } else { x.lineWidth = 2; x.strokeStyle = '#000'; x.stroke(); }
+    x.textAlign = 'center'; x.fillStyle = K; var pt = (pi || 1) + '/' + (pn || 1); fit(x, pt, pr * 1.6, '700', 26, 16); x.fillText(pt, pcx, pcy + 9); x.textAlign = 'left';
+    return cv;
+  }
+  async function report(items, bw) {
+    await loadPdf(); var doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    for (var i = 0; i < items.length; i++) { var cv = await repCanvas(items[i], bw, i + 1, items.length); if (i) doc.addPage(); doc.addImage(cv.toDataURL('image/jpeg', .92), 'JPEG', 0, 0, 210, 297); }
+    return { blob: doc.output('blob') };
+  }
+  window.SPPlan = { canvas: canvas, pdf: pdf, report: report, repCanvas: repCanvas, tpOf: tpOf, dcol: dcol };
 })();

@@ -669,7 +669,7 @@ export function cpInit(box, cp, veli, io, meta) {
       keepNote(); const tp = v('#cpaT'), q = tp === 'soru' ? Math.max(0, Math.min(300, parseInt(v('#cpaQ'), 10) || 0)) : 0;
       ED.a.push({ g: day, ders: v('#cpaD') || 'Diğer', tp: tp === 'kitap' || tp === 'konu' ? tp : 'soru', is, sure: Math.max(5, Math.min(180, parseInt(v('#cpaS'), 10) || 20)), q: q || '' }); addOpen = false; draw(); return; }
     if (ED && a === 'send') { keepNote(); if (!edCount(ED)) return; S.ed = { at: Date.now(), s: ED.s, a: ED.a, n: String(ED.n || '').trim() }; ED = null; addOpen = false; persist(); draw(); return; }
-    if (a === 'pdf') { b.disabled = true; b.textContent = 'Hazırlanıyor…'; try { if (!window.SPPlan) await new Promise((r, j) => { const s = document.createElement('script'); s.src = 'plan_pdf.js?v=20261216b'; s.onload = r; s.onerror = j; document.head.appendChild(s); });
+    if (a === 'pdf') { b.disabled = true; b.textContent = 'Hazırlanıyor…'; try { if (!window.SPPlan) await new Promise((r, j) => { const s = document.createElement('script'); s.src = 'plan_pdf.js?v=20261216c'; s.onload = r; s.onerror = j; document.head.appendChild(s); });
       const r = await window.SPPlan.pdf([{ plan: cp, meta: meta || {} }], false), u = URL.createObjectURL(r.blob), ln = document.createElement('a'); ln.href = u; ln.download = 'calisma_programi.pdf'; document.body.appendChild(ln); ln.click(); ln.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { console.warn(e); alert('PDF hazırlanamadı. İnternet bağlantınızı kontrol edin.'); }
       b.disabled = false; b.textContent = '⬇ PDF'; }
   };

@@ -22,7 +22,8 @@ export const SLOTS = [
   { id: 'zprogram', at: 17 * 60 + 30 },
   { id: 'zkitap', at: 19 * 60 + 30 },
   { id: 'zozet', at: 19 * 60 + 45 },
-  { id: 'cphat', at: loc => (loc.getUTCDay() % 6 === 0 ? 15 * 60 + 30 : 17 * 60 + 30) }
+  { id: 'cphat', at: loc => (loc.getUTCDay() % 6 === 0 ? 15 * 60 + 30 : 17 * 60 + 30) },
+  { id: 'cpozet', at: loc => (loc.getUTCDay() === 5 ? 19 * 60 : -999) } // cuma 19:00 veliye haftalık program özeti
 ];
 const slotAt = (s, loc) => (typeof s.at === 'function' ? s.at(loc) : s.at);
 const EARLY = 12, LATE = 80;
@@ -89,6 +90,30 @@ async function loadClassPlans(db) {
   R.forEach((r, i) => { if (r && r.exists) { try { L[i].j = JSON.parse(r.data().j || '{}'); } catch (e) {} } });
   return L;
 }
+// ---- veliye haftalık program özeti: veli ve öğrenci sayfaları aynı öğrenci anahtarını (D.sk) taşır ----
+function cpWeekStat(cp, j) {
+  const M = j && j.id === (cp.id || cp.date) ? j.m || {} : (cp.m || {}), o = { t: 0, n: 0, D: 0, Y: 0, B: 0, ds: {} };
+  (cp.gunler || []).forEach((g, gi) => (g.gorevler || []).forEach((t, ti) => { const m = M[gi + '-' + ti]; o.t++; if (cpDone(m)) o.n++;
+    if (m && (m.d != null || m.y != null || m.b != null)) { const q = (+m.d || 0) + (+m.y || 0) + (+m.b || 0); o.D += +m.d || 0; o.Y += +m.y || 0; o.B += +m.b || 0; const k = String(t.ders || 'Diğer'); o.ds[k] = (o.ds[k] || 0) + q; } }));
+  return o;
+}
+function veliMsg(D, j, day) {
+  const cp = D.cp; if (!cp || !Array.isArray(cp.gunler) || cpMon(cp.date) !== cpMon(day)) return null;
+  const s = cpWeekStat(cp, j); if (!s.t) return null;
+  const nm = first(D.name) || 'Öğrenciniz', pc = Math.round(s.n / s.t * 100), q = s.D + s.Y + s.B, ba = q ? Math.round(s.D / q * 100) : null;
+  const top = Object.keys(s.ds).sort((a, b) => s.ds[b] - s.ds[a])[0], need = Math.max(0, Math.ceil(s.t * .85) - s.n);
+  const L = [s.n + ' / ' + s.t + ' görev tamamlandı (%' + pc + ')' + (q ? ' · ' + q + ' soru' + (ba != null ? ', %' + ba + ' doğru' : '') : '')];
+  if (top && s.ds[top]) L.push('En çok çalışılan: ' + top + ' (' + s.ds[top] + ' soru)');
+  L.push(!s.n ? 'Bu hafta programda henüz işaretleme yok; hafta sonu birlikte bakabilirsiniz.' : need ? 'Haftalık %85 hedefine ' + need + ' görev kaldı (hafta sonu yetişebilir).' : '🏆 %85 hedefini geçti: +5 lig puanı!');
+  return { title: '📊 ' + nm + ' · haftalık program özeti', body: L.join('\n') };
+}
+async function loadVeliOzet(db) {
+  const P = await db.collection('portal').where('role', 'in', ['o', 'v']).get(), G = {};
+  for (const d of P.docs) { const x = d.data(); let D = {}; try { D = JSON.parse(x.d || '{}'); } catch (e) {} if (!D || !D.sk || !D.cp) continue; const k = (x.owner || '') + '|' + D.sk, g = G[k] = G[k] || { o: null, v: [] }; if (x.role === 'o') g.o = d.id; else g.v.push({ id: d.id, D }); }
+  const L = Object.values(G).filter(g => g.v.length);
+  const R = await Promise.all(L.map(g => g.o ? db.collection('planreq').doc(g.o).get().catch(() => null) : null));
+  return L.map((g, i) => { let j = null; const r = R[i]; if (r && r.exists) { try { j = JSON.parse(r.data().j || '{}'); } catch (e) {} } return Object.assign(g, { j }); });
+}
 function lastSeen(s) { return Math.max(+s.j.ls || 0, s.reqAt || 0); }
 
 async function loadStudents(db) {
@@ -127,6 +152,14 @@ export async function zamanli(db, o = {}) {
       catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) { await db.collection('push').doc(s._id).delete().catch(() => {}); out.gone++; } else console.warn('gönderilemedi', e && e.statusCode); }
     }
   };
+  if (claimed.some(x => x.id === 'cpozet')) {
+    for (const g of await loadVeliOzet(db)) for (const v of g.v) {
+      const np = Array.isArray(v.D.np) ? v.D.np : []; if (np.includes('cpozet')) continue;
+      const m = veliMsg(v.D, g.j, day); if (!m) continue;
+      const L = (await subs('pid', v.id)).filter(x => x.role === 'v'); if (!L.length) continue;
+      await send(L, 'cpozet', { title: m.title, body: m.body, url: './', icon: 'icons/icon-192.png', tag: 'sp-cpozet-' + v.id.slice(0, 6) });
+    }
+  }
   if (claimed.some(x => x.id === 'cphat')) {
     for (const s of C) {
       const np = Array.isArray(s.D.np) ? s.D.np : []; if (np.includes('cphat')) continue;
@@ -136,7 +169,7 @@ export async function zamanli(db, o = {}) {
     }
   }
   for (const sl of claimed) {
-    if (sl.id === 'zozet' || sl.id === 'cphat') continue;
+    if (sl.id === 'zozet' || sl.id === 'cphat' || sl.id === 'cpozet') continue;
     for (const s of S) {
       const np = Array.isArray(s.D.np) ? s.D.np : []; if (np.includes(sl.id)) continue;
       const m = studentMsg(sl.id, s, day); if (!m) continue;
@@ -170,4 +203,4 @@ export async function zamanli(db, o = {}) {
   }
   return out;
 }
-export { todays, doneSet, studentMsg, ymd, cpMsg, cpTodayState };
+export { todays, doneSet, studentMsg, ymd, cpMsg, cpTodayState, veliMsg };
