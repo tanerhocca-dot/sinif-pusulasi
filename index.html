@@ -1408,7 +1408,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261215a"></script>
 <script src="oyun.js?v=20261210b"></script>
-<script src="cloud.js?v=20261215c"></script>
+<script src="cloud.js?v=20261216a"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -3129,8 +3129,8 @@ async function planPull(c,force){if(PLP.busy||!window.SPCloud||!SPCloud.portal)r
   if(n){save();portalSoon();if(UI.tab==='classes'&&UI.ht==='ai')renderView()}}catch(e){}finally{PLP.busy=0;PLP.at=Date.now()}}
 function planProg(sid,p){var E=S.plp&&S.plp[sid];if(!E||!p||E.id!==(p.id||p.date))return null;var tot=0,dn=0,D=0,Y=0,B=0;(p.gunler||[]).forEach(function(g,gi){(g.gorevler||[]).forEach(function(t,ti){tot++;var m=E.m[gi+'-'+ti];if(m&&(m.ok||m.d!=null||m.y!=null||m.b!=null||m.s!=null))dn++;if(m){D+=+m.d||0;Y+=+m.y||0;B+=+m.b||0}})});return {tot:tot,dn:dn,D:D,Y:Y,B:B,at:E.at}}
 function planPortal(sid){var p=rgS().plans[sid];if(!p||!p.gunler)return null;return {id:p.id||p.date||'',date:p.date,ozet:p.ozet||'',hedefler:p.hedefler||[],ipucu:p.ipucu||'',tavsiyeler:p.tavsiyeler||[],kitaplar:p.kitaplar||null,gunler:p.gunler.map(function(g){return {gun:g.gun,gorevler:(g.gorevler||[]).map(function(t){return {ders:t.ders,sure:+t.sure||0,is:t.is,tp:t.tp||'',q:t.q||'',ek:t.ek?1:0,kn:t.kn||'',zr:t.zr?1:0}})}}),kl:rgKonPortal(sid,p),teacher:S.set.teacher||'',edr:p.edr||null,lg:S.set.logo&&String(S.set.logo).length<30000?S.set.logo:'',m:(function(){var E=S.plp&&S.plp[sid];return E&&E.id===(p.id||p.date)?E.m:null})()}}
-function planMeta(c,st){return {name:st.name,cls:c.name,no:st.no||'',teacher:S.set.teacherFull||S.set.teacher||'',school:S.set.school||'',logo:S.set.logo||'icons/icon-192.png'}}
-function loadPlanPdf(){if(window.SPPlan)return Promise.resolve();return new Promise(function(res,rej){var s=document.createElement('script');s.src='plan_pdf.js?v=20261211b';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function planMeta(c,st){return {name:st.name,cls:c.name,no:st.no||'',teacher:S.set.teacherFull||S.set.teacher||'',school:S.set.school||'',logo:S.set.logo||''}}
+function loadPlanPdf(){if(window.SPPlan)return Promise.resolve();return new Promise(function(res,rej){var s=document.createElement('script');s.src='plan_pdf.js?v=20261216a';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 function rgExtraH(sid,p){var h=cpEdH(sid,p),pg=planProg(sid,p),pe=(S.portal||{})[sid];
   h+='<p class="rgsent">'+(pe&&pe.o?(pg?'📲 Öğrenci işaretlemeleri: <b>'+pg.dn+' / '+pg.tot+'</b> görev'+(pg.D+pg.Y+pg.B?' · D '+pg.D+' · Y '+pg.Y+' · B '+pg.B:''):'📲 Öğrenci ve veli sayfasına gönderildi · öğrenci “Çalışma programım”dan işaretler'):'ℹ️ Öğrenci girişi yok: program yalnız PDF/WhatsApp ile paylaşılabilir')+'</p>';
   if(p.tavsiyeler&&p.tavsiyeler.length)h+='<div class="rgx rgxt"><b>💜 Öğrenciye tavsiyeler</b>'+p.tavsiyeler.map(function(t){return '<span>'+esc(t)+'</span>'}).join('')+'</div>';

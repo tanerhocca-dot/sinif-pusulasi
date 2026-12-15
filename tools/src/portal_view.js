@@ -669,7 +669,7 @@ export function cpInit(box, cp, veli, io, meta) {
       keepNote(); const tp = v('#cpaT'), q = tp === 'soru' ? Math.max(0, Math.min(300, parseInt(v('#cpaQ'), 10) || 0)) : 0;
       ED.a.push({ g: day, ders: v('#cpaD') || 'Diğer', tp: tp === 'kitap' || tp === 'konu' ? tp : 'soru', is, sure: Math.max(5, Math.min(180, parseInt(v('#cpaS'), 10) || 20)), q: q || '' }); addOpen = false; draw(); return; }
     if (ED && a === 'send') { keepNote(); if (!edCount(ED)) return; S.ed = { at: Date.now(), s: ED.s, a: ED.a, n: String(ED.n || '').trim() }; ED = null; addOpen = false; persist(); draw(); return; }
-    if (a === 'pdf') { b.disabled = true; b.textContent = 'Hazırlanıyor…'; try { if (!window.SPPlan) await new Promise((r, j) => { const s = document.createElement('script'); s.src = 'plan_pdf.js?v=20261211b'; s.onload = r; s.onerror = j; document.head.appendChild(s); });
+    if (a === 'pdf') { b.disabled = true; b.textContent = 'Hazırlanıyor…'; try { if (!window.SPPlan) await new Promise((r, j) => { const s = document.createElement('script'); s.src = 'plan_pdf.js?v=20261216a'; s.onload = r; s.onerror = j; document.head.appendChild(s); });
       const r = await window.SPPlan.pdf([{ plan: cp, meta: meta || {} }], false), u = URL.createObjectURL(r.blob), ln = document.createElement('a'); ln.href = u; ln.download = 'calisma_programi.pdf'; document.body.appendChild(ln); ln.click(); ln.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { console.warn(e); alert('PDF hazırlanamadı. İnternet bağlantınızı kontrol edin.'); }
       b.disabled = false; b.textContent = '⬇ PDF'; }
   };
@@ -805,7 +805,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   const drawEx = () => { const box = el.querySelector('#ppEx'); if (!box) return; box.innerHTML = examSec(ex, sel).replace('<h2>📊 Deneme sonuçları', '<h2 class="pp-ch" style="margin-top:2px">' + I('chart') + 'Deneme sonuçları'); const c = box.querySelector('.ex-chips .on'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); };
   drawEx();
   if (PTAB === 'kt' && !veli && lib) libInit(el.querySelector('#ppLib'), lib);
-  if (PTAB === 'cp') cpInit(el.querySelector('#ppCp'), D.cp, veli, veli ? null : window.SPPlanIO, { name: D.name || '', cls: D.cls || '', teacher: (D.cp && D.cp.teacher) || '', logo: (D.cp && D.cp.lg) || 'icons/icon-192.png', cpq: D.cpq || null });
+  if (PTAB === 'cp') cpInit(el.querySelector('#ppCp'), D.cp, veli, veli ? null : window.SPPlanIO, { name: D.name || '', cls: D.cls || '', teacher: (D.cp && D.cp.teacher) || '', logo: (D.cp && D.cp.lg) || '', cpq: D.cpq || null });
   const again = () => renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib);
   if (veli) setTimeout(() => spNews('1210', (window.SPPushCtx || {}).pid || D.name || '', "Sınıf Pusulası'nda yenilikler", "Çocuğunuz artık Oyunlar sekmesinde haftalık zekâ oyunu liginde yarışabilir (haftada 3 hak). Pusula Kütüphanesi'ne dikkat dağıtmayan Odak modu eklendi. Kütüphanede 25 dakika ve üzeri çalışan öğrenci +1 lig puanı kazanır. Siz de oyunlarda antrenman yapabilirsiniz.", 'icons/icon-192.png'), 900);
   /* Oyun Ligi (oyun.js): beyin sekmesi + Özet'te haftanın şampiyonları */
