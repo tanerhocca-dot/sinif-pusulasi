@@ -1800,9 +1800,9 @@ function renderTop(){
 var BB_GIZLI=window.BB_GIZLI=(function(){try{if(/[?&]birebir\b/.test(location.search)){localStorage.setItem('sp-bb-on','1');return false}return localStorage.getItem('sp-bb-on')!=='1'}catch(e){return true}})();
 try{document.documentElement.classList.toggle('bbgz',!!BB_GIZLI)}catch(e){}
 function renderNav(){
-  var T=[['home','🏠','Ana Sayfa','Ana'],['classes','👥','Sınıflar','Sınıf'],['kulup','🎯','Kulüp/DYK','Kulüp'],['lists','📋','Görevler','Görev'],['guide','🫶','Rehberlik','Rehber'],['evrak','🗂','Evrak','Evrak'],['pkut','📚','Kütüphane','Kütüphane'],['bb','<img class="bbni" src="icons/birebir-128.png" alt="">','<span class="bbwm"><span class="bbB">B</span>ireBir</span>','<span class="bbwm"><span class="bbB">B</span>ireBir</span>'],['settings','⚙️','Ayarlar','Ayar']],at=navOf(UI.tab);
+  var T=[['home','🏠','Ana Sayfa','Ana'],['classes','👥','Sınıflar','Sınıf'],['lig','🏆','Lig','Lig'],['prog','✨','Program','Program'],['exams','📊','Denemeler','Deneme'],['kulup','🎯','Kulüp/DYK','Kulüp'],['lists','📋','Görevler','Görev'],['guide','🫶','Rehberlik','Rehber'],['evrak','🗂','Evrak','Evrak'],['pkut','📚','Kütüphane','Kütüphane'],['bb','<img class="bbni" src="icons/birebir-128.png" alt="">','<span class="bbwm"><span class="bbB">B</span>ireBir</span>','<span class="bbwm"><span class="bbB">B</span>ireBir</span>'],['settings','⚙️','Ayarlar','Ayar']],at=navOf(UI.tab);
   if(BB_GIZLI)T=T.filter(function(x){return x[0]!=='bb'});
-  setH($('nav'),T.map(function(t){return '<button data-a="tab" data-t="'+t[0]+'" class="'+(at===t[0]?'on':'')+'"><span class="ni">'+t[1]+'</span><span class="nl">'+t[2]+'</span><span class="ns">'+t[3]+'</span>'+(t[0]==='bb'?''+bbNavBadge():'')+'</button>'}).join(''));
+  setH($('nav'),T.map(function(t){return '<button data-a="tab" data-t="'+t[0]+'" class="'+(at===t[0]?'on':'')+'"><span class="ni">'+t[1]+'</span><span class="nl">'+t[2]+'</span><span class="ns">'+t[3]+'</span>'+(t[0]==='bb'?''+bbNavBadge():'')+(t[0]==='prog'?navPrqB():'')+'</button>'}).join(''));
 }
 var LASTV='';var VDIR=0,RM=false;try{RM=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
 function renderView(){var v=$('view'),k=[UI.tab,UI.list,UI.trk,UI.cls,UI.ex,UI.exStu,UI.rg,UI.rgs].join('|'),ch=k!==LASTV&&LASTV!=='';LASTV=k;renderView0();
@@ -4406,7 +4406,7 @@ document.addEventListener('click',function(e){
   var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a,id=b.dataset.id,sid=b.dataset.sid,L=UI.list&&lst(UI.list),C=UI.cls&&cls(UI.cls);
   if(b.tagName==='INPUT')return;
   switch(a){
-  case 'tab':{var TO=['home','classes','kulup','lists','guide','evrak','bb','settings'],ti=TO.indexOf(navOf(b.dataset.t)),fi=TO.indexOf(navOf(UI.tab));if(b.closest('#nav')&&b.dataset.t==='classes'){UI.ht=UI.ht||'stu'}UI.rg=null;goTab(b.dataset.t,ti>fi?1:ti<fi?-1:0);break}
+  case 'tab':{var TO=['home','classes','lig','prog','exams','kulup','lists','guide','evrak','bb','settings'],ti=TO.indexOf(navOf(b.dataset.t)),fi=TO.indexOf(navOf(UI.tab));if(b.closest('#nav')&&b.dataset.t==='classes'){UI.ht=UI.ht||'stu'}UI.rg=null;goTab(b.dataset.t,ti>fi?1:ti<fi?-1:0);break}
   case 'logoPick':{var fl=document.getElementById('flogo');if(fl)fl.click();break}
   case 'logoDel':delete S.set.logo;save();closeM();render();toast('Profil resmi kaldırıldı');break;
   case 'goNewClass':closeM();UI.tab='classes';UI.cls=null;render();openM('<h3>👥 Yeni sınıf</h3><label>Sınıf adı</label><input id="ncN" placeholder="ör. 5-B"><div class="acts"><button class="btn y" data-a="newClass" style="flex:1">Oluştur</button><button class="btn g" data-a="close">Vazgeç</button></div>');break;
@@ -8294,7 +8294,15 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]
 (function(){var st=document.createElement('style');st.textContent='.rpo .chip{font-size:12.5px}.rpr{cursor:pointer}.rpr.off{opacity:.5}.rpck{font-size:22px;width:30px;text-align:center;color:#3D7CC9}.rpr .btn.s{padding:5px 10px;min-height:0;white-space:nowrap}.clvseg{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.clvseg button{font-size:13px;white-space:normal;line-height:1.15;padding-left:4px;padding-right:4px;min-width:0}@media(max-width:520px){.clvseg button{font-size:11.5px}}#rpNt{width:100%;font:inherit;border-radius:14px;border:1.5px solid var(--bd);padding:10px}';document.head.appendChild(st)})();
 
 /* ================= SINIFLAR MERKEZİ (sadeleştirme) ================= */
-function navOf(t){if(t==='exams'||t==='report'||t==='classes'){var cc=UI.cls&&cls(UI.cls);var g=cc&&t==='classes'?(cc.club?'k':'c'):UI.grp;return g==='k'?'kulup':'classes'}return t}
+function navOf(t){if(t==='exams'||t==='report'||t==='classes'){var cc=UI.cls&&cls(UI.cls);var g=cc&&t==='classes'?(cc.club?'k':'c'):UI.grp;if(g==='k')return 'kulup';var sd=document.body.classList.contains('spside');if(sd&&t==='exams')return 'exams';if(sd&&t==='classes'&&UI.ht==='lig')return 'lig';if(sd&&t==='classes'&&UI.ht==='ai')return 'prog';return 'classes'}return t}
+function navPrqB(){var n=0;try{(S.classes||[]).forEach(function(c){if(!c.demo&&!c.club)n+=prqPendC(c)})}catch(e){}return n?'<i class="navb">'+n+'</i>':''}
+/* yan menüdeki Lig · Program · Denemeler: Sınıflar merkezinin bölümlerini doğrudan açar */
+var _gt0=goTab;goTab=function(t,dir){
+  if(t==='lig'||t==='prog'){var ht=t==='lig'?'lig':'ai';if(UI.tab==='classes'&&UI.ht===ht&&UI.grp!=='k'&&!UI.cls){scrollTo({top:0,behavior:'smooth'});return}UI.grp='c';UI.ht=ht;if(ht==='lig')UI.hl=UI.hl||'lig';if(UI.tab==='classes')UI.tab='';return _gt0('classes',dir)}
+  if(t==='classes'&&document.body.classList.contains('spside')&&(UI.ht==='lig'||UI.ht==='ai')){UI.ht='stu';if(UI.tab==='classes')UI.tab=''}
+  if(t==='exams'){UI.grp='c';if(UI.tab==='exams'&&!UI.ex&&!UI.exStu){scrollTo({top:0,behavior:'smooth'});return}}
+  return _gt0(t,dir)};
+window.__spRender=function(){try{renderNav();renderView()}catch(e){}};
 function grpOf(c){return c&&c.club?'k':'c'}
 function grpL(){var k=UI.grp==='k';return S.classes.filter(function(c){return !!c.club===k})}
 function hubCid(){if(UI.cls&&cls(UI.cls)&&UI.cls!==UI._hcLast){UI.hc=UI.cls;UI.grp=grpOf(cls(UI.cls))}var g=UI.grp||'c',L=grpL(),c=cls(UI.hc);
@@ -8302,8 +8310,8 @@ function hubCid(){if(UI.cls&&cls(UI.cls)&&UI.cls!==UI._hcLast){UI.hc=UI.cls;UI.g
 function hubSync(){var id=hubCid();if(!id)return;UI.cls=id;UI._hcLast=id;if(UI.exC!==id){UI.ex=null;UI.exStu=null}UI.exC=id;UI.exCset=1;UI.rc=id;UI.lgC=id;UI.trC=id;UI.rpC=id}
 var HUBT=[['stu','👥','Öğrenciler'],['lig','🏆','Lig'],['not','📝','Notlar'],['ex','📊','Denemeler'],['rep','📄','Rapor'],['ai','✨','Program']];
 function hubT(){var t=HUBT.slice();if(UI.grp==='k')t.splice(1,0,['yok','🗓️','Yoklama']);return t}
-function hubH(act){var id=UI.hc,K=UI.grp==='k',TT=hubT();return '<div class="hub'+(K?' hubk':'')+'">'+(K?'<div class="hubkh"><span>🎯</span><b>Kulüp / DYK</b><small>Kulüp ve destekleme-yetiştirme kursları</small></div>':'')+'<div class="cnav hubc">'+grpL().map(function(x,i){return '<button class="'+(x.id===id?'on':'')+'" data-a="hubC" data-id="'+x.id+'"><span class="ctag c'+(i%6)+'">'+esc(x.name)+'</span></button>'}).join('')+'<button class="hubadd" data-a="ncOpen" title="'+(K?'Yeni kulüp / kurs':'Yeni sınıf')+'" aria-label="'+(K?'Yeni kulüp / kurs':'Yeni sınıf')+'">＋</button></div>'+
-  (id?'<div class="seg2 hubt" style="grid-template-columns:repeat('+TT.length+',minmax(0,1fr))!important">'+TT.map(function(t){var pn=t[0]==='ai'?prqPendC(cls(id)):0;return '<button class="'+(act===t[0]?'on':'')+'" data-a="hubT" data-v="'+t[0]+'"><span class="hti">'+t[1]+'</span> '+t[2]+(pn?'<i class="prqdot">'+pn+'</i>':'')+'</button>'}).join('')+'</div>'+hubSub(act):'')+'</div>'}
+function hubH(act){var id=UI.hc,K=UI.grp==='k',TT=hubT(),SD=!K&&document.body.classList.contains('spside');if(SD)TT=TT.filter(function(t){return ['lig','ex','ai'].indexOf(t[0])<0});var SOLO=SD&&['lig','ex','ai'].indexOf(act)>=0;return '<div class="hub'+(K?' hubk':'')+'">'+(K?'<div class="hubkh"><span>🎯</span><b>Kulüp / DYK</b><small>Kulüp ve destekleme-yetiştirme kursları</small></div>':'')+'<div class="cnav hubc">'+grpL().map(function(x,i){return '<button class="'+(x.id===id?'on':'')+'" data-a="hubC" data-id="'+x.id+'"><span class="ctag c'+(i%6)+'">'+esc(x.name)+'</span></button>'}).join('')+'<button class="hubadd" data-a="ncOpen" title="'+(K?'Yeni kulüp / kurs':'Yeni sınıf')+'" aria-label="'+(K?'Yeni kulüp / kurs':'Yeni sınıf')+'">＋</button></div>'+
+  (id?(SOLO?'':'<div class="seg2 hubt" style="grid-template-columns:repeat('+TT.length+',minmax(0,1fr))!important">'+TT.map(function(t){var pn=t[0]==='ai'?prqPendC(cls(id)):0;return '<button class="'+(act===t[0]?'on':'')+'" data-a="hubT" data-v="'+t[0]+'"><span class="hti">'+t[1]+'</span> '+t[2]+(pn?'<i class="prqdot">'+pn+'</i>':'')+'</button>'}).join('')+'</div>')+hubSub(act):'')+'</div>'}
 function hubSub(act){var c=cls(UI.hc),chips=null,cur=null;
   if(act==='lig'){chips=[['lig','Lig tablosu'],['bdg','Rozetler']];cur=UI.hl||'lig'}
   if(act==='not'){chips=[['tr','Türkçe'],['all','Tüm dersler (e-Okul)']];cur=UI.hn||'tr'}
@@ -10409,11 +10417,11 @@ document.addEventListener('change',function(e){var t=e.target;if(!t||t.id!=='fsn
    t.addEventListener('click',function(){var c=document.body.classList.contains('spsc');try{localStorage.setItem(KEY,c?'0':'1')}catch(e){}on()});AS.appendChild(t);document.body.appendChild(AS)}return AS}
  function on(){var B=document.body;if(!B)return;var nav=document.getElementById('nav'),hd=document.querySelector('header.hd'),inn=hd&&hd.querySelector('.in');if(!nav||!inn)return;
    var w=innerWidth,tb=B.classList.contains('tbon'),sd=w>=700&&!tb,c=false;try{c=localStorage.getItem(KEY)==='1'}catch(e){}
-   B.classList.toggle('spside',sd);B.classList.toggle('spsc',sd&&(w<1200||c));
+   var was=B.classList.contains('spside');B.classList.toggle('spside',sd);if(was!==sd&&window.__spRender)setTimeout(window.__spRender,0);B.classList.toggle('spsc',sd&&(w<1200||c));
    if(sd){var a=aside();if(nav.parentNode!==a)a.insertBefore(nav,a.firstChild);var hb=hd.getBoundingClientRect();B.style.setProperty('--hdb',Math.round(hb.height)+'px');document.getElementById('spSideT').hidden=w<1200}
    else if(nav.parentNode!==inn){var R=inn.querySelector('.sptr');R?inn.insertBefore(nav,R):inn.appendChild(nav)}}
  var P='clamp(14px,2.4vw,44px)',st=document.createElement('style');st.textContent=
- '#spSide{display:none}@media(min-width:700px){'+
+ '#spSide{display:none}html body:not(.spside) nav#nav>button[data-t="lig"],html body:not(.spside) nav#nav>button[data-t="prog"],html body:not(.spside) nav#nav>button[data-t="exams"]{display:none!important}nav#nav>button .navb{font-style:normal;margin-left:auto;background:#E0574F;color:#fff;border-radius:99px;min-width:18px;height:18px;padding:0 5px;font:900 11px/18px Nunito,system-ui,sans-serif;text-align:center}html body.spsc nav#nav>button .navb{position:absolute;top:4px;right:8px;margin:0}html body.spside #spSide nav#nav>button{position:relative}'+'#spSide{display:none}@media(min-width:700px){'+
  'html body.spside{--sbw:214px;--sgap:16px}html body.spside.spsc{--sbw:84px}'+
  /* ince üst bar */
  'html body.spside.sptop header.hd{padding:calc(10px + env(safe-area-inset-top,0px)) '+P+' 0!important}'+
