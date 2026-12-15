@@ -523,16 +523,72 @@ export function cpHomeCard(cp, veli) {
   const S = veli && cp.m ? { m: cp.m } : cpLoad(cp), gi = cpTodayIdx(cp), g = cp.gunler[gi] || { gorevler: [] }, st = cpStat(cp, S), td = (g.gorevler || []).filter((t, ti) => cpDone(S.m[gi + '-' + ti])).length;
   return `<button class="pp-c pp-span pp-cph" data-go="cp"><span class="pp-cpr" style="--p:${st.tot ? Math.round(st.dn / st.tot * 100) : 0}"><b>${st.dn}/${st.tot}</b></span><span class="pp-cpt"><b>${veli ? 'Çalışma programı' : 'Çalışma programım'}</b><small>Bugün ${(g.gorevler || []).length ? td + ' / ' + g.gorevler.length + ' görev' : 'dinlenme günü'} · haftalık ${st.dn} / ${st.tot}</small></span><span class="pp-cpgo">›</span></button>`;
 }
+/* ---- Program talebi (öğrenci): süre / blok / dinlenme günü / zorlandığı dersler → planreq.j.rq ---- */
+const RQG = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'], RQD = ['Türkçe', 'Matematik', 'Fen Bilimleri', 'Sosyal Bilgiler', 'İngilizce', 'Din Kültürü'];
+const rqKey = () => 'sp-prq-' + ((window.SPPushCtx && window.SPPushCtx.pid) || 'x');
+function rqLoad() { try { return JSON.parse(localStorage.getItem(rqKey()) || 'null'); } catch (e) { return null; } }
+function rqStore(r) { try { localStorage.setItem(rqKey(), JSON.stringify(r)); } catch (e) {} }
+function cpReq(cpq, io, base, redraw) {
+  const es = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let RQ = rqLoad(), F = null, busy = 0, msg = '';
+  const r = cpq && cpq.r, st = () => !RQ ? 'yok' : (!r || r.at < RQ.at) ? 'bek' : r.st === 'no' ? 'red' : 'ok';
+  const chips = (f, L, multi, lab) => `<div class="pp-rqf"><b>${lab}</b><div>${L.map(x => { const v = x[0], on = multi ? (F[f] || []).indexOf(v) >= 0 : F[f] === v; return `<button data-cp="rqv" data-f="${f}" data-v="${es(v)}" data-m="${multi ? 1 : 0}" class="${on ? 'on' : ''}">${es(x[1])}</button>`; }).join('')}</div></div>`;
+  const formH = () => `<div class="pp-rqform"><b class="pp-rqh">✨ Programını birlikte kuralım</b><small class="pp-rqs">Birkaç soru: cevaplarına, ödev ve deneme sonuçlarına ve profil anketine göre sana özel haftalık program hazırlanır.</small>
+    ${chips('wd', [[30, '30 dk'], [45, '45 dk'], [60, '1 saat'], [90, '1,5 saat'], [120, '2 saat']], 0, 'Okul günleri günde ne kadar çalışabilirsin?')}
+    ${chips('we', [[0, 'Dinlenirim'], [60, '1 saat'], [90, '1,5 saat'], [120, '2 saat'], [180, '3 saat']], 0, 'Hafta sonu günde ne kadar?')}
+    ${chips('blk', [[20, '20 dk'], [25, '25 dk'], [30, '30 dk'], [40, '40 dk'], [50, '50 dk']], 0, 'Ara vermeden kaç dakika odaklanabiliyorsun? (blok süresi)')}
+    ${chips('off', RQG.map((g, i) => [i, g]), 1, 'Hangi günler dinlenmek istersin?')}
+    ${chips('zor', RQD.map(d => [d, d.split(' ')[0]]), 1, 'En çok zorlandığın dersler (daha çok yer verilir)')}
+    ${chips('rd', [[0, 'Yok'], [15, '15 dk'], [20, '20 dk'], [30, '30 dk']], 0, 'Her gün kitap okumaya kaç dakika?')}
+    <label class="pp-rqoto"><input type="checkbox" id="rqOto"${F.oto ? ' checked' : ''}> <span><b>Her pazartesi yenilensin</b><small>Programın her hafta pazartesi sabahı güncellenir.</small></span></label>
+    <textarea id="rqN" maxlength="140" rows="2" placeholder="Öğretmenine eklemek istediğin bir şey var mı? (isteğe bağlı)">${es(F.n || '')}</textarea>
+    ${msg ? `<p class="pp-rqerr">${es(msg)}</p>` : ''}<div class="pp-cpadb"><button data-cp="rqgo"${busy ? ' disabled' : ''}>${busy ? 'Gönderiliyor…' : '✨ Programımı iste'}</button>${RQ || base().has ? '<button data-cp="rqx" class="g">Vazgeç</button>' : ''}</div></div>`;
+  const statH = () => { const t = st();
+    if (t === 'bek') return `<div class="pp-cpres wt"><b>⏳ Program talebin öğretmenine iletildi.</b><span>${(window.SPPushCtx && 1) ? 'Hazırlanınca burada görünecek; bildirim açıksa haber veririz.' : ''}</span><span class="pp-rqsm">${es(rqSum(RQ))}</span><button data-cp="rqed">Cevaplarımı değiştir</button></div>`;
+    if (t === 'red') return `<div class="pp-cpres no"><b>↩️ Öğretmenin bu talebi onaylamadı.</b>${r.not ? `<span>💬 ${es(r.not)}</span>` : ''}<button data-cp="rqed">Yeniden talep et</button></div>`;
+    return ''; };
+  const prefH = () => { const t = st(); if (F) return formH(); if (!RQ || t !== 'ok') return statH() || `<div class="pp-rqcard"><b>⚙️ Program tercihlerim</b><span>Süreni ve zorlandığın dersleri söyle, sana özel program hazırlansın.</span><button data-cp="rqed">✨ Program talep et</button></div>`;
+    return `<div class="pp-rqcard"><b>⚙️ Program tercihlerim</b><span>${es(rqSum(RQ))}</span><span>${RQ.oto ? '🔁 Her pazartesi 08.30’da yenilenir.' : 'Otomatik yenileme kapalı.'}</span><div class="pp-cpadb"><button data-cp="rqed">Değiştir / yeni program iste</button>${RQ.oto ? '<button data-cp="rqstop" class="g">Yenilemeyi durdur</button>' : ''}</div></div>`; };
+  const send = async () => { const b = base(), v = Object.assign({ id: b.id || '', m: b.m || {} }, b.ed ? { ed: b.ed } : {}, { rq: RQ }); await io.save(v); };
+  return {
+    open: () => !!F, pend: () => st() === 'bek',
+    emptyH: () => F ? `<div class="pp-c pp-span">${formH()}</div>` : `<div class="pp-c pp-span">${statH() || `<div class="pp-rqhero"><span>🗓</span><b>Sana özel haftalık çalışma programı</b><small>Ne kadar süren olduğunu ve hangi derslerde zorlandığını söyle; ödevlerine, denemelerine ve profil anketine göre programın hazırlansın. %85’ini tamamlarsan +5 lig puanı!</small><button data-cp="rqed">✨ Program talep et</button></div>`}</div>`,
+    prefH,
+    rq: () => RQ,
+    click: async (b, a, box) => {
+      if (a === 'rqed') { F = Object.assign({ wd: 60, we: 90, blk: 30, off: [6], zor: [], rd: 20, oto: true, n: '' }, RQ || {}); msg = ''; redraw(); const e = box.querySelector('.pp-rqform'); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); return true; }
+      if (a === 'rqx') { F = null; redraw(); return true; }
+      if (a === 'rqv' && F) { const f = b.dataset.f, v = /^(wd|we|blk|rd|off)$/.test(f) ? +b.dataset.v : b.dataset.v; keep(box);
+        if (b.dataset.m === '1') { const L = F[f] = (F[f] || []).slice(), i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v); if (f === 'off' && L.length > 5) L.shift(); } else F[f] = v; redraw(); return true; }
+      if (a === 'rqgo' && F && !busy) { keep(box); if (!io) { msg = 'Göndermek için internet bağlantısı gerekiyor.'; redraw(); return true; }
+        const prev = RQ; RQ = { at: Date.now(), wd: +F.wd || 0, we: +F.we || 0, blk: +F.blk || 30, off: (F.off || []).map(Number), zor: (F.zor || []).slice(0, 6), rd: +F.rd || 0, oto: !!F.oto, n: String(F.n || '').trim().slice(0, 140) };
+        busy = 1; redraw(); try { await send(); rqStore(RQ); F = null; msg = ''; } catch (e) { console.warn('talep', e); RQ = prev; msg = /permission/i.test(String(e && (e.code || e.message))) ? 'Talep gönderilemedi (izin). Öğretmenine haber ver.' : 'Talep gönderilemedi; internetini kontrol edip yeniden dene.'; }
+        busy = 0; redraw(); return true; }
+      if (a === 'rqstop' && RQ) { RQ = Object.assign({}, RQ, { oto: false }); rqStore(RQ); try { await send(); } catch (e) {} redraw(); return true; }
+      return false;
+    },
+    fromServer: x => { if (x && x.at && (!RQ || x.at > RQ.at || (x.at === RQ.at && x.oto !== RQ.oto))) { RQ = x; rqStore(RQ); return true; } return false; }
+  };
+  function keep(box) { if (!F) return; const o = box.querySelector('#rqOto'), n = box.querySelector('#rqN'); if (o) F.oto = o.checked; if (n) F.n = n.value; }
+}
+function rqSum(q) { if (!q) return ''; return 'Okul günleri ' + (+q.wd || 0) + ' dk · hafta sonu ' + (+q.we ? q.we + ' dk' : 'dinlenme') + ' · ' + (+q.blk || 0) + ' dk bloklar' + ((q.zor || []).length ? ' · öncelik: ' + q.zor.map(z => String(z).split(' ')[0]).join(', ') : ''); }
 const CPDERS = ['Türkçe', 'Matematik', 'Fen Bilimleri', 'Sosyal Bilgiler', 'İngilizce', 'Din Kültürü', 'Kitap okuma', 'Diğer'];
 export function cpInit(box, cp, veli, io, meta) {
   if (!box) return;
-  if (!cp || !cp.gunler) { box.innerHTML = `<div class="pp-c pp-span"><p class="pp-none">Öğretmenin henüz bu hafta için bir çalışma programı göndermedi.</p></div>`; return; }
-  let S = veli ? { id: cp.id, m: cp.m || {}, at: 0 } : cpLoad(cp), day = cpTodayIdx(cp), tm = 0, ED = null, addOpen = false, KS = null;
+  const cpq = (meta && meta.cpq) || null, rqOn = !veli && io && cpq && cpq.on;
+  if (!cp || !cp.gunler) {
+    if (!rqOn) { box.innerHTML = `<div class="pp-c pp-span"><p class="pp-none">Öğretmenin henüz bu hafta için bir çalışma programı göndermedi.</p></div>`; return; }
+    const R0 = cpReq(cpq, io, () => ({ id: '', m: {}, has: false }), () => { box.innerHTML = R0.emptyH(); });
+    box.innerHTML = R0.emptyH(); box.onclick = ev => { const b = ev.target.closest('[data-cp]'); if (b && !b.disabled) R0.click(b, b.dataset.cp, box); };
+    io.load().then(r => { if (r && R0.fromServer(r.rq) && !R0.open()) box.innerHTML = R0.emptyH(); }).catch(() => {});
+    return;
+  }
+  let S = veli ? { id: cp.id, m: cp.m || {}, at: 0 } : cpLoad(cp), day = cpTodayIdx(cp), tm = 0, ED = null, addOpen = false, KS = null, RQC = null;
   const wk = cpWeek(cp.date), es = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let sv = { st: S.sent && S.sent >= (S.at || 0) ? 'ok' : (S.at ? 'wait' : ''), t: S.sent || 0, er: '' }, rt = 0;
   const svTx = () => veli ? '👀 Veli görünümü · görevleri öğrenci kendi girişiyle işaretler' : !io ? '' : sv.st === 'ok' ? '✓ Kaydedildi · öğretmenine gönderildi ' + new Date(sv.t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : sv.st === 'wait' ? '⏳ Kaydediliyor…' : sv.st === 'err' ? (sv.er === 'perm' ? '⚠️ Bu telefona kaydedildi ama öğretmenine gönderilemedi (izin). Öğretmenine haber ver.' : '⚠️ Bu telefona kaydedildi; internet gelince öğretmenine gönderilecek.') : 'Girdiğin sayılar otomatik kaydedilir.';
   const svUpd = () => { const e = box.querySelector('.pp-cpsv'); if (e) { e.textContent = svTx(); e.className = 'pp-cpsv ' + (veli ? 'v' : sv.st); } };
-  const send = async () => { clearTimeout(rt); if (!io) return; try { await io.save(S.ed ? { id: S.id, m: S.m, ed: S.ed } : { id: S.id, m: S.m }); S.sent = Date.now(); sv = { st: 'ok', t: S.sent, er: '' };
+  const send = async () => { clearTimeout(rt); if (!io) return; try { const v0 = S.ed ? { id: S.id, m: S.m, ed: S.ed } : { id: S.id, m: S.m }, rq0 = RQC ? RQC.rq() : rqLoad(); if (rq0) v0.rq = rq0; await io.save(v0); S.sent = Date.now(); sv = { st: 'ok', t: S.sent, er: '' };
       try { const cur = JSON.parse(localStorage.getItem(cpKey(cp)) || 'null'); if (!cur || !(cur.at > S.at)) localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} }
     catch (e) { console.warn('plan kaydı', e); sv = { st: 'err', t: 0, er: e && /permission|izin/i.test(String(e.code || e.message)) ? 'perm' : 'net' }; rt = setTimeout(send, 30000); }
     svUpd(); };
@@ -570,7 +626,7 @@ export function cpInit(box, cp, veli, io, meta) {
     return h; };
   const draw = () => {
     const st = cpStat(cp, S), pc = st.tot ? Math.round(st.dn / st.tot * 100) : 0, g = cp.gunler[day] || { gun: '', gorevler: [] }, ro = veli ? ' disabled' : '';
-    let h = `<div class="pp-c pp-span pp-cpw"><div class="pp-cphd"><span class="pp-cpr big" style="--p:${pc}"><b>%${pc}</b></span><div><b>${veli ? 'Haftalık çalışma programı' : 'Bu haftanın programı'}</b><small>${wk[0].toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} – ${wk[6].toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} · <span class="pp-cpcnt">${st.dn} / ${st.tot} görev</span>${veli ? ' · öğrencinin işaretlemeleri' : ''}</small></div><button class="pp-cppdf" data-cp="pdf">⬇ PDF</button></div><p class="pp-cpsv ${veli ? 'v' : sv.st}">${svTx()}</p>`;
+    let h = `<div class="pp-c pp-span pp-cpw"><div class="pp-cphd"><span class="pp-cpr big" style="--p:${pc}"><b>%${pc}</b></span><div><b>${veli ? 'Haftalık çalışma programı' : 'Bu haftanın programı'}</b><small>${wk[0].toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} – ${wk[6].toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} · <span class="pp-cpcnt">${st.dn} / ${st.tot} görev</span>${veli ? ' · öğrencinin işaretlemeleri' : ''}</small></div><button class="pp-cppdf" data-cp="pdf">⬇ PDF</button></div><p class="pp-cpsv ${veli ? 'v' : sv.st}">${svTx()}</p>${!veli ? `<p class="pp-cpbon">${pc >= 85 ? '🏆 Programının %85’ini tamamladın: +5 lig puanı kazandın!' : '🏆 Programının %85’ini tamamlarsan +5 lig puanı'}</p>` : ''}`;
     if (!veli && cp.edr && S.edSeen !== cp.edr.at) h += `<div class="pp-cpres ${cp.edr.st === 'ok' ? 'ok' : 'no'}"><b>${cp.edr.st === 'ok' ? '✅ Öğretmenin önerini onayladı; programın güncellendi.' : '↩️ Öğretmenin önerini bu kez onaylamadı.'}</b>${cp.edr.not ? `<span>💬 ${es(cp.edr.not)}</span>` : ''}<button data-cp="resx" aria-label="Kapat">Tamam</button></div>`;
     if (!veli && S.ed && !ED) h += `<div class="pp-cpres wt"><b>⏳ Değişiklik önerin (${edCount(S.ed)}) öğretmeninin onayını bekliyor.</b><span>Yeni görevlerini şimdiden yapıp işaretleyebilirsin.</span><button data-cp="geri">Geri çek</button></div>`;
     if (cp.ozet) h += `<p class="pp-cpoz"><b>${es(gen(cp.teacher))} notu</b>${es(cp.ozet)}</p>`;
@@ -583,6 +639,7 @@ export function cpInit(box, cp, veli, io, meta) {
         return `<div class="pp-cpt1${dn ? ' dn' : ''}${r.pend ? ' pd' : ''}" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span><small>${r.ns != null ? `${+t.sure || 0} → ${+r.ns} dk ⏳` : (+t.sure || 0) + ' dk'}</small></div>${r.pend ? '<em class="pp-cpw8">⏳ Onay bekliyor</em>' : t.ek ? '<em class="pp-cpw8 ok">✎ Senin eklediğin</em>' : ''}<p>${es(t.is)}</p>${knH(t, r.k, m)}${ctlH(t, r.k, m, ro)}</div>`; }).join('') : `<p class="pp-none">Bugün dinlenme günü. Kitabını unutma! 📖</p>`}</div>`; }
     h += `</div>`;
     if (KS && !ED) h += sheetH();
+    if (RQC && !ED) h += `<div class="pp-c pp-span">${RQC.prefH()}</div>`;
     if ((cp.tavsiyeler || []).length) h += `<div class="pp-c pp-cpx t1"><b>💜 ${veli ? 'Öğretmenin tavsiyeleri' : 'Sana özel tavsiyeler'}</b>${cp.tavsiyeler.map(x => `<span>${es(x)}</span>`).join('')}</div>`;
     const kb = cp.kitaplar; if (kb && ((kb.okuma || []).length || (kb.kaynak || []).length)) h += `<div class="pp-c pp-cpx t2"><b>📚 Kitap önerileri</b>${(kb.okuma || []).map(x => `<span>📖 ${es(x)}</span>`).join('')}${(kb.kaynak || []).map(x => `<span>📘 ${es(x)}</span>`).join('')}</div>`;
     if (cp.ipucu) h += `<div class="pp-c pp-cpx t3"><b>💡 İpucu</b><span>${es(cp.ipucu)}</span></div>`;
@@ -594,6 +651,7 @@ export function cpInit(box, cp, veli, io, meta) {
     const b = ev.target.closest('[data-cp]'); if (!b || b.disabled) return; const a = b.dataset.cp;
     if (a === 'd') { keepNote(); day = +b.dataset.i; addOpen = false; draw(); return; }
     if (a === 'ok' && !veli) { const k = b.dataset.k, m = S.m[k] = S.m[k] || {}; m.ok = m.ok ? 0 : 1; if (!m.ok) delete m.ok; if (!Object.keys(m).length) delete S.m[k]; persist(); try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} draw(); return; }
+    if (RQC && /^rq/.test(a)) { await RQC.click(b, a, box); return; }
     if (a === 'kn' && !veli) { KS = { k: b.dataset.k }; draw(); const sh = box.querySelector('.pp-cpshl .on'); if (sh) sh.scrollIntoView({ block: 'center' }); return; }
     if (a === 'shx') { if (ev.target.closest('.pp-cpshb') && !b.classList.contains('pp-cpshx')) return; KS = null; draw(); return; }
     if (a === 'knp' && KS && !veli) { const k = KS.k, p = k.split('-'), r = rows(+p[0]).find(x => x.k === k), v = b.dataset.v, m = S.m[k] = S.m[k] || {};
@@ -614,9 +672,10 @@ export function cpInit(box, cp, veli, io, meta) {
       const r = await window.SPPlan.pdf([{ plan: cp, meta: meta || {} }], false), u = URL.createObjectURL(r.blob), ln = document.createElement('a'); ln.href = u; ln.download = 'calisma_programi.pdf'; document.body.appendChild(ln); ln.click(); ln.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { console.warn(e); alert('PDF hazırlanamadı. İnternet bağlantınızı kontrol edin.'); }
       b.disabled = false; b.textContent = '⬇ PDF'; }
   };
+  if (rqOn) RQC = cpReq(cpq, io, () => ({ id: S.id, m: S.m, ed: S.ed, has: true }), () => draw());
   box.oninput = ev => { const i = ev.target.closest('[data-cp="n"]'); if (!i || veli) return; const k = i.dataset.k, z = i.dataset.z, m = S.m[k] = S.m[k] || {}, v = i.value.trim(); if (v === '') delete m[z]; else m[z] = Math.max(0, Math.min(999, parseInt(v, 10) || 0)); if (!Object.keys(m).length) delete S.m[k]; persist(); upd(k); };
   draw();
-  if (io && !veli) io.load().then(r => { const typing = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches('input,textarea'); if (r && r.id === S.id && r.m && !typing && (!S.at || (r.at || 0) > (S.sent || S.at) + 5000)) { S.m = r.m; if (r.ed && r.ed.at && !(cp.edr && cp.edr.at >= r.ed.at)) S.ed = r.ed; else delete S.ed; try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} if (!ED) draw(); } }).catch(() => {});
+  if (io && !veli) io.load().then(r => { if (r && RQC && RQC.fromServer(r.rq) && !RQC.open() && !ED) draw(); const typing = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches('input,textarea'); if (r && r.id === S.id && r.m && !typing && (!S.at || (r.at || 0) > (S.sent || S.at) + 5000)) { S.m = r.m; if (r.ed && r.ed.at && !(cp.edr && cp.edr.at >= r.ed.at)) S.ed = r.ed; else delete S.ed; try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} if (!ED) draw(); } }).catch(() => {});
 }
 const CPCSS = `#spP .pp-cph{display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;border:0;font:inherit;color:inherit;background:linear-gradient(135deg,#F3ECFF,#FFF6D6)!important}#spP .pp-cpt{flex:1;min-width:0}#spP .pp-cpt b{display:block;font-weight:900;font-size:15.5px}#spP .pp-cpt small{display:block;font-weight:700;color:#62789B;font-size:12.5px;margin-top:2px}#spP .pp-cpgo{font-size:24px;color:#7A4FD0;font-weight:900}
 #spP .pp-cpr{--p:0;flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#7A4FD0 calc(var(--p)*1%),#E7E0F5 0)}#spP .pp-cpr b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;font-size:12px;font-weight:900;color:#25406B}#spP .pp-cpr.big{width:64px;height:64px}#spP .pp-cpr.big b{width:50px;height:50px;font-size:14px}
@@ -644,7 +703,15 @@ const CPCSS = `#spP .pp-cph{display:flex;align-items:center;gap:12px;text-align:
 #spP .pp-cpkn{display:flex;flex-wrap:wrap;align-items:center;gap:4px;width:100%;text-align:left;margin:2px 0 8px;border:1.5px dashed #9CCBF2;background:#F5F9FF;border-radius:12px;padding:7px 10px;font:inherit;font-size:13px;color:#25406B;cursor:pointer}#spP .pp-cpkn b{font-weight:900}#spP .pp-cpkn i{margin-left:auto;font-style:normal;font-size:11.5px;font-weight:800;color:#3D7CC9}#spP .pp-cpkn s{flex-basis:100%;font-size:11.5px;color:#8A98AE}#spP .pp-cpkn.ch{border-style:solid;border-color:#E9C46A;background:#FFF8E1}#spP .pp-cpkn.ro{cursor:default}
 #spP .pp-cpsh{position:fixed;inset:0;z-index:9999;background:rgba(20,34,58,.45);display:flex;align-items:flex-end;justify-content:center}#spP .pp-cpshb{width:100%;max-width:560px;max-height:82vh;display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:22px 22px 0 0;padding:16px 14px calc(14px + env(safe-area-inset-bottom))}#spP .pp-cpshb>b{font-size:15.5px;font-weight:900}#spP .pp-cpshb>small{font-size:12.5px;color:#62789B;font-weight:600}
 #spP .pp-cpshl{overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px 0}#spP .pp-cpshl button{text-align:left;border:1.5px solid #D5E5F8;background:#fff;border-radius:12px;padding:11px 12px;font:inherit;font-size:14px;font-weight:800;color:#25406B;cursor:pointer}#spP .pp-cpshl button.on{background:#25406B;color:#fff;border-color:#25406B}#spP .pp-cpshl em{font-style:normal;font-size:11px;font-weight:800;margin-left:8px;padding:2px 7px;border-radius:99px;background:#FFE08A;color:#25406B}#spP .pp-cpshx{border:0;background:#EEF1F6;border-radius:12px;padding:11px;font:inherit;font-weight:900;color:#25406B;cursor:pointer}
-#spP .pp-cpsv{margin:8px 0 0;font-size:12.5px;font-weight:800;color:#2E8B6A}#spP .pp-cpsv.wait{color:#62789B}#spP .pp-cpsv.err{color:#C4503F}#spP .pp-cpsv.v{color:#4F6A95}#spP .pp-cpsv:empty{display:none}`;
+#spP .pp-cpsv{margin:8px 0 0;font-size:12.5px;font-weight:800;color:#2E8B6A}#spP .pp-cpsv.wait{color:#62789B}#spP .pp-cpsv.err{color:#C4503F}#spP .pp-cpsv.v{color:#4F6A95}#spP .pp-cpsv:empty{display:none}
+#spP .pp-cpbon{margin:4px 0 0;font-size:12.5px;font-weight:800;color:#B9741F}
+#spP .pp-rqhero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:18px 8px}#spP .pp-rqhero>span{font-size:44px}#spP .pp-rqhero b{font-size:18px;font-weight:900}#spP .pp-rqhero small{font-size:13.5px;color:#62789B;font-weight:600;max-width:420px}
+#spP .pp-rqhero button,#spP .pp-rqcard button{border:0;border-radius:14px;padding:12px 18px;font:inherit;font-weight:900;font-size:15px;background:linear-gradient(135deg,#3D7CC9,#25406B);color:#fff;cursor:pointer}
+#spP .pp-rqcard{display:flex;flex-direction:column;gap:6px}#spP .pp-rqcard b{font-size:15px;font-weight:900}#spP .pp-rqcard span{font-size:13px;color:#4F6A95;font-weight:600}#spP .pp-rqcard .pp-cpadb button.g{background:#EEF1F6;color:#25406B}
+#spP .pp-rqform{display:flex;flex-direction:column;gap:12px}#spP .pp-rqh{font-size:17px;font-weight:900}#spP .pp-rqs{font-size:13px;color:#62789B;font-weight:600;margin-top:-6px}
+#spP .pp-rqf>b{display:block;font-size:13.5px;font-weight:900;margin-bottom:6px}#spP .pp-rqf>div{display:flex;flex-wrap:wrap;gap:6px}#spP .pp-rqf button{border:1.5px solid #C9D6EA;background:#fff;border-radius:99px;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:800;color:#25406B;cursor:pointer}#spP .pp-rqf button.on{background:#25406B;border-color:#25406B;color:#fff}
+#spP .pp-rqoto{display:flex;gap:10px;align-items:flex-start;cursor:pointer}#spP .pp-rqoto input{width:20px;height:20px;accent-color:#3D7CC9;margin-top:2px}#spP .pp-rqoto b{display:block;font-size:13.5px;font-weight:900}#spP .pp-rqoto small{display:block;font-size:12px;color:#62789B}
+#spP .pp-rqform textarea{width:100%;box-sizing:border-box;border:1.5px solid #C9D6EA;border-radius:10px;padding:8px 9px;font:inherit;font-size:14px;color:#25406B}#spP .pp-rqerr{margin:0;color:#C4503F;font-weight:800;font-size:13px}#spP .pp-rqsm{font-size:12.5px;color:#4F6A95}`;
 
 export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   if (!document.getElementById('ppCpCss')) { const cs = document.createElement('style'); cs.id = 'ppCpCss'; cs.textContent = CPCSS; document.head.appendChild(cs); }
@@ -660,7 +727,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   const hwT = (D.trk || []).filter(t => t.mode === 'status'), hwY = hwT.reduce((a, t) => a + (t.c.y || 0), 0), hwN = hwT.reduce((a, t) => a + t.tot, 0);
   const nb = (D.badges || []).reduce((a, b) => a + b.got.length, 0);
   const tabs = [['oz', 'home', 'Özet'], ['od', 'clip', 'Ödev'], ['nt', 'doc', 'Notlar'], ['dn', 'chart', 'Deneme'], ['rz', 'trophy', 'Başarılar']];
-  if (D.cp && D.cp.gunler) tabs.splice(1, 0, ['cp', 'cal', veli ? 'Program' : 'Programım']);
+  const cpTab = (D.cp && D.cp.gunler) || (!veli && D.cpq && D.cpq.on); if (cpTab) tabs.splice(1, 0, ['cp', 'cal', veli ? 'Program' : 'Programım']);
   if (window.SPOyun) tabs.push(['oy', 'brain', 'Oyunlar']);
   if (!veli && lib) tabs.push(['kt', 'books', 'Kitaplık']);
   if (!tabs.some(t => t[0] === PTAB)) PTAB = 'oz';
@@ -719,14 +786,14 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   const pkHref = pkLi ? 'kutuphane.html#r=' + encodeURIComponent(D.pk.r) + '&i=' + encodeURIComponent(pkLi) + '&rl=' + (veli ? 'v' : 'o') + '&n=' + encodeURIComponent(veli ? first + ' (veli)' : (D.name || first)) : '';
   const pkSt = pkHref ? pkOpenSt(D.pk.op) : null;
   const pkCard = () => pkHref ? (!pkSt.o ? `<div class="pp-c pp-span pp-pk pp-pkoff"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>🔒 Şu an kapalı · ${esc(pkSt.t)}</small></span></div>` : `<a class="pp-c pp-span pp-pk" href="${pkHref}"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>${veli ? 'Sessiz etüt salonu · çocuğunla birlikte çalış' : 'Sessiz etüt salonu · arkadaşlarınla birlikte çalış'}</small></span><span class="pp-pkg">Gir ›</span></a>`) : '';
-  const body = { cp: () => '<div class="pp-span" id="ppCp"></div>', oz: () => pkCard() + cpHomeCard(D.cp, veli) + secOz(), od: secOd, nt: secNt, dn: () => '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, oy: () => '<div class="pp-span" id="ppOy"></div>', kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
+  const body = { cp: () => '<div class="pp-span" id="ppCp"></div>', oz: () => pkCard() + (cpHomeCard(D.cp, veli) || (!veli && D.cpq && D.cpq.on ? `<button class="pp-c pp-span pp-cph" data-go="cp"><span class="pp-cpr" style="--p:0"><b>✨</b></span><span class="pp-cpt"><b>Sana özel çalışma programı</b><small>Süreni söyle, programın hazırlansın · %85’ini bitirene +5 lig puanı</small></span><span class="pp-cpgo">›</span></button>` : '')) + secOz(), od: secOd, nt: secNt, dn: () => '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, oy: () => '<div class="pp-span" id="ppOy"></div>', kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
   const g2 = PTAB === 'oz' || PTAB === 'nt' || PTAB === 'rz';
   const NBN = nbState(D).n;
   const tb = tabs.map(t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}" aria-current="${t[0] === PTAB ? 'page' : 'false'}">${I(t[1])}<em>${t[2]}</em></button>`).join('');
   let h = `<div class="pp-w"><div class="pp-top2"><div class="pp-tin"><div class="pp-brand">${ic ? `<img src="${ic}" alt="">` : ''}<div><small>${lab.toLocaleUpperCase('tr-TR')}</small><b>${PTAB === 'oz' ? 'Sınıf Pusulası' : esc(D.name || 'Sınıf Pusulası')}</b></div></div><div class="pp-tabs" role="navigation" aria-label="Bölümler">${tb.replace(/<em>/g, '<span>').replace(/<\/em>/g, '</span>')}</div><div class="pp-acts"><button class="pp-ib" data-pp="nt" aria-label="Bildirimler${NBN ? ' (' + NBN + ' yeni)' : ''}" title="Bildirimler">${I('bell')}${NBN ? `<span class="pp-bdg">${NBN > 99 ? '99+' : NBN}</span>` : ''}</button><button class="pp-ib" data-pp="re" aria-label="Yenile" title="Yenile">${I('reset')}</button><button class="pp-ib" data-pp="out" aria-label="Çıkış" title="Çıkış">${I('out')}</button></div></div></div>`;
   h += `<div class="pp-sec${g2 ? ' pp-g2' : ''}">${body}</div>`;
   h += `<p class="pp-foot">${I('compass')}Bilgileri öğretmeniniz paylaşır, kayıt girdikçe güncellenir. ${veli ? 'Giriş bilgilerinizi kimseyle paylaşmayın.' : 'Şifreni kimseye söyleme.'}</p></div>`;
-  const EDGE = (D.cp && D.cp.gunler) ? ['oz', 'cp', 'od', window.SPOyun ? 'oy' : 'rz'] : window.SPOyun ? ['oz', 'od', 'oy', 'rz'] : (!veli && lib) ? ['oz', 'od', 'kt', 'rz'] : ['oz', 'od', 'nt', 'rz'], tbE = t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}" aria-current="${t[0] === PTAB ? 'page' : 'false'}">${I(t[1])}<em>${t[2]}</em></button>`;
+  const EDGE = cpTab ? ['oz', 'cp', 'od', window.SPOyun ? 'oy' : 'rz'] : window.SPOyun ? ['oz', 'od', 'oy', 'rz'] : (!veli && lib) ? ['oz', 'od', 'kt', 'rz'] : ['oz', 'od', 'nt', 'rz'], tbE = t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}" aria-current="${t[0] === PTAB ? 'page' : 'false'}">${I(t[1])}<em>${t[2]}</em></button>`;
   const PCMP = '<svg viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="PcG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE9A3"/><stop offset=".5" stop-color="#F6C445"/><stop offset=".5" stop-color="#E0A020"/><stop offset="1" stop-color="#B57708"/></linearGradient></defs><circle cx="512" cy="512" r="400" fill="none" stroke="#1E1D1A" stroke-width="64"/><g fill="#1E1D1A" opacity=".55"><circle cx="512" cy="196" r="22"/><circle cx="828" cy="512" r="22"/><circle cx="512" cy="828" r="22"/><circle cx="196" cy="512" r="22"/></g><g class="mcn"><path d="M512 230 L598 512 L426 512Z" fill="url(#PcG)"/><path d="M426 512 L598 512 L512 794Z" fill="#1E1D1A"/></g><circle cx="512" cy="512" r="30" fill="#fff" stroke="#1E1D1A" stroke-width="12"/></svg>';
   const eT = EDGE.map(k => tabs.find(t => t[0] === k)).filter(Boolean);
   h += `<div class="pp-nav" role="navigation" aria-label="Bölümler">${tbE(eT[0])}${tbE(eT[1])}<button class="pp-cmp${EDGE.indexOf(PTAB) < 0 ? ' on' : ''}" data-pp="cm" aria-label="Pusula: bütün bölümler">${PCMP}${NBN ? `<span class="pp-bdg">${NBN > 99 ? '99+' : NBN}</span>` : ''}</button>${tbE(eT[2])}${tbE(eT[3])}</div>`;
@@ -737,7 +804,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   const drawEx = () => { const box = el.querySelector('#ppEx'); if (!box) return; box.innerHTML = examSec(ex, sel).replace('<h2>📊 Deneme sonuçları', '<h2 class="pp-ch" style="margin-top:2px">' + I('chart') + 'Deneme sonuçları'); const c = box.querySelector('.ex-chips .on'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); };
   drawEx();
   if (PTAB === 'kt' && !veli && lib) libInit(el.querySelector('#ppLib'), lib);
-  if (PTAB === 'cp') cpInit(el.querySelector('#ppCp'), D.cp, veli, veli ? null : window.SPPlanIO, { name: D.name || '', cls: D.cls || '', teacher: (D.cp && D.cp.teacher) || '', logo: (D.cp && D.cp.lg) || 'icons/icon-192.png' });
+  if (PTAB === 'cp') cpInit(el.querySelector('#ppCp'), D.cp, veli, veli ? null : window.SPPlanIO, { name: D.name || '', cls: D.cls || '', teacher: (D.cp && D.cp.teacher) || '', logo: (D.cp && D.cp.lg) || 'icons/icon-192.png', cpq: D.cpq || null });
   const again = () => renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib);
   if (veli) setTimeout(() => spNews('1210', (window.SPPushCtx || {}).pid || D.name || '', "Sınıf Pusulası'nda yenilikler", "Çocuğunuz artık Oyunlar sekmesinde haftalık zekâ oyunu liginde yarışabilir (haftada 3 hak). Pusula Kütüphanesi'ne dikkat dağıtmayan Odak modu eklendi. Kütüphanede 25 dakika ve üzeri çalışan öğrenci +1 lig puanı kazanır. Siz de oyunlarda antrenman yapabilirsiniz.", 'icons/icon-192.png'), 900);
   /* Oyun Ligi (oyun.js): beyin sekmesi + Özet'te haftanın şampiyonları */

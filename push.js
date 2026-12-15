@@ -18,7 +18,7 @@
     omesaj: ['💬', 'Öğrenci mesajları', 'Birebir öğrencin yazdığında'],
     okayit: ['✅', 'Öğrenci görev ve deneme kayıtları', 'Öğrenci görevini ya da denemesini girdiğinde'],
     okitap: ['📚', 'Öğrenci kitap eklemeleri', 'Öğrenci kitaplığına kitap eklediğinde'],
-    oplan: ['✎', 'Program değişiklik önerileri', 'Öğrenci çalışma programında değişiklik önerdiğinde'],
+    oplan: ['✎', 'Program talepleri ve önerileri', 'Öğrenci program talep ettiğinde ya da programında değişiklik önerdiğinde'],
     cphat: ['📅', 'Çalışma programı hatırlatması', 'Hafta içi 17:30, hafta sonu 15:30’da bugünkü görevler'],
     zsabah: ['📋', 'Günün görevleri', 'Her gün 15:30’da bugünkü görevler'],
     zprogram: ['⏰', 'Program saati', '17:30’da kalan görevler'],

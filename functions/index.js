@@ -96,10 +96,12 @@ async function onBk(id, x) {
 // sınıf öğrencisi çalışma programında değişiklik önerdi (planreq/{id}.j.ed) → öğretmene bildirim
 async function onPlan(id, x) {
   let j = {}; try { j = JSON.parse(x.j || '{}'); } catch (er) { return; }
-  const ed = j.ed; if (!ed || !ed.at) return; // yalnız işaretleme: bildirim yok
+  const ed = j.ed && j.ed.at ? j.ed : null, rq = j.rq && j.rq.at ? j.rq : null; if (!ed && !rq) return; // yalnız işaretleme: bildirim yok
   const p = await portalOf(id); let D = {}; try { D = JSON.parse((p && p.d) || '{}'); } catch (er) {}
-  const nm = first(D.name) || 'Öğrenci', n = Object.keys(ed.s || {}).length + (ed.a || []).length;
-  await vapid(); await toTeacher(id, { oplan: [{ k: 'ed|' + ed.at, title: '✎ ' + nm + ' programında değişiklik önerdi', body: n + ' değişiklik' + (ed.n ? ' · “' + String(ed.n).slice(0, 100) + '”' : '') + ' · onaylamak için ✨ Program sekmesine bakın' }] }, 'pl_', nm);
+  const nm = first(D.name) || 'Öğrenci', L = [];
+  if (ed) { const n = Object.keys(ed.s || {}).length + (ed.a || []).length; L.push({ k: 'ed|' + ed.at, title: '✎ ' + nm + ' programında değişiklik önerdi', body: n + ' değişiklik' + (ed.n ? ' · “' + String(ed.n).slice(0, 100) + '”' : '') + ' · onaylamak için ✨ Program sekmesine bakın' }); }
+  if (rq) L.push({ k: 'rq|' + rq.at, title: '📥 ' + nm + ' çalışma programı talep etti', body: 'Günde ' + (+rq.wd || 0) + ' dk · ' + (+rq.blk || 0) + ' dk bloklar' + (rq.n ? ' · “' + String(rq.n).slice(0, 80) + '”' : '') + ' · Sınıflar › ✨ Program' });
+  await vapid(); await toTeacher(id, { oplan: L }, 'pl_', nm);
 }
 const RUN = { portal: onPortal, bbreq: onBb, bkreq: onBk, planreq: onPlan };
 
