@@ -714,7 +714,22 @@ const CPCSS = `#spP .pp-cph{display:flex;align-items:center;gap:12px;text-align:
 #spP .pp-rqoto{display:flex;gap:10px;align-items:flex-start;cursor:pointer}#spP .pp-rqoto input{width:20px;height:20px;accent-color:#3D7CC9;margin-top:2px}#spP .pp-rqoto b{display:block;font-size:13.5px;font-weight:900}#spP .pp-rqoto small{display:block;font-size:12px;color:#62789B}
 #spP .pp-rqform textarea{width:100%;box-sizing:border-box;border:1.5px solid #C9D6EA;border-radius:10px;padding:8px 9px;font:inherit;font-size:14px;color:#25406B}#spP .pp-rqoto.zr{background:#FFF8E1;border:1.5px solid #F3D17A;border-radius:12px;padding:8px 10px;cursor:default}#spP .pp-rqlock{flex:none;width:20px;height:20px;border-radius:5px;background:#25406B;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px;margin-top:2px}#spP .pp-rqoto.zr em{font-style:normal;font-size:11px;background:#25406B;color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px}#spP .pp-cpzr{display:block;font-size:11.5px;font-weight:800;color:#B9741F;margin-bottom:4px}#spP .pp-cpw8.zr{background:#E3EAF5;color:#25406B}#spP .pp-stp button:disabled{opacity:.35}#spP .pp-rqerr{margin:0;color:#C4503F;font-weight:800;font-size:13px}#spP .pp-rqsm{font-size:12.5px;color:#4F6A95}`;
 
+/* Programın kararlılığı: son görülen program bu cihazda saklanır. Gelen sayfada program yoksa ya da daha eskiyse
+   (eski bir cihazın yazdığı sayfa, yarım kalan yükleme) program kaybolmaz; hafta geçince saklanan kopya kullanılmaz. */
+function cpKeep(D) {
+  try {
+    const pid = (window.SPPushCtx && window.SPPushCtx.pid) || '', key = 'sp-cpc-' + pid; if (!pid || !D) return D;
+    let C = null; try { C = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+    const cur = D.cp && D.cp.gunler ? D.cp : null, cts = cp => (cp && +cp.ts) || 0;
+    const fresh = cp => { if (!cp || !cp.date) return false; const w = cpWeek(cp.date), end = new Date(w[6]); end.setDate(end.getDate() + 7); return end >= new Date(); };
+    if (cur && (!C || !C.cp || cts(cur) >= cts(C.cp) || (cur.id && C.cp.id === cur.id))) { localStorage.setItem(key, JSON.stringify({ cp: cur, at: Date.now() })); return D; }
+    if (C && C.cp && C.cp.gunler && fresh(C.cp) && (!cur || cts(C.cp) > cts(cur))) { const keepM = cur && cur.id === C.cp.id ? cur.m : C.cp.m; return Object.assign({}, D, { cp: Object.assign({}, C.cp, keepM ? { m: keepM } : {}) }); }
+    if (cur) localStorage.setItem(key, JSON.stringify({ cp: cur, at: Date.now() }));
+  } catch (e) {}
+  return D;
+}
 export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
+  D = cpKeep(D);
   if (!document.getElementById('ppCpCss')) { const cs = document.createElement('style'); cs.id = 'ppCpCss'; cs.textContent = CPCSS; document.head.appendChild(cs); }
   if (!document.getElementById('spPcss')) { const s = document.createElement('style'); s.id = 'spPcss'; s.textContent = CSS + CSS2; document.head.appendChild(s); }
   document.body.classList.add('spport');

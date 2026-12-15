@@ -1408,7 +1408,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261215a"></script>
 <script src="oyun.js?v=20261210b"></script>
-<script src="cloud.js?v=20261216b"></script>
+<script src="cloud.js?v=20261216c"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -3070,8 +3070,8 @@ document.addEventListener('click',function(ev){var m=ev.target.closest('#rgAsM')
   if(a==='lv'){rgAsRead();var g=rgS();g.lv[c.id]=b.dataset.v;var keep=g.pa[st.id];delete g.pa[st.id];var nv=rgVst(c,st);if(keep){keep.w=nv.pa.w;g.pa[st.id]=keep}save();rgAsM(c,st);return}
   if(a==='ai'){rgAiRun(c,st);return}
   if(a==='gen'){RGA.ai=null;var v=rgAsRead();bbUse(v);var wk=rgWk(),L=bbGenWeek(v,wk);RGA.pv=L;var p=$('rgAsP');if(p){p.innerHTML='<div class="sec" style="margin-top:12px">Taslak · '+L.length+' görev'+(v.pa.rd?' + her gün '+v.pa.rd+' dk kitap okuma':'')+'</div>'+bbPrevH(v,wk,L)+(L.length?'<div class="acts"><button class="btn y" data-rga="go" style="flex:1">✓ Programa uygula</button><button class="btn g" data-rga="gen">↻ Yeniden kur</button></div>':'');p.scrollIntoView({behavior:'smooth',block:'start'})}return}
-  if(a==='go'){if(!RGA.pv)return;var v2=RGA.v,plan=rgAsPlan(c,st,v2,RGA.pv);if(RGA.ai){var A2=RGA.ai;if(A2.ozet)plan.ozet=A2.ozet;if(A2.hedefler&&A2.hedefler.length)plan.hedefler=A2.hedefler;if(A2.ipucu)plan.ipucu=A2.ipucu;plan.kaynak='yz';rgApplyAn(c,st,plan,A2.R);plan.date=today();plan.id=uid();rgS().plans[st.id]=plan;save();portalSoon();closeM();UI.rgs=st.id;renderView();toast('🗓 '+st.name.split(' ')[0]+' için program hazır');return}openM('<h3>✨ Program hazırlanıyor…</h3><div class="spin"></div><p class="mut" style="text-align:center">Öğretmen notu yazılıyor.</p>');
-    rgAsVoice(c,st,plan).then(function(pl){if(!pl.analiz)rgApplyAn(c,st,pl,null);pl.date=today();pl.id=uid();rgS().plans[st.id]=pl;save();portalSoon();closeM();UI.rgs=st.id;renderView();toast('🗓 '+st.name.split(' ')[0]+' için program hazır')});return}
+  if(a==='go'){if(!RGA.pv)return;var v2=RGA.v,plan=rgAsPlan(c,st,v2,RGA.pv);if(RGA.ai){var A2=RGA.ai;if(A2.ozet)plan.ozet=A2.ozet;if(A2.hedefler&&A2.hedefler.length)plan.hedefler=A2.hedefler;if(A2.ipucu)plan.ipucu=A2.ipucu;plan.kaynak='yz';rgApplyAn(c,st,plan,A2.R);plan.date=today();plan.id=uid();plan.ts=Date.now();rgS().plans[st.id]=plan;save();portalSoon();closeM();UI.rgs=st.id;renderView();toast('🗓 '+st.name.split(' ')[0]+' için program hazır');return}openM('<h3>✨ Program hazırlanıyor…</h3><div class="spin"></div><p class="mut" style="text-align:center">Öğretmen notu yazılıyor.</p>');
+    rgAsVoice(c,st,plan).then(function(pl){if(!pl.analiz)rgApplyAn(c,st,pl,null);pl.date=today();pl.id=uid();pl.ts=Date.now();rgS().plans[st.id]=pl;save();portalSoon();closeM();UI.rgs=st.id;renderView();toast('🗓 '+st.name.split(' ')[0]+' için program hazır')});return}
 },true);
 /* =============== Çalışma programı 2 (Sınıflar › ✨ Program): analiz, tavsiyeler, kitap önerileri, toplu hazırlama, öğrenci/veli sayfası =============== */
 /* okuma kitabı kataloğu (ortaokul; gerçek, bilinen eserler) — yapay zekâ yalnız buradan seçer, kitap uydurmaz */
@@ -3114,7 +3114,7 @@ function rgCC(){return UI.tab==='classes'?cls(UI.hc)||rgClass():rgClass()}
 async function rgBuild(c,st,useAI){var v=rgVst(c,st);if(rgS().pa[st.id])v.pa=JSON.parse(JSON.stringify(rgS().pa[st.id]));bbUse(v);var wk=rgWk(),plan=null;
   if(useAI){try{await rgAiLoad();var R=await window.BBAI.json(RG_AI_SYS+RG_AN_SYS_EK,JSON.stringify(rgAiCtx(c,st,v,wk,v.pa.yzn||'')));var Ls=rgAiFix(v,wk,R);if(Ls.length){rgParAi(v,R);plan=rgAsPlan(c,st,v,Ls);if(R.ozet)plan.ozet=rgAd(R.ozet,st);if(Array.isArray(R.hedefler)&&R.hedefler.length)plan.hedefler=R.hedefler.slice(0,4).map(function(h){return rgAd(h,st)});if(R.ipucu)plan.ipucu=rgAd(R.ipucu,st);plan.kaynak='yz';rgApplyAn(c,st,plan,R)}}catch(e){console.warn('[RG-toplu]',e);if(e&&(e.code==='credit'||e.code==='disabled'||e.code==='appcheck'))RGB.err=rgAiErr(e)}}
   if(!plan){bbUse(v);plan=rgAsPlan(c,st,v,bbGenWeek(v,wk));if(useAI&&!RGB.err)plan=await rgAsVoice(c,st,plan);if(!plan.analiz)rgApplyAn(c,st,plan,null)}
-  plan.date=today();plan.id=uid();return plan}
+  plan.date=today();plan.id=uid();plan.ts=Date.now();return plan}
 var RGB={run:0,stop:0,err:''};
 async function rgBulk(c,useAI,only){if(RGB.run)return;var L=c.students.slice().sort(byNo).filter(function(s){return !only||!rgS().plans[s.id]});if(!L.length){toast('Hazırlanacak öğrenci yok');return}RGB={run:1,stop:0,err:'',n:0};
   var draw=function(i,nm){openM('<div id="rgBk"><h3>✨ '+(useAI?'Yapay zekâ':'Asistan')+' sınıfın programlarını hazırlıyor</h3><div class="rgbkb"><i style="width:'+Math.round(i/L.length*100)+'%"></i></div><p class="mut" style="text-align:center"><b>'+i+' / '+L.length+'</b>'+(nm?' · '+esc(nm):'')+'</p><p class="mut" style="text-align:center;font-size:12.5px">Her öğrencinin ödev, kitap, rozet, lig, deneme ve oyun verileri taranıyor'+(useAI?'; öğrenci başına 10-30 sn sürebilir. Adlar yapay zekâya gönderilmez.':'.')+'</p>'+(RGB.err?'<p class="bbyze">'+esc(RGB.err)+' Kalan öğrenciler kurallı hazırlanıyor.</p>':'')+'<div class="acts"><button class="btn g" data-a="rgBkStop" style="flex:1">Durdur</button></div></div>')};
@@ -3128,7 +3128,7 @@ async function planPull(c,force){if(PLP.busy||!window.SPCloud||!SPCloud.portal)r
   for(var i=0;i<c.students.length;i++){var st=c.students[i],e=(S.portal||{})[st.id];if(!e||!e.o||!e.o.id)continue;try{var d=await db.collection('planreq').doc(e.o.id).get();if(!d.exists)continue;var x=d.data();if(!x||!(x.at>((S.plp[st.id]||{}).at||0)))continue;var j={};try{j=JSON.parse(x.j||'{}')}catch(er){}S.plp[st.id]={at:x.at,id:j.id||'',m:j.m||{},ed:j.ed&&typeof j.ed==='object'?j.ed:null,rq:j.rq&&typeof j.rq==='object'&&j.rq.at?j.rq:null};rgKonUpd(st.id);n++}catch(er){}}
   if(n){save();portalSoon();if(UI.tab==='classes'&&UI.ht==='ai')renderView()}}catch(e){}finally{PLP.busy=0;PLP.at=Date.now()}}
 function planProg(sid,p){var E=S.plp&&S.plp[sid];if(!E||!p||E.id!==(p.id||p.date))return null;var tot=0,dn=0,D=0,Y=0,B=0;(p.gunler||[]).forEach(function(g,gi){(g.gorevler||[]).forEach(function(t,ti){tot++;var m=E.m[gi+'-'+ti];if(m&&(m.ok||m.d!=null||m.y!=null||m.b!=null||m.s!=null))dn++;if(m){D+=+m.d||0;Y+=+m.y||0;B+=+m.b||0}})});return {tot:tot,dn:dn,D:D,Y:Y,B:B,at:E.at}}
-function planPortal(sid){var p=rgS().plans[sid];if(!p||!p.gunler)return null;return {id:p.id||p.date||'',date:p.date,ozet:p.ozet||'',hedefler:p.hedefler||[],ipucu:p.ipucu||'',tavsiyeler:p.tavsiyeler||[],kitaplar:p.kitaplar?{okuma:p.kitaplar.okuma||[],kaynak:[]}:null,gunler:p.gunler.map(function(g){return {gun:g.gun,gorevler:(g.gorevler||[]).map(function(t){return {ders:t.ders,sure:+t.sure||0,is:t.is,tp:t.tp||'',q:t.q||'',ek:t.ek?1:0,kn:t.kn||'',zr:t.zr?1:0}})}}),kl:rgKonPortal(sid,p),teacher:S.set.teacher||'',edr:p.edr||null,lg:S.set.logo&&String(S.set.logo).length<30000?S.set.logo:'',m:(function(){var E=S.plp&&S.plp[sid];return E&&E.id===(p.id||p.date)?E.m:null})()}}
+function planPortal(sid){var p=rgS().plans[sid];if(!p||!p.gunler)return null;return {id:p.id||p.date||'',ts:+p.ts||0,date:p.date,ozet:p.ozet||'',hedefler:p.hedefler||[],ipucu:p.ipucu||'',tavsiyeler:p.tavsiyeler||[],kitaplar:p.kitaplar?{okuma:p.kitaplar.okuma||[],kaynak:[]}:null,gunler:p.gunler.map(function(g){return {gun:g.gun,gorevler:(g.gorevler||[]).map(function(t){return {ders:t.ders,sure:+t.sure||0,is:t.is,tp:t.tp||'',q:t.q||'',ek:t.ek?1:0,kn:t.kn||'',zr:t.zr?1:0}})}}),kl:rgKonPortal(sid,p),teacher:S.set.teacher||'',edr:p.edr||null,lg:S.set.logo&&String(S.set.logo).length<30000?S.set.logo:'',m:(function(){var E=S.plp&&S.plp[sid];return E&&E.id===(p.id||p.date)?E.m:null})()}}
 function planMeta(c,st){return {name:st.name,cls:c.name,no:st.no||'',teacher:S.set.teacherFull||S.set.teacher||'',school:S.set.school||'',logo:S.set.logo||''}}
 function loadPlanPdf(){if(window.SPPlan)return Promise.resolve();return new Promise(function(res,rej){var s=document.createElement('script');s.src='plan_pdf.js?v=20261216b';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 function rgExtraH(sid,p){var h=cpEdH(sid,p),pg=planProg(sid,p),pe=(S.portal||{})[sid];
@@ -3165,7 +3165,7 @@ function cpEdH(sid,p){var ed=cpEdOf(sid,p);if(!ed)return '';var L=[];
 function cpEdApply(sid,ok){var c=rgCC(),p=c&&rgS().plans[sid],ed=p&&cpEdOf(sid,p);if(!ed)return;var ne=document.getElementById('cpEdNot'),not=ne?ne.value.trim().slice(0,160):'';
   if(ok){Object.keys(ed.s||{}).forEach(function(k){var a=k.split('-'),gd=p.gunler[+a[0]],t=gd&&gd.gorevler[+a[1]];if(t)t.sure=Math.max(5,Math.min(240,+ed.s[k]||t.sure))});
     (ed.a||[]).forEach(function(t){var gd=p.gunler[+t.g];if(!gd)return;gd.gorevler=gd.gorevler||[];gd.gorevler.push({ders:String(t.ders||'Ders').slice(0,30),sure:Math.max(5,Math.min(240,+t.sure||20)),is:String(t.is||'').slice(0,120),tp:['soru','konu','kitap','deneme'].indexOf(t.tp)>=0?t.tp:'konu',q:+t.q>0?Math.min(300,+t.q):'',ek:1})})}
-  p.edr={at:ed.at,st:ok?'ok':'no',not:not};save();portalSoon();renderView();toast(ok?'✓ Öneri programa eklendi · öğrencinin sayfası birkaç saniye içinde güncellenir':'Öneri reddedildi · öğrenciye bildirildi')}
+  p.edr={at:ed.at,st:ok?'ok':'no',not:not};p.ts=Date.now();save();portalSoon();renderView();toast(ok?'✓ Öneri programa eklendi · öğrencinin sayfası birkaç saniye içinde güncellenir':'Öneri reddedildi · öğrenciye bildirildi')}
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-a="cpRef"],[data-a="cpEdOk"],[data-a="cpEdNo"]');if(!b)return;var a=b.dataset.a;
   if(a==='cpRef'){var c=rgCC();if(!c)return;b.disabled=true;b.textContent='Alınıyor…';planPull(c,true).then(function(){renderView();toast('İşaretlemeler güncellendi')});return}
   cpEdApply(b.dataset.sid,a==='cpEdOk')});
@@ -4565,9 +4565,10 @@ function pkPortal(sid){var k=S.pk,m=S.pkm&&S.pkm[sid];if(!k||!k.room||!m)return 
 function ptHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h>>>0)}
 var ptTm=null,ptBusy=false,ptAgain=false;
 function portalSoon(){if(!ptOn())return;clearTimeout(ptTm);ptTm=setTimeout(portalSync,12000)}
-async function portalSync(force){if(!ptOn())return;if(ptBusy){ptAgain=true;return}ptBusy=true;var n=0;
+async function portalSync(force){if(!ptOn())return;if(!CLOUDOK){/* bulut verisi birleşmeden bu cihazın eski verisi sayfalara yazılmasın */clearTimeout(ptTm);ptTm=setTimeout(portalSync,20000);if(force)toast('Bulut verisi henüz yüklenmedi; birazdan otomatik güncellenecek');return 0}if(ptBusy){ptAgain=true;return}ptBusy=true;var n=0;
   try{try{await avPull()}catch(x){}try{await bkPull()}catch(x){}var db=await claude.use('db'),user=await claude.use('user');if(!db||!user)throw 0;var uid=await user.id();if(!uid)throw 0;var P=ptS();
     for(var sid in P){var e=P[sid];if(!e||!(e.v||e.o))continue;var d=portalData(sid);if(!d){continue}var js=JSON.stringify(d),h=ptHash(js);if(!force&&e.h===h)continue;
+      try{var rid=(e.o&&e.o.id)||(e.v&&e.v.id),ex=await db.collection('portal').doc(rid).get();if(ex.exists){var xd=JSON.parse((ex.data()||{}).d||'{}'),xc=xd.cp,lt=d.cp?+d.cp.ts||0:-1;if(xc&&xc.gunler&&(+xc.ts||0)>lt){d.cp=xc;if(xd.cpq&&!d.cpq)d.cpq=xd.cpq;js=JSON.stringify(d);console.warn('[portal] sunucudaki daha yeni program korundu',sid)}}}catch(x){}
       for(var r of ['v','o']){if(e[r]&&e[r].id){var pdoc={owner:uid,role:r,d:js,at:Date.now()};if(d.club)pdoc.k=1;await db.collection('portal').doc(e[r].id).set(pdoc);n++}}e.h=h;e.at=Date.now()}
     if(n)ptSaveQuiet()}
   catch(er){if(er)console.warn('portal',er);if(force)toast('Veli sayfaları güncellenemedi · Firestore kurallarını kontrol edin')}
