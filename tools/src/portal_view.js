@@ -642,7 +642,7 @@ export function cpInit(box, cp, veli, io, meta) {
     if (KS && !ED) h += sheetH();
     if (RQC && !ED) h += `<div class="pp-c pp-span">${RQC.prefH()}</div>`;
     if ((cp.tavsiyeler || []).length) h += `<div class="pp-c pp-cpx t1"><b>💜 ${veli ? 'Öğretmenin tavsiyeleri' : 'Sana özel tavsiyeler'}</b>${cp.tavsiyeler.map(x => `<span>${es(x)}</span>`).join('')}</div>`;
-    const kb = cp.kitaplar; if (kb && ((kb.okuma || []).length || (kb.kaynak || []).length)) h += `<div class="pp-c pp-cpx t2"><b>📚 Kitap önerileri</b>${(kb.okuma || []).map(x => `<span>📖 ${es(x)}</span>`).join('')}${(kb.kaynak || []).map(x => `<span>📘 ${es(x)}</span>`).join('')}</div>`;
+    const kb = cp.kitaplar; if (kb && (kb.okuma || []).length) h += `<div class="pp-c pp-cpx t2"><b>📚 Okuma önerileri</b>${(kb.okuma || []).map(x => `<span>📖 ${es(x)}</span>`).join('')}</div>`;
     if (cp.ipucu) h += `<div class="pp-c pp-cpx t3"><b>💡 İpucu</b><span>${es(cp.ipucu)}</span></div>`;
     box.innerHTML = h;
     const tsel = box.querySelector('#cpaT'), dsel = box.querySelector('#cpaD'); if (tsel && dsel) { const sync = () => { const ql = box.querySelector('#cpaQl'); if (ql) ql.style.display = tsel.value === 'soru' ? '' : 'none'; }; dsel.onchange = () => { if (/kitap/i.test(dsel.value)) tsel.value = 'kitap'; sync(); }; tsel.onchange = sync; sync(); }
@@ -669,7 +669,7 @@ export function cpInit(box, cp, veli, io, meta) {
       keepNote(); const tp = v('#cpaT'), q = tp === 'soru' ? Math.max(0, Math.min(300, parseInt(v('#cpaQ'), 10) || 0)) : 0;
       ED.a.push({ g: day, ders: v('#cpaD') || 'Diğer', tp: tp === 'kitap' || tp === 'konu' ? tp : 'soru', is, sure: Math.max(5, Math.min(180, parseInt(v('#cpaS'), 10) || 20)), q: q || '' }); addOpen = false; draw(); return; }
     if (ED && a === 'send') { keepNote(); if (!edCount(ED)) return; S.ed = { at: Date.now(), s: ED.s, a: ED.a, n: String(ED.n || '').trim() }; ED = null; addOpen = false; persist(); draw(); return; }
-    if (a === 'pdf') { b.disabled = true; b.textContent = 'Hazırlanıyor…'; try { if (!window.SPPlan) await new Promise((r, j) => { const s = document.createElement('script'); s.src = 'plan_pdf.js?v=20261216a'; s.onload = r; s.onerror = j; document.head.appendChild(s); });
+    if (a === 'pdf') { b.disabled = true; b.textContent = 'Hazırlanıyor…'; try { if (!window.SPPlan) await new Promise((r, j) => { const s = document.createElement('script'); s.src = 'plan_pdf.js?v=20261216b'; s.onload = r; s.onerror = j; document.head.appendChild(s); });
       const r = await window.SPPlan.pdf([{ plan: cp, meta: meta || {} }], false), u = URL.createObjectURL(r.blob), ln = document.createElement('a'); ln.href = u; ln.download = 'calisma_programi.pdf'; document.body.appendChild(ln); ln.click(); ln.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { console.warn(e); alert('PDF hazırlanamadı. İnternet bağlantınızı kontrol edin.'); }
       b.disabled = false; b.textContent = '⬇ PDF'; }
   };

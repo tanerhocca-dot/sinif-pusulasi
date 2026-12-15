@@ -173,10 +173,10 @@
     var tv = (plan.tavsiyeler || []).slice(0, 4), X0 = box(0, 'Sana özel tavsiyeler', '✦', '#FFFFFF'), yy = sy + 58 + bl + 8;
     if (!tv.length) tv = ['Programı düzenli uygula; her akşam yarının görevlerine göz at.'];
     tv.forEach(function (t) { x.font = '500 ' + bf + 'px ' + F; var L = lines(x, strip(t), sw - 104, 2); if (yy + (L.length - 1) * bl > sy + bh5 - 22) return; x.beginPath(); x.arc(X0 + 48, yy - bf * .32, 7, 0, 7); if (!bw) { x.fillStyle = G2; x.fill(); } else { x.fillStyle = '#000'; x.fill(); } x.fillStyle = K; L.forEach(function (l, i) { x.fillText(l, X0 + 72, yy + i * bl); }); yy += L.length * bl + 8; });
-    var kb = plan.kitaplar || {}, X1 = box(1, 'Kitap önerileri', '❖', CREAM); yy = sy + 58 + bl + 6;
-    var ok = (kb.okuma || []).slice(0, dense ? 2 : 3), ks = (kb.kaynak || []).slice(0, dense ? 1 : 2);
+    var kb = plan.kitaplar || {}, X1 = box(1, 'Okuma önerileri', '❖', CREAM); yy = sy + 58 + bl + 6;
+    var ok = (kb.okuma || []).slice(0, dense ? 3 : 4);
     function kline(lab, L, def) { if (yy > sy + bh5 - 20) return; x.fillStyle = M; x.font = '700 25px ' + F; x.fillText(lab, X1 + 40, yy); var lw2 = x.measureText(lab).width + 18; x.fillStyle = K; x.font = '600 ' + (bf - 2) + 'px ' + F; (L.length ? L : [def]).forEach(function (t) { if (yy > sy + bh5 - 20) return; x.fillText(lines(x, strip(t), sw - 76 - lw2, 1)[0], X1 + 40 + lw2, yy); yy += bl - 2; }); yy += 6; }
-    kline('OKUMA', ok, 'Öğretmeninin önerdiği bir kitap'); kline('KAYNAK', ks, 'Okulda kullandığın kaynaklar');
+    kline('OKUMA', ok, 'Öğretmeninin önerdiği bir kitap');
     var X2 = box(2, 'İpucu', '!', '#FFFFFF', bw ? '' : GOLD); x.fillStyle = K; x.font = '500 ' + bf + 'px ' + F;
     lines(x, strip(plan.ipucu || 'Kısa molalarla düzenli çalış; her gün aynı saatte başlamak alışkanlık kazandırır.'), sw - 76, dense ? 2 : 3).forEach(function (l, i) { x.fillText(l, X2 + 40, sy + 58 + bl + 6 + i * bl); });
     var sgy = sy + bh5 - 52, s3 = (sw - 80 - 40) / 3;
