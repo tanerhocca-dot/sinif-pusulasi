@@ -539,7 +539,8 @@ function cpReq(cpq, io, base, redraw) {
     ${chips('blk', [[20, '20 dk'], [25, '25 dk'], [30, '30 dk'], [40, '40 dk'], [50, '50 dk']], 0, 'Ara vermeden kaç dakika odaklanabiliyorsun? (blok süresi)')}
     ${chips('off', RQG.map((g, i) => [i, g]), 1, 'Hangi günler dinlenmek istersin?')}
     ${chips('zor', RQD.map(d => [d, d.split(' ')[0]]), 1, 'En çok zorlandığın dersler (daha çok yer verilir)')}
-    ${chips('rd', [[0, 'Yok'], [15, '15 dk'], [20, '20 dk'], [30, '30 dk']], 0, 'Her gün kitap okumaya kaç dakika?')}
+    ${chips('rd', [[20, '20 dk'], [30, '30 dk'], [45, '45 dk']], 0, 'Her gün kitap okumaya kaç dakika? (en az 20 dk)')}
+    <label class="pp-rqoto zr"><i class="pp-rqlock" aria-label="Seçili, zorunlu">✓</i> <span><b>📖 Her gün paragraf sorusu çöz <em>zorunlu</em></b><small>Programına her gün paragraf görevi eklenir; soru sayısını öğretmenin senin için belirler.</small></span></label>
     <label class="pp-rqoto"><input type="checkbox" id="rqOto"${F.oto ? ' checked' : ''}> <span><b>Her pazartesi yenilensin</b><small>Programın her hafta pazartesi sabahı güncellenir.</small></span></label>
     <textarea id="rqN" maxlength="140" rows="2" placeholder="Öğretmenine eklemek istediğin bir şey var mı? (isteğe bağlı)">${es(F.n || '')}</textarea>
     ${msg ? `<p class="pp-rqerr">${es(msg)}</p>` : ''}<div class="pp-cpadb"><button data-cp="rqgo"${busy ? ' disabled' : ''}>${busy ? 'Gönderiliyor…' : '✨ Programımı iste'}</button>${RQ || base().has ? '<button data-cp="rqx" class="g">Vazgeç</button>' : ''}</div></div>`;
@@ -556,12 +557,12 @@ function cpReq(cpq, io, base, redraw) {
     prefH,
     rq: () => RQ,
     click: async (b, a, box) => {
-      if (a === 'rqed') { F = Object.assign({ wd: 60, we: 90, blk: 30, off: [6], zor: [], rd: 20, oto: true, n: '' }, RQ || {}); msg = ''; redraw(); const e = box.querySelector('.pp-rqform'); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); return true; }
+      if (a === 'rqed') { F = Object.assign({ wd: 60, we: 90, blk: 30, off: [6], zor: [], rd: 20, oto: true, n: '' }, RQ || {}); if (!(F.rd >= 20)) F.rd = 20; msg = ''; redraw(); const e = box.querySelector('.pp-rqform'); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); return true; }
       if (a === 'rqx') { F = null; redraw(); return true; }
       if (a === 'rqv' && F) { const f = b.dataset.f, v = /^(wd|we|blk|rd|off)$/.test(f) ? +b.dataset.v : b.dataset.v; keep(box);
         if (b.dataset.m === '1') { const L = F[f] = (F[f] || []).slice(), i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v); if (f === 'off' && L.length > 5) L.shift(); } else F[f] = v; redraw(); return true; }
       if (a === 'rqgo' && F && !busy) { keep(box); if (!io) { msg = 'Göndermek için internet bağlantısı gerekiyor.'; redraw(); return true; }
-        const prev = RQ; RQ = { at: Date.now(), wd: +F.wd || 0, we: +F.we || 0, blk: +F.blk || 30, off: (F.off || []).map(Number), zor: (F.zor || []).slice(0, 6), rd: +F.rd || 0, oto: !!F.oto, n: String(F.n || '').trim().slice(0, 140) };
+        const prev = RQ; RQ = { at: Date.now(), wd: +F.wd || 0, we: +F.we || 0, blk: +F.blk || 30, off: (F.off || []).map(Number), zor: (F.zor || []).slice(0, 6), rd: Math.max(20, +F.rd || 20), par: 1, oto: !!F.oto, n: String(F.n || '').trim().slice(0, 140) };
         busy = 1; redraw(); try { await send(); rqStore(RQ); F = null; msg = ''; } catch (e) { console.warn('talep', e); RQ = prev; msg = /permission/i.test(String(e && (e.code || e.message))) ? 'Talep gönderilemedi (izin). Öğretmenine haber ver.' : 'Talep gönderilemedi; internetini kontrol edip yeniden dene.'; }
         busy = 0; redraw(); return true; }
       if (a === 'rqstop' && RQ) { RQ = Object.assign({}, RQ, { oto: false }); rqStore(RQ); try { await send(); } catch (e) {} redraw(); return true; }
@@ -618,7 +619,7 @@ export function cpInit(box, cp, veli, io, meta) {
   const editH = () => { const g = cp.gunler[day] || { gorevler: [] }, O = g.gorevler || [], A = ED.a.map((t, j) => ({ t, j })).filter(x => +x.t.g === day);
     let h = `<div class="pp-cped"><p class="pp-cpedi">✎ Süreleri değiştirebilir, yeni görev ekleyebilirsin. Önerin <b>öğretmeninin onayından sonra</b> programına işlenir.</p>`;
     h += O.map((t, ti) => { const k = day + '-' + ti, c = cpDc(t.ders), v = ED.s[k] != null ? +ED.s[k] : (+t.sure || 0), ch = ED.s[k] != null;
-      return `<div class="pp-cpt1 ed" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span>${ch ? `<small>${+t.sure || 0} dk → ${v} dk</small>` : ''}</div><p>${es(t.is)}</p><div class="pp-stp"><button data-cp="st" data-k="${k}" data-v="-5" aria-label="5 dakika azalt">−</button><b>${v} dk</b><button data-cp="st" data-k="${k}" data-v="5" aria-label="5 dakika artır">+</button></div></div>`; }).join('');
+      return `<div class="pp-cpt1 ed" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span>${ch ? `<small>${+t.sure || 0} dk → ${v} dk</small>` : ''}</div><p>${es(t.is)}</p>${t.zr ? '<small class="pp-cpzr">Zorunlu görev · süre azaltılamaz</small>' : ''}<div class="pp-stp"><button data-cp="st" data-k="${k}" data-v="-5" aria-label="5 dakika azalt"${t.zr && v <= (+t.sure || 0) ? ' disabled' : ''}>−</button><b>${v} dk</b><button data-cp="st" data-k="${k}" data-v="5" aria-label="5 dakika artır">+</button></div></div>`; }).join('');
     h += A.map(x => { const c = cpDc(x.t.ders); return `<div class="pp-cpt1 ed nw" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(x.t.ders)}</span><small>yeni · ${+x.t.sure || 0} dk</small></div><p>${es(x.t.is)}${x.t.q ? ' (' + (+x.t.q) + ' soru)' : ''}</p><button class="pp-cpdel" data-cp="del" data-j="${x.j}">✕ Çıkar</button></div>`; }).join('');
     if (addOpen) h += `<div class="pp-cpadd"><b>Yeni görev · ${CPG[day]}</b><select id="cpaD">${CPDERS.map(d => `<option>${d}</option>`).join('')}</select><select id="cpaT"><option value="soru">Soru çözme</option><option value="konu">Konu çalışma / tekrar</option><option value="kitap">Kitap okuma</option></select><input id="cpaI" maxlength="80" placeholder="Ne yapacaksın? (ör. Paragraf soruları)"><div class="pp-cpadr"><label>Süre<input id="cpaS" type="number" inputmode="numeric" min="5" max="180" value="20"> dk</label><label id="cpaQl">Soru<input id="cpaQ" type="number" inputmode="numeric" min="0" max="300" placeholder="–"></label></div><div class="pp-cpadb"><button data-cp="addok">Ekle</button><button data-cp="addx" class="g">Vazgeç</button></div></div>`;
     else if (ED.a.length < 8) h += `<button class="pp-cpplus" data-cp="add">＋ ${CPG[day]} gününe görev ekle</button>`;
@@ -636,7 +637,7 @@ export function cpInit(box, cp, veli, io, meta) {
     if (ED) h += editH();
     else { const R = rows(day);
       h += `<div class="pp-cptl">${R.length ? R.map(r => { const t = r.t, c = cpDc(t.ders), m = S.m[r.k] || {}, dn = cpDone(m);
-        return `<div class="pp-cpt1${dn ? ' dn' : ''}${r.pend ? ' pd' : ''}" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span><small>${r.ns != null ? `${+t.sure || 0} → ${+r.ns} dk ⏳` : (+t.sure || 0) + ' dk'}</small></div>${r.pend ? '<em class="pp-cpw8">⏳ Onay bekliyor</em>' : t.ek ? '<em class="pp-cpw8 ok">✎ Senin eklediğin</em>' : ''}<p>${es(t.is)}</p>${knH(t, r.k, m)}${ctlH(t, r.k, m, ro)}</div>`; }).join('') : `<p class="pp-none">Bugün dinlenme günü. Kitabını unutma! 📖</p>`}</div>`; }
+        return `<div class="pp-cpt1${dn ? ' dn' : ''}${r.pend ? ' pd' : ''}" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span><small>${r.ns != null ? `${+t.sure || 0} → ${+r.ns} dk ⏳` : (+t.sure || 0) + ' dk'}</small></div>${r.pend ? '<em class="pp-cpw8">⏳ Onay bekliyor</em>' : t.ek ? '<em class="pp-cpw8 ok">✎ Senin eklediğin</em>' : t.zr ? '<em class="pp-cpw8 zr">⭐ Her gün</em>' : ''}<p>${es(t.is)}</p>${knH(t, r.k, m)}${ctlH(t, r.k, m, ro)}</div>`; }).join('') : `<p class="pp-none">Bugün dinlenme günü. Kitabını unutma! 📖</p>`}</div>`; }
     h += `</div>`;
     if (KS && !ED) h += sheetH();
     if (RQC && !ED) h += `<div class="pp-c pp-span">${RQC.prefH()}</div>`;
@@ -660,7 +661,7 @@ export function cpInit(box, cp, veli, io, meta) {
     if (a === 'ed') { ED = { s: {}, a: [], n: '' }; addOpen = false; draw(); return; }
     if (a === 'edx') { ED = null; addOpen = false; draw(); return; }
     if (a === 'geri') { delete S.ed; persist(); draw(); return; }
-    if (ED && a === 'st') { keepNote(); const k = b.dataset.k, p = k.split('-'), t = ((cp.gunler[+p[0]] || {}).gorevler || [])[+p[1]]; if (!t) return; const v = Math.max(5, Math.min(180, (ED.s[k] != null ? +ED.s[k] : (+t.sure || 0)) + (+b.dataset.v))); if (v === (+t.sure || 0)) delete ED.s[k]; else ED.s[k] = v; draw(); return; }
+    if (ED && a === 'st') { keepNote(); const k = b.dataset.k, p = k.split('-'), t = ((cp.gunler[+p[0]] || {}).gorevler || [])[+p[1]]; if (!t) return; const v = Math.max(t.zr ? (+t.sure || 5) : 5, Math.min(180, (ED.s[k] != null ? +ED.s[k] : (+t.sure || 0)) + (+b.dataset.v))); if (v === (+t.sure || 0)) delete ED.s[k]; else ED.s[k] = v; draw(); return; }
     if (ED && a === 'del') { keepNote(); ED.a.splice(+b.dataset.j, 1); draw(); return; }
     if (ED && a === 'add') { keepNote(); addOpen = true; draw(); const i = box.querySelector('#cpaI'); if (i) i.focus(); return; }
     if (ED && a === 'addx') { keepNote(); addOpen = false; draw(); return; }
@@ -711,7 +712,7 @@ const CPCSS = `#spP .pp-cph{display:flex;align-items:center;gap:12px;text-align:
 #spP .pp-rqform{display:flex;flex-direction:column;gap:12px}#spP .pp-rqh{font-size:17px;font-weight:900}#spP .pp-rqs{font-size:13px;color:#62789B;font-weight:600;margin-top:-6px}
 #spP .pp-rqf>b{display:block;font-size:13.5px;font-weight:900;margin-bottom:6px}#spP .pp-rqf>div{display:flex;flex-wrap:wrap;gap:6px}#spP .pp-rqf button{border:1.5px solid #C9D6EA;background:#fff;border-radius:99px;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:800;color:#25406B;cursor:pointer}#spP .pp-rqf button.on{background:#25406B;border-color:#25406B;color:#fff}
 #spP .pp-rqoto{display:flex;gap:10px;align-items:flex-start;cursor:pointer}#spP .pp-rqoto input{width:20px;height:20px;accent-color:#3D7CC9;margin-top:2px}#spP .pp-rqoto b{display:block;font-size:13.5px;font-weight:900}#spP .pp-rqoto small{display:block;font-size:12px;color:#62789B}
-#spP .pp-rqform textarea{width:100%;box-sizing:border-box;border:1.5px solid #C9D6EA;border-radius:10px;padding:8px 9px;font:inherit;font-size:14px;color:#25406B}#spP .pp-rqerr{margin:0;color:#C4503F;font-weight:800;font-size:13px}#spP .pp-rqsm{font-size:12.5px;color:#4F6A95}`;
+#spP .pp-rqform textarea{width:100%;box-sizing:border-box;border:1.5px solid #C9D6EA;border-radius:10px;padding:8px 9px;font:inherit;font-size:14px;color:#25406B}#spP .pp-rqoto.zr{background:#FFF8E1;border:1.5px solid #F3D17A;border-radius:12px;padding:8px 10px;cursor:default}#spP .pp-rqlock{flex:none;width:20px;height:20px;border-radius:5px;background:#25406B;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px;margin-top:2px}#spP .pp-rqoto.zr em{font-style:normal;font-size:11px;background:#25406B;color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px}#spP .pp-cpzr{display:block;font-size:11.5px;font-weight:800;color:#B9741F;margin-bottom:4px}#spP .pp-cpw8.zr{background:#E3EAF5;color:#25406B}#spP .pp-stp button:disabled{opacity:.35}#spP .pp-rqerr{margin:0;color:#C4503F;font-weight:800;font-size:13px}#spP .pp-rqsm{font-size:12.5px;color:#4F6A95}`;
 
 export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   if (!document.getElementById('ppCpCss')) { const cs = document.createElement('style'); cs.id = 'ppCpCss'; cs.textContent = CPCSS; document.head.appendChild(cs); }
