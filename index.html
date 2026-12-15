@@ -1408,7 +1408,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261211b"></script>
 <script src="oyun.js?v=20261210b"></script>
-<script src="cloud.js?v=20261211e"></script>
+<script src="cloud.js?v=20261215a"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -3126,7 +3126,7 @@ var PLP={at:0,busy:0};
 async function planPull(c,force){if(PLP.busy||!window.SPCloud||!SPCloud.portal)return;if(!force&&Date.now()-PLP.at<120000)return;PLP.busy=1;var n=0;try{var db=await claude.use('db');if(!db)return;S.plp=S.plp||{};
   for(var i=0;i<c.students.length;i++){var st=c.students[i],e=(S.portal||{})[st.id];if(!e||!e.o||!e.o.id)continue;try{var d=await db.collection('planreq').doc(e.o.id).get();if(!d.exists)continue;var x=d.data();if(!x||!(x.at>((S.plp[st.id]||{}).at||0)))continue;var j={};try{j=JSON.parse(x.j||'{}')}catch(er){}S.plp[st.id]={at:x.at,id:j.id||'',m:j.m||{},ed:j.ed&&typeof j.ed==='object'?j.ed:null};rgKonUpd(st.id);n++}catch(er){}}
   if(n){save();portalSoon();if(UI.tab==='classes'&&UI.ht==='ai')renderView()}}catch(e){}finally{PLP.busy=0;PLP.at=Date.now()}}
-function planProg(sid,p){var E=S.plp&&S.plp[sid];if(!E||!p||E.id!==(p.id||p.date))return null;var tot=0,dn=0,D=0,Y=0,B=0;(p.gunler||[]).forEach(function(g,gi){(g.gorevler||[]).forEach(function(t,ti){tot++;var m=E.m[gi+'-'+ti];if(m&&(m.ok||m.d!=null||m.y!=null||m.b!=null))dn++;if(m){D+=+m.d||0;Y+=+m.y||0;B+=+m.b||0}})});return {tot:tot,dn:dn,D:D,Y:Y,B:B,at:E.at}}
+function planProg(sid,p){var E=S.plp&&S.plp[sid];if(!E||!p||E.id!==(p.id||p.date))return null;var tot=0,dn=0,D=0,Y=0,B=0;(p.gunler||[]).forEach(function(g,gi){(g.gorevler||[]).forEach(function(t,ti){tot++;var m=E.m[gi+'-'+ti];if(m&&(m.ok||m.d!=null||m.y!=null||m.b!=null||m.s!=null))dn++;if(m){D+=+m.d||0;Y+=+m.y||0;B+=+m.b||0}})});return {tot:tot,dn:dn,D:D,Y:Y,B:B,at:E.at}}
 function planPortal(sid){var p=rgS().plans[sid];if(!p||!p.gunler)return null;return {id:p.id||p.date||'',date:p.date,ozet:p.ozet||'',hedefler:p.hedefler||[],ipucu:p.ipucu||'',tavsiyeler:p.tavsiyeler||[],kitaplar:p.kitaplar||null,gunler:p.gunler.map(function(g){return {gun:g.gun,gorevler:(g.gorevler||[]).map(function(t){return {ders:t.ders,sure:+t.sure||0,is:t.is,tp:t.tp||'',q:t.q||'',ek:t.ek?1:0,kn:t.kn||''}})}}),kl:rgKonPortal(sid,p),teacher:S.set.teacher||'',edr:p.edr||null,lg:S.set.logo&&String(S.set.logo).length<30000?S.set.logo:'',m:(function(){var E=S.plp&&S.plp[sid];return E&&E.id===(p.id||p.date)?E.m:null})()}}
 function planMeta(c,st){return {name:st.name,cls:c.name,no:st.no||'',teacher:S.set.teacherFull||S.set.teacher||'',school:S.set.school||'',logo:S.set.logo||'icons/icon-192.png'}}
 function loadPlanPdf(){if(window.SPPlan)return Promise.resolve();return new Promise(function(res,rej){var s=document.createElement('script');s.src='plan_pdf.js?v=20261211b';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
@@ -3144,7 +3144,7 @@ function rgExtraH(sid,p){var h=cpEdH(sid,p),pg=planProg(sid,p),pe=(S.portal||{})
 /* --- Haftalık ilerleme özeti + öğrencinin değişiklik önerileri (çalışma programı) --- */
 function cpWk0(d){var x=new Date((d||today())+'T12:00'),w=x.getDay();x.setDate(x.getDate()+(w===6?2:w===0?1:1-w));return x}
 function cpWkState(p){var a=cpWk0(p.date),b=cpWk0(today());return a<b?'old':a>b?'next':'now'}
-function cpDays(sid,p){var E=S.plp&&S.plp[sid],M=E&&E.id===(p.id||p.date)?E.m||{}:{};return (p.gunler||[]).slice(0,7).map(function(g,gi){var T=g.gorevler||[],k=T.filter(function(t,ti){var m=M[gi+'-'+ti];return m&&(m.ok||m.d!=null||m.y!=null||m.b!=null)}).length;return {n:T.length,k:k}})}
+function cpDays(sid,p){var E=S.plp&&S.plp[sid],M=E&&E.id===(p.id||p.date)?E.m||{}:{};return (p.gunler||[]).slice(0,7).map(function(g,gi){var T=g.gorevler||[],k=T.filter(function(t,ti){var m=M[gi+'-'+ti];return m&&(m.ok||m.d!=null||m.y!=null||m.b!=null||m.s!=null)}).length;return {n:T.length,k:k}})}
 function cpEdOf(sid,p){var E=S.plp&&S.plp[sid];if(!E||!E.ed||!p||E.id!==(p.id||p.date))return null;var ed=E.ed;if(!ed.at||(p.edr&&p.edr.at>=ed.at))return null;return ed}
 function cpProgH(c){var g=rgS(),L=c.students.slice().sort(byNo).filter(function(s){return g.plans[s.id]});if(!L.length)return '';
   var R=L.map(function(st){var p=g.plans[st.id],pg=planProg(st.id,p),tot=(p.gunler||[]).reduce(function(a,d){return a+(d.gorevler||[]).length},0),pe=(S.portal||{})[st.id];return {st:st,p:p,pg:pg,tot:tot,dn:pg?pg.dn:0,pc:tot&&pg?Math.round(pg.dn/tot*100):0,lg:!!(pe&&pe.o),ed:cpEdOf(st.id,p),ws:cpWkState(p)}});
@@ -3182,7 +3182,7 @@ function rgKonOf(sid){var g=rgS();return (g.kon&&g.kon[sid])||{}}
 function rgKnM(sid,p,gi,ti){var E=S.plp&&S.plp[sid];if(!E||!p||E.id!==(p.id||p.date))return '';var m=E.m[gi+'-'+ti];return m&&m.kn?String(m.kn):''}
 /* işaretlemelerden her ders için en son çalışılan konu: öğrencinin seçtiği (o) ya da programdaki konuyu bitirdiyse (p) */
 function rgKonUpd(sid){var g=rgS(),p=g.plans[sid],E=S.plp&&S.plp[sid];if(!p||!E||E.id!==(p.id||p.date))return;g.kon=g.kon&&typeof g.kon==='object'?g.kon:{};var K=g.kon[sid]=g.kon[sid]||{},w0=cpWk0(p.date);
-  (p.gunler||[]).forEach(function(gd,gi){(gd.gorevler||[]).forEach(function(t,ti){if(t.tp==='kitap'||t.tp==='deneme')return;var m=E.m[gi+'-'+ti];if(!m)return;var dn=m.ok||m.d!=null||m.y!=null||m.b!=null,kn=m.kn?String(m.kn).slice(0,80):(dn&&t.kn?t.kn:'');if(!kn)return;
+  (p.gunler||[]).forEach(function(gd,gi){(gd.gorevler||[]).forEach(function(t,ti){if(t.tp==='kitap'||t.tp==='deneme')return;var m=E.m[gi+'-'+ti];if(!m)return;var dn=m.ok||m.d!=null||m.y!=null||m.b!=null||m.s!=null,kn=m.kn?String(m.kn).slice(0,80):(dn&&t.kn?t.kn:'');if(!kn)return;
     var d=new Date(w0);d.setDate(w0.getDate()+gi);var ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),z=K[t.ders];if(!z||ds>=z.d)K[t.ders]={kn:kn,d:ds,src:m.kn?'o':'p'}})})}
 function rgKonH(c){var g=rgS(),L=c.students.slice().sort(byNo).filter(function(s){return Object.keys(rgKonOf(s.id)).length});if(!L.length)return '';var DL=[],cnt={};
   L.forEach(function(s){var K=rgKonOf(s.id);Object.keys(K).forEach(function(d){if(DL.indexOf(d)<0)DL.push(d);var c2=cnt[d]=cnt[d]||{};c2[K[d].kn]=(c2[K[d].kn]||0)+1})});
