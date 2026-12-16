@@ -109,21 +109,28 @@ body.spport,html.spport{background:#FFF7D9;overflow:hidden!important}
 #spP .pp-foot{text-align:center;font-size:12px;font-weight:700;color:#5E7598;margin-top:6px}
 #spP .pp-empty{font-size:13.5px;color:#5E7598;font-weight:700}
 @media (max-width:640px){#spP .pp-kp{grid-template-columns:repeat(2,1fr)}#spP .pp-bg{grid-template-columns:1fr}#spP .pp-hero h1{font-size:20px}}
+#spP .ex-ch{margin:6px 0 10px}#spP .ex-ch>b{display:block;font-size:14px;font-weight:800;margin:0 0 4px}
+#spP .pp-gp{display:flex;align-items:center;gap:12px}#spP .pp-gp>span{font-size:30px}#spP .pp-gp b{display:block;font-size:15px;font-weight:900}#spP .pp-gp small{font-size:12.5px;color:#7D786E;font-weight:700}
+#spP .ex-an{margin:12px 0;background:#FBF8F1;border:1.5px solid #E8E2D6;border-radius:16px;padding:12px 14px}#spP .ex-an>b{display:block;font-size:15px;font-weight:900;margin-bottom:6px}
+#spP .ex-an p{display:flex;gap:8px;margin:6px 0;font-size:13.5px;line-height:1.45}#spP .ex-an i{font-style:normal;flex:none}
+#spP .ex-mini{margin:12px 0}#spP .ex-mini>b{display:block;font-size:15px;font-weight:900;margin-bottom:8px}#spP .ex-mini>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#spP .ex-mc{background:#fff;border:1.5px solid #E8E2D6;border-radius:14px;padding:8px 10px}#spP .ex-mc>div{display:flex;justify-content:space-between;align-items:baseline;gap:6px}#spP .ex-mc b{font-size:13px;font-weight:800}#spP .ex-mc em{font-style:normal;font-size:12px;font-weight:900}#spP .ex-mc small{display:block;font-size:11px;color:#7D786E;margin-top:2px}
 `;
 
-function chart(ex, sel) {
-  if (ex.length < 2) return '';
-  const W = 640, H = 190, L = 34, R = 12, T = 14, B = 34;
-  const vals = ex.flatMap(e => [e.t, e.a]).filter(v => v != null);
-  let mx = Math.max(...vals), mn = Math.min(...vals); mx = Math.ceil((mx + 2) / 5) * 5; mn = Math.max(0, Math.floor((mn - 2) / 5) * 5);
-  const x = i => L + i * (W - L - R) / (ex.length - 1), y = v => T + (mx - v) * (H - T - B) / ((mx - mn) || 1);
-  const line = k => ex.map((e, i) => e[k] == null ? '' : (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(e[k]).toFixed(1)).join(' ');
-  let g = '';
-  for (let v = mn; v <= mx; v += Math.max(5, Math.round((mx - mn) / 4 / 5) * 5)) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#EAF2FC"/><text x="${L - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#5E7598">${v}</text>`;
-  const lab = ex.map((e, i) => (i === 0 || i === ex.length - 1 || ex.length <= 6) ? `<text x="${x(i)}" y="${H - 12}" font-size="10.5" text-anchor="${i === 0 ? 'start' : i === ex.length - 1 ? 'end' : 'middle'}" fill="#5E7598">${esc(fd(e.d, { day: 'numeric', month: 'short' }))}</text>` : '').join('');
-  const dots = ex.map((e, i) => e.t == null ? '' : `<g data-ex="${i}" style="cursor:pointer"><circle cx="${x(i)}" cy="${y(e.t)}" r="14" fill="transparent"/>${i === sel ? `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="#FFE08A" stroke-width="10" opacity=".7"/>` : ''}<circle cx="${x(i)}" cy="${y(e.t)}" r="${i === sel ? 7 : 4}" fill="${i === sel ? '#fff' : '#3B7DDD'}" stroke="#3B7DDD" stroke-width="${i === sel ? 3.5 : 0}"/></g>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Toplam net gelişimi">${g}<path d="${line('a')}" fill="none" stroke="#B9C9DF" stroke-width="2" stroke-dasharray="5 4"/><path d="${line('t')}" fill="none" stroke="#3B7DDD" stroke-width="3" stroke-linejoin="round"/>${dots}${lab}</svg>
-  <div class="pp-mut" style="display:flex;gap:14px;margin-top:4px"><span><b style="color:#3B7DDD">━</b> Toplam net</span><span><b style="color:#B9C9DF">┅</b> Sınıf ortalaması</span></div>`;
+/* Deneme bölümü (veli/öğrenci): yalnız puan, toplam net, ders netleri ve D/Y/B. Sıra, yüzdelik ve sınıf ortalaması YOK. */
+function chart(ex, sel, k, title, col) {
+  const pts = ex.map((e, i) => [i, e[k]]).filter(p => p[1] != null); if (pts.length < 2) return '';
+  const W = 640, H = 190, L = 40, R = 14, T = 18, B = 34;
+  const vals = pts.map(p => p[1]); let mx = Math.max(...vals), mn = Math.min(...vals), st = k === 'p' ? 25 : 5;
+  mx = Math.ceil((mx + st / 2) / st) * st; mn = Math.max(0, Math.floor((mn - st / 2) / st) * st); if (mx === mn) mx = mn + st;
+  const x = i => L + i * (W - L - R) / (ex.length - 1), y = v => T + (mx - v) * (H - T - B) / (mx - mn);
+  let g = ''; const step = Math.max(st, Math.round((mx - mn) / 4 / st) * st);
+  for (let v = mn; v <= mx + .01; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#EEE8DC"/><text x="${L - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#7D786E">${v}</text>`;
+  const lab = ex.map((e, i) => (i === 0 || i === ex.length - 1 || ex.length <= 6) ? `<text x="${x(i)}" y="${H - 12}" font-size="10.5" text-anchor="${i === 0 ? 'start' : i === ex.length - 1 ? 'end' : 'middle'}" fill="#7D786E">${esc(fd(e.d, { day: 'numeric', month: 'short' }))}</text>` : '').join('');
+  const path = pts.map((p, j) => (j ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join(' ');
+  const area = path + ` L${x(pts[pts.length - 1][0]).toFixed(1)} ${H - B} L${x(pts[0][0]).toFixed(1)} ${H - B} Z`;
+  const dots = pts.map(p => { const i = p[0], v = p[1], on = i === sel; return `<g data-ex="${i}" style="cursor:pointer"><circle cx="${x(i)}" cy="${y(v)}" r="14" fill="transparent"/>${on ? `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="#FFE08A" stroke-width="10" opacity=".7"/>` : ''}<circle cx="${x(i)}" cy="${y(v)}" r="${on ? 7 : 4}" fill="${on ? '#fff' : col}" stroke="${col}" stroke-width="3"/>${on || ex.length <= 6 ? `<text x="${x(i) + (i === 0 ? -4 : i === ex.length - 1 ? 4 : 0)}" y="${y(v) - 12}" font-size="11.5" font-weight="800" text-anchor="${i === 0 ? 'start' : i === ex.length - 1 ? 'end' : 'middle'}" fill="#1E1D1A">${fmt(v)}</text>` : ''}</g>`; }).join('');
+  return `<div class="ex-ch"><b>${title}</b><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${title}">${g}<path d="${area}" fill="${col}" opacity=".08"/><path d="${path}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>${dots}${lab}</svg></div>`;
 }
 function spark(vals, sel) {
   const pts = vals.map((v, i) => [i, v]).filter(p => p[1] != null); if (pts.length < 2) return '';
@@ -132,36 +139,65 @@ function spark(vals, sel) {
   const s = vals[sel];
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><path d="${pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="#9DBBE6" stroke-width="2"/>${s != null ? `<circle cx="${X(sel)}" cy="${Y(s)}" r="4" fill="#3B7DDD"/>` : ''}</svg>`;
 }
+/* öğrencinin kendi denemelerinden analiz (yalnız kendi verisi) */
+function exAnaliz(ex, sel) {
+  const E = ex.slice(0, sel + 1), cur = E[E.length - 1], first = E[0], prev = E.length > 1 ? E[E.length - 2] : null, L = [];
+  if (!cur) return '';
+  const rate = (e, n) => { const q = e.s.find(z => z.n === n); return q && q.v != null && +q.q ? q.v / q.q : null; };
+  const subs = cur.s.filter(z => z.v != null);
+  if (E.length >= 2 && first.t != null && cur.t != null) { const d = Math.round((cur.t - first.t) * 100) / 100; L.push([d >= 0 ? '📈' : '📉', d >= 0 ? `İlk denemeden bu yana toplam net <b>+${fmt(d)}</b> arttı.` : `İlk denemeye göre toplam net <b>${fmt(d)}</b>. Birlikte toparlayabiliriz.`]); }
+  if (E.length >= 2 && first.p != null && cur.p != null) { const d = Math.round((cur.p - first.p) * 100) / 100; if (Math.abs(d) >= 1) L.push(['🏅', `Puan ilk denemeye göre <b>${d > 0 ? '+' : ''}${fmt(d)}</b> ${d > 0 ? 'yükseldi' : 'değişti'}.`]); }
+  if (prev) {
+    const ch = subs.map(z => { const p2 = prev.s.find(k => k.n === z.n); return p2 && p2.v != null ? { n: z.n, d: Math.round((z.v - p2.v) * 100) / 100 } : null; }).filter(Boolean).sort((a, b) => b.d - a.d);
+    if (ch.length && ch[0].d > 0.3) L.push(['🚀', `Önceki denemeye göre en çok gelişen ders: <b>${esc(ch[0].n)}</b> (+${fmt(ch[0].d)} net).`]);
+    const lo = ch[ch.length - 1]; if (lo && lo.d < -0.3) L.push(['🔎', `<b>${esc(lo.n)}</b> dersinde ${fmt(-lo.d)} net geriledi; bu derse biraz daha zaman ayırmak iyi olur.`]);
+  }
+  const R = subs.map(z => ({ n: z.n, r: rate(cur, z.n) })).filter(z => z.r != null).sort((a, b) => b.r - a.r);
+  if (R.length >= 2) { L.push(['💪', `En güçlü ders: <b>${esc(R[0].n)}</b> (net oranı %${Math.round(Math.max(0, R[0].r) * 100)}).`]); const w = R[R.length - 1]; if (w.r < .6) L.push(['🎯', `Çalışılması gereken ders: <b>${esc(w.n)}</b> (net oranı %${Math.round(Math.max(0, w.r) * 100)}).`]); }
+  const yt = e => e.s.reduce((a, z) => a + (z.y || 0), 0), hasY = e => e.s.some(z => z.d != null);
+  if (prev && hasY(cur) && hasY(prev)) { const a = yt(prev), b = yt(cur); if (b < a) L.push(['✅', `Yanlış sayısı ${a} → <b>${b}</b>: dikkatli okumanın karşılığı!`]); else if (b > a + 2) L.push(['⚠️', `Yanlış sayısı ${a} → <b>${b}</b>. Emin olmadığın soruları boş bırakmak neti korur (3 yanlış 1 doğruyu götürür).`]); }
+  const best = Math.max(...ex.map(z => z.t ?? -1e9)); if (E.length >= 2 && cur.t === best) L.push(['🌟', 'Bu, şimdiye kadarki en yüksek toplam netin!']);
+  if (!L.length) return '';
+  return `<div class="ex-an"><b>🧭 Gelişim analizi</b>${L.map(x => `<p><i>${x[0]}</i><span>${x[1]}</span></p>`).join('')}</div>`;
+}
+function exSubCharts(ex, sel) {
+  if (ex.length < 2) return '';
+  const N = []; ex.forEach(e => e.s.forEach(z => { if (N.indexOf(z.n) < 0) N.push(z.n); }));
+  const box = N.map(n => { const vals = ex.map(e => { const q = e.s.find(z => z.n === n); return q && q.v != null ? q.v : null; }), have = vals.filter(v => v != null); if (have.length < 2) return '';
+    const q = (ex[sel].s.find(z => z.n === n) || {}).q || '', first = have[0], last = have[have.length - 1], d = Math.round((last - first) * 100) / 100;
+    return `<div class="ex-mc"><div><b>${esc(n)}</b><em class="${d > .3 ? 'pp-pos' : d < -.3 ? 'pp-neg' : 'pp-mut'}">${d > .3 ? '▲ +' : d < -.3 ? '▼ ' : '➡ '}${fmt(d)}</em></div>${spark(vals, sel)}<small>${have.map(fmt).join(' → ')}${q ? ' / ' + q : ''}</small></div>`; }).join('');
+  return box ? `<div class="ex-mini"><b>📊 Ders ders gelişim</b><div>${box}</div></div>` : '';
+}
 function examSec(ex, sel) {
   if (!ex.length) return '<h2>📊 Deneme sonuçları</h2><p class="pp-empty">Henüz deneme sonucu yok.</p>';
   const e = ex[sel], pr = sel > 0 ? ex[sel - 1] : null, dt = pr && e.t != null && pr.t != null ? Math.round((e.t - pr.t) * 100) / 100 : null;
-  const diffA = e.a != null && e.t != null ? Math.round((e.t - e.a) * 100) / 100 : null;
+  const dp = pr && e.p != null && pr.p != null ? Math.round((e.p - pr.p) * 100) / 100 : null;
   const best = Math.max(...ex.map(z => z.t ?? -1e9)), isBest = e.t === best && ex.length > 1;
-  const chips = ex.map((z, i) => `<button class="${i === sel ? 'on' : ''}" data-ex="${i}"><b>${esc(z.n)}</b><small>${esc(fd(z.d, { day: 'numeric', month: 'short' }))} · ${fmt(z.t)}</small></button>`).join('');
-  const subs = e.s.filter(s => s.v != null || s.a != null);
-  const scale = s => Math.max(+s.q || 0, s.v || 0, s.a || 0, 1);
+  const chips = ex.map((z, i) => `<button class="${i === sel ? 'on' : ''}" data-ex="${i}"><b>${esc(z.n)}</b><small>${esc(fd(z.d, { day: 'numeric', month: 'short' }))} · ${z.p != null ? fmt(z.p) + ' puan' : fmt(z.t) + ' net'}</small></button>`).join('');
+  const subs = e.s.filter(s => s.v != null);
   const rows = subs.map(s => {
-    const M = scale(s), w = Math.max(0, (s.v || 0) / M * 100), am = s.a != null ? Math.max(0, s.a / M * 100) : null, up = s.v != null && s.a != null ? s.v >= s.a : null;
+    const M = Math.max(+s.q || 0, s.v || 0, 1), w = Math.max(0, (s.v || 0) / M * 100), p2 = pr ? pr.s.find(k => k.n === s.n) : null, dd = p2 && p2.v != null ? Math.round((s.v - p2.v) * 100) / 100 : null;
     const tr = ex.map(z => { const q = z.s.find(k => k.n === s.n); return q ? q.v : null; });
     return `<div class="ex-sr"><div class="ex-sl"><b>${esc(s.n)}</b><small>${s.d != null ? `D ${s.d} · Y ${s.y}${s.q ? ' · B ' + Math.max(0, s.q - s.d - s.y) : ''}` : (s.q ? s.q + ' soru' : '')}</small></div>
-      <div class="ex-sb"><div class="ex-tr"><i class="${up === false ? 'lo' : ''}" style="width:${w}%"></i>${am != null ? `<em style="left:${am}%" title="Sınıf ortalaması ${fmt(s.a)}"></em>` : ''}</div><div class="ex-sv"><b>${fmt(s.v)}</b>${s.q ? `<span>/${s.q}</span>` : ''}<small>ort. ${fmt(s.a)}</small></div></div>
+      <div class="ex-sb"><div class="ex-tr"><i class="${dd != null && dd < -0.3 ? 'lo' : ''}" style="width:${w}%"></i></div><div class="ex-sv"><b>${fmt(s.v)}</b>${s.q ? `<span>/${s.q}</span>` : ''}<small>${dd == null ? 'net' : (dd > 0 ? '▲ +' : dd < 0 ? '▼ ' : '') + fmt(dd)}</small></div></div>
       <div class="ex-sp">${spark(tr, sel)}</div></div>`;
   }).join('');
+  const kD = subs.reduce((a, z) => a + (z.d || 0), 0), kY = subs.reduce((a, z) => a + (z.y || 0), 0), hasDY = subs.some(z => z.d != null);
   return `<h2>📊 Deneme sonuçları <span class="pp-mut" style="margin-left:auto;font-size:13px">${ex.length} deneme</span></h2>
-  ${chart(ex, sel)}
+  ${ex.some(z => z.p != null) ? chart(ex, sel, 'p', '🏅 Puan gelişimi', '#D9822B') : ''}${chart(ex, sel, 't', '📈 Toplam net gelişimi', '#3B7DDD')}
   <div class="ex-chips" role="tablist">${chips}</div>
   <div class="ex-card">
     <div class="ex-hd"><button data-ex="p" ${sel ? '' : 'disabled'} aria-label="Önceki deneme">‹</button><div class="ex-ttl"><b>${esc(e.n)}</b><small>${fd(e.d, { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' })}</small></div><button data-ex="n" ${sel < ex.length - 1 ? '' : 'disabled'} aria-label="Sonraki deneme">›</button></div>
     ${isBest ? '<div class="ex-badge">🌟 Şimdiye kadarki en yüksek net!</div>' : ''}
     <div class="ex-kp">
+      <div><b>${e.p != null ? fmt(e.p) : '—'}</b><small>Puan</small>${dp != null ? `<em class="${dp >= 0 ? 'pp-pos' : 'pp-neg'}">${dp > 0 ? '▲ +' : dp < 0 ? '▼ ' : ''}${fmt(dp)}</em>` : ''}</div>
       <div><b>${fmt(e.t)}</b><small>Toplam net</small>${dt != null ? `<em class="${dt >= 0 ? 'pp-pos' : 'pp-neg'}">${dt > 0 ? '▲ +' : dt < 0 ? '▼ ' : ''}${fmt(dt)} önceki denemeye göre</em>` : '<em class="pp-mut">ilk deneme</em>'}</div>
-      <div><b>${fmt(e.a)}</b><small>Sınıf ortalaması</small>${diffA != null ? `<em class="${diffA >= 0 ? 'pp-pos' : 'pp-neg'}">${diffA >= 0 ? 'ortalamanın ' + fmt(diffA) + ' üstünde' : 'ortalamanın ' + fmt(-diffA) + ' altında'}</em>` : ''}</div>
-      ${e.r ? `<div><b>${e.r}<span>/${e.rn}</span></b><small>Sınıf sırası</small></div>` : ''}
-      <div><b>${e.p != null ? fmt(e.p) : '—'}</b><small>Puan</small></div>
+      ${hasDY ? `<div><b>${kD}</b><small>Doğru</small></div><div><b>${kY}</b><small>Yanlış</small></div>` : ''}
     </div>
-    <div class="ex-lg"><span><i class="k1"></i> Net</span><span><i class="k2"></i> Sınıf ortalaması</span><span><i class="k3"></i> Dersin bütün denemelerdeki seyri</span></div>
+    <div class="ex-lg"><span><i class="k1"></i> Net (soru sayısına göre)</span><span><i class="k3"></i> Dersin bütün denemelerdeki seyri</span></div>
     <div class="ex-subs">${rows || '<p class="pp-empty">Bu deneme için ders netleri girilmemiş.</p>'}</div>
-  </div>`;
+  </div>
+  ${exAnaliz(ex, sel)}${exSubCharts(ex, sel)}`;
 }
 function openAv(cur, save) {
   const o = document.createElement('div'); o.id = 'ppAvO';
@@ -802,7 +838,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   const pkHref = pkLi ? 'kutuphane.html#r=' + encodeURIComponent(D.pk.r) + '&i=' + encodeURIComponent(pkLi) + '&rl=' + (veli ? 'v' : 'o') + '&n=' + encodeURIComponent(veli ? first + ' (veli)' : (D.name || first)) : '';
   const pkSt = pkHref ? pkOpenSt(D.pk.op) : null;
   const pkCard = () => pkHref ? (!pkSt.o ? `<div class="pp-c pp-span pp-pk pp-pkoff"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>🔒 Şu an kapalı · ${esc(pkSt.t)}</small></span></div>` : `<a class="pp-c pp-span pp-pk" href="${pkHref}"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>${veli ? 'Sessiz etüt salonu · çocuğunla birlikte çalış' : 'Sessiz etüt salonu · arkadaşlarınla birlikte çalış'}</small></span><span class="pp-pkg">Gir ›</span></a>`) : '';
-  const body = { cp: () => '<div class="pp-span" id="ppCp"></div>', oz: () => pkCard() + (cpHomeCard(D.cp, veli) || (!veli && D.cpq && D.cpq.on ? `<button class="pp-c pp-span pp-cph" data-go="cp"><span class="pp-cpr" style="--p:0"><b>✨</b></span><span class="pp-cpt"><b>Sana özel çalışma programı</b><small>Süreni söyle, programın hazırlansın · %85’ini bitirene +5 lig puanı</small></span><span class="pp-cpgo">›</span></button>` : '')) + secOz(), od: secOd, nt: secNt, dn: () => '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, oy: () => '<div class="pp-span" id="ppOy"></div>', kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
+  const body = { cp: () => '<div class="pp-span" id="ppCp"></div>', oz: () => pkCard() + (cpHomeCard(D.cp, veli) || (!veli && D.cpq && D.cpq.on ? `<button class="pp-c pp-span pp-cph" data-go="cp"><span class="pp-cpr" style="--p:0"><b>✨</b></span><span class="pp-cpt"><b>Sana özel çalışma programı</b><small>Süreni söyle, programın hazırlansın · %85’ini bitirene +5 lig puanı</small></span><span class="pp-cpgo">›</span></button>` : '')) + secOz(), od: secOd, nt: secNt, dn: () => (D.gp ? `<div class="pp-c t-yl pp-span pp-gp"><span>${D.gp.ld ? '👑' : '👥'}</span><div><b>${D.gp.ld ? (veli ? 'Çocuğunuz ' + D.gp.n + '. grubun başkanı!' : D.gp.n + '. grubun başkanısın!') : (veli ? 'Çocuğunuzun grubu: ' + D.gp.n + '. grup' : 'Grubun: ' + D.gp.n + '. grup')}</b><small>${esc(D.gp.ex)} sonrası sınıf eş seviyeli 4 gruba ayrıldı · grupta ${D.gp.sz} kişi</small></div></div>` : '') + '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, oy: () => '<div class="pp-span" id="ppOy"></div>', kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
   const g2 = PTAB === 'oz' || PTAB === 'nt' || PTAB === 'rz';
   const NBN = nbState(D).n;
   const tb = tabs.map(t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}" aria-current="${t[0] === PTAB ? 'page' : 'false'}">${I(t[1])}<em>${t[2]}</em></button>`).join('');
