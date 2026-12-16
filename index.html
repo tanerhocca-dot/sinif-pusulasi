@@ -1369,7 +1369,7 @@ input.gin.gn{color:#C4503F!important}
 .fb.sup{background:transparent;border:0;box-shadow:none;overflow:visible}.fb.sup img{width:118%;height:118%;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(20,35,65,.45))}
 @media(max-width:599px){#supO .sqtg{grid-template-columns:1fr!important;gap:10px!important}#supO .sqt{display:flex!important;align-items:center;gap:12px;text-align:left;padding:10px 14px!important}#supO .sqt img{width:72px!important;margin:0!important;flex:none}#supO .sqbx{padding:16px!important}}
 </style>
-<link rel="stylesheet" href="mobile.css?v=20261210h">
+<link rel="stylesheet" href="mobile.css?v=20261216a">
 </head>
 <body>
 <noscript><div style="max-width:640px;margin:24px auto;padding:16px;font:16px/1.5 system-ui,sans-serif"><h1>Sınıf Pusulası</h1><p>Öğretmenler için ücretsiz ve reklamsız sınıf yönetimi uygulaması: yoklama, ödev ve kitap okuma takibi, öğrenci ilerlemesi, ödüllendirme ve akıllı tahta araçları. Uygulamayı kullanmak için JavaScript gereklidir.</p><p><a href="hakkinda.html">Sınıf Pusulası hakkında</a></p></div></noscript>
@@ -10423,7 +10423,7 @@ document.addEventListener('change',function(e){var t=e.target;if(!t||t.id!=='fsn
    var w=innerWidth,tb=B.classList.contains('tbon'),sd=w>=700&&!tb,c=false;try{c=localStorage.getItem(KEY)==='1'}catch(e){}
    var was=B.classList.contains('spside');B.classList.toggle('spside',sd);if(was!==sd&&window.__spRender)setTimeout(window.__spRender,0);B.classList.toggle('spsc',sd&&(w<1200||c));
    if(sd){var a=aside();if(nav.parentNode!==a)a.insertBefore(nav,a.firstChild);var hb=hd.getBoundingClientRect();B.style.setProperty('--hdb',Math.round(hb.height)+'px');document.getElementById('spSideT').hidden=w<1200}
-   else if(nav.parentNode!==inn){var R=inn.querySelector('.sptr');R?inn.insertBefore(nav,R):inn.appendChild(nav)}}
+   else if(AS&&nav.parentNode===AS){var R=inn.querySelector('.sptr');R?inn.insertBefore(nav,R):inn.appendChild(nav)}}
  var P='clamp(14px,2.4vw,44px)',st=document.createElement('style');st.textContent=
  '#spSide{display:none}#spCls{display:none}html body.spside #view .hub .hubc{display:none!important}'+
  '@media(min-width:700px){html body.spside header.hd .sptr{flex:1 1 auto!important;min-width:0!important}html body.spside #spCls:not([hidden]){order:-1;display:flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;justify-content:center;overflow-x:auto;scrollbar-width:none;margin:0 14px;padding:4px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}html body.spside #spCls::-webkit-scrollbar{display:none}'+
@@ -10449,6 +10449,6 @@ document.addEventListener('change',function(e){var t=e.target;if(!t||t.id!=='fsn
  new MutationObserver(function(){var a=document.body.classList.contains('tbon'),b=document.body.classList.contains('spside');if(a===b)on()}).observe(document.body,{attributes:true,attributeFilter:['class']});
  setTimeout(on,300);setTimeout(on,1200);setTimeout(on,3000)})();</script>
 
-<script src="mobile.js?v=20261210h"></script>
+<script src="mobile.js?v=20261216a"></script>
 </body>
 </html>
