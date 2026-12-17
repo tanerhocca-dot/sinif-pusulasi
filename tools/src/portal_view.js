@@ -170,7 +170,7 @@ function exSubCharts(ex, sel) {
   return box ? `<div class="ex-mini"><b>📊 Ders ders gelişim</b><div>${box}</div></div>` : '';
 }
 function examSec(ex, sel) {
-  if (!ex.length) return '<h2>📊 Deneme sonuçları</h2><p class="pp-empty">Henüz deneme sonucu yok.</p>';
+  if (!ex.length) return '<h2>📊 Deneme sonuçları</h2><p class="pp-empty">' + (examSec.off ? '🔒 Deneme sonuçları öğretmenin tarafından paylaşıldığında burada görünecek.' : 'Henüz deneme sonucu yok.') + '</p>';
   const e = ex[sel], pr = sel > 0 ? ex[sel - 1] : null, dt = pr && e.t != null && pr.t != null ? Math.round((e.t - pr.t) * 100) / 100 : null;
   const dp = pr && e.p != null && pr.p != null ? Math.round((e.p - pr.p) * 100) / 100 : null;
   const best = Math.max(...ex.map(z => z.t ?? -1e9)), isBest = e.t === best && ex.length > 1;
@@ -859,7 +859,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   const cmClose = () => { const o = el.querySelector('#ppCm'); if (o) o.remove(); el.classList.remove('ppcm'); };
   el.innerHTML = h;
   let sel = ex.length - 1;
-  const drawEx = () => { const box = el.querySelector('#ppEx'); if (!box) return; box.innerHTML = examSec(ex, sel).replace('<h2>📊 Deneme sonuçları', '<h2 class="pp-ch" style="margin-top:2px">' + I('chart') + 'Deneme sonuçları'); const c = box.querySelector('.ex-chips .on'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); };
+  const drawEx = () => { const box = el.querySelector('#ppEx'); if (!box) return; examSec.off = !!D.exoff; box.innerHTML = examSec(ex, sel).replace('<h2>📊 Deneme sonuçları', '<h2 class="pp-ch" style="margin-top:2px">' + I('chart') + 'Deneme sonuçları'); const c = box.querySelector('.ex-chips .on'); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); };
   drawEx();
   if (PTAB === 'kt' && !veli && lib) libInit(el.querySelector('#ppLib'), lib);
   if (PTAB === 'cp') cpInit(el.querySelector('#ppCp'), D.cp, veli, veli ? null : window.SPPlanIO, { name: D.name || '', cls: D.cls || '', teacher: (D.cp && D.cp.teacher) || '', logo: (D.cp && D.cp.lg) || '', cpq: D.cpq || null });
