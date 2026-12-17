@@ -1408,7 +1408,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261216a"></script>
 <script src="oyun.js?v=20261210b"></script>
-<script src="cloud.js?v=20261217a"></script>
+<script src="cloud.js?v=20261217b"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -1596,7 +1596,7 @@ function lsPut(js){try{localStorage.setItem(LS,js);return true}catch(e){try{['sp
 var DEVID=(function(){try{var d=localStorage.getItem('sp-devid');if(!d){d=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('sp-devid',d)}return d}catch(e){return 'x'+Math.random()}})();
 var BASE=null,CUID=null,RW='',SYNCB=false,CLOUDOK=false,CWRT=null;
 /* Sürüm koruması: veri daha yeni bir sürümle yazılmışsa (APPV) bu cihaz buluta ve veli sayfalarına yazmaz; eski APK'nın yeni veriyi bozmasını önler */
-var APPV=20261217;
+var APPV=20261218;
 /* Android uygulaması dosyalarını içinde taşır; mağazadan güncellenmediyse eski kalır. Sitedeki sürüm (surum.json) daha yeniyse bu cihaz buluta ve sayfalara yazmaz. */
 if(window.SP_NATIVE){setTimeout(function(){try{fetch('https://www.sinifpusulasi.com.tr/surum.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&+j.appv>APPV)spOld(j.appv)}).catch(function(){})}catch(e){}},1500)}
 function spOld(av){window.SP_OLD=1;CLOUDOK=false;if(document.getElementById('spOldB'))return;var d=document.createElement('div');d.id='spOldB';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:10px;right:10px;top:10px;z-index:100000;background:#FFF1CC;border:2px solid #E9B949;border-radius:14px;padding:12px 14px;font:600 14px/1.4 system-ui,sans-serif;color:#1E1D1A;box-shadow:0 6px 20px rgba(0,0,0,.15)';d.innerHTML='<b>⚠️ Bu cihazdaki Sınıf Pusulası eski sürüm.</b><br>Verileriniz başka bir cihazda daha yeni sürümle kaydedilmiş. Bozulmasın diye bu cihazdan buluta kayıt yapılmıyor. '+(window.SP_NATIVE?'Android uygulamasının yeni sürümünü kurun.':'Sayfayı yenileyin.')+' <button style="margin-left:6px;border:0;border-radius:10px;padding:6px 12px;background:#1E1D1A;color:#fff;font:inherit;font-weight:800" onclick="location.reload()">Yenile</button>';document.body.appendChild(d)}
@@ -4941,7 +4941,7 @@ function pkPortal(sid){var k=S.pk,m=S.pkm&&S.pkm[sid];if(!k||!k.room||!m)return 
 function ptHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h>>>0)}
 var ptTm=null,ptBusy=false,ptAgain=false;
 function portalSoon(){if(!ptOn())return;clearTimeout(ptTm);ptTm=setTimeout(portalSync,12000)}
-async function portalSync(force){if(!ptOn()||window.SP_OLD)return 0;if(!CLOUDOK){/* bulut verisi birleşmeden bu cihazın eski verisi sayfalara yazılmasın */clearTimeout(ptTm);ptTm=setTimeout(portalSync,20000);if(force)toast('Bulut verisi henüz yüklenmedi; birazdan otomatik güncellenecek');return 0}if(ptBusy){ptAgain=true;return}ptBusy=true;var n=0;
+async function portalSync(force){if(!ptOn()||window.SP_OLD)return 0;if(window.SP_STALE){/* yeni sürüm indi ama bu sekme henüz yenilenmedi: eski kod sayfa yayınlamaz */if(force)toast('✨ Yeni sürüm hazır · önce sayfayı yenileyin');return 0}if(!CLOUDOK){/* bulut verisi birleşmeden bu cihazın eski verisi sayfalara yazılmasın */clearTimeout(ptTm);ptTm=setTimeout(portalSync,20000);if(force)toast('Bulut verisi henüz yüklenmedi; birazdan otomatik güncellenecek');return 0}if(ptBusy){ptAgain=true;return}ptBusy=true;var n=0;
   try{try{await avPull()}catch(x){}try{await bkPull()}catch(x){}var db=await claude.use('db'),user=await claude.use('user');if(!db||!user)throw 0;var uid=await user.id();if(!uid)throw 0;var P=ptS();
     for(var sid in P){var e=P[sid];if(!e||!(e.v||e.o))continue;var d=portalData(sid);if(!d){continue}var js=JSON.stringify(d),h=ptHash(js);if(!force&&e.h===h)continue;
       try{var rid=(e.o&&e.o.id)||(e.v&&e.v.id),ex=await db.collection('portal').doc(rid).get();if(ex.exists&&(+(ex.data()||{}).av||0)>APPV){spOld();break}if(ex.exists){var xd=JSON.parse((ex.data()||{}).d||'{}'),xc=xd.cp,lt=d.cp?+d.cp.ts||0:-1;if(xc&&xc.gunler&&(+xc.ts||0)>lt){d.cp=xc;if(xd.cpq&&!d.cpq)d.cpq=xd.cpq;js=JSON.stringify(d);console.warn('[portal] sunucudaki daha yeni program korundu',sid)}}}catch(x){}

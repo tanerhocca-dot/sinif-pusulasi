@@ -617,8 +617,16 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const idle = () => { const a = document.activeElement; return !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && !document.querySelector('#md:not([hidden]),.lbo,#ppCm'); };
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtrl || reloaded) return; reloaded = true;
     if (document.visibilityState === 'hidden' || (Date.now() - visAt < 15000 && idle())) location.reload();
-    else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') location.reload(); }); });
+    else { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') location.reload(); }); stale(); } });
+  /* Sürekli açık ve görünür kalan sekme (ör. sınıftaki akıllı tahta) arka plana hiç geçmediği için eski kodla kalıyordu ve veli/öğrenci
+     sayfalarını eski biçimde yeniden yazıyordu. Yeni sürüm gelince: bu sekme sayfa yayınlamayı bırakır (SP_STALE), küçük bir "Yenile"
+     şeridi çıkar ve 2 dakika dokunulmazsa (tam ekran / pencere / yazı alanı açık değilken) kendiliğinden yenilenir. */
+  let lastAct = Date.now(); ['pointerdown', 'keydown', 'touchstart'].forEach(k => document.addEventListener(k, () => { lastAct = Date.now(); }, { passive: true, capture: true }));
+  const stale = () => { if (window.SP_STALE) return; window.SP_STALE = 1;
+    try { const d = document.createElement('div'); d.id = 'spNewV'; d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:99990;background:#1E1D1A;color:#fff;border-radius:99px;padding:8px 8px 8px 16px;font:700 13.5px system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:92vw'; d.innerHTML = '<span>✨ Yeni sürüm hazır</span><button type="button" style="border:0;border-radius:99px;background:#FFE08A;color:#1E1D1A;font:800 13px system-ui,sans-serif;padding:7px 14px;cursor:pointer">Yenile</button>'; d.querySelector('button').onclick = () => location.reload(); document.body.appendChild(d); } catch (e) {}
+    setInterval(() => { if (Date.now() - lastAct > 120000 && idle() && !document.fullscreenElement && !document.querySelector('#gpB')) location.reload(); }, 20000); };
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    setInterval(() => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); }, 600000); /* açık kalan sekme de 10 dakikada bir yeni sürüme bakar */
   }).catch(e => console.warn('sw', e)));
 }
