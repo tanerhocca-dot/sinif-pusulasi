@@ -579,13 +579,20 @@ window.SPCloud = { panel, showLogin, portal: !!(CFG && fs), portalId, renderPort
 
 // ---- veli / öğrenci sayfası ----
 if (PS) {
-  const out = () => { try { localStorage.removeItem(PKEY); localStorage.removeItem(PCACHE); localStorage.removeItem('sp-portal-lib'); } catch (e) {} location.reload(); };
+  const out = () => { try { localStorage.removeItem(PKEY); localStorage.removeItem(PCACHE); localStorage.removeItem('sp-portal-lib'); localStorage.removeItem('sp-pgood'); } catch (e) {} location.reload(); };
   const saveAv = async spec => { await setDoc(doc(fs, 'avreq', PS.id), { av: spec, at: Date.now() }); };
   const lib = { load: async () => { const s = await getDoc(doc(fs, 'bkreq', PS.id)); if (!s.exists()) return null; try { const v = JSON.parse(s.data().j || '[]'); return Array.isArray(v) ? v : null; } catch (e) { return null; } }, save: async L => { await setDoc(doc(fs, 'bkreq', PS.id), { j: JSON.stringify(L), at: Date.now() }); } };
   /* talep (rq) tek belgede durur: talebi henüz yüklememiş bir cihazın kaydı onu silmesin diye kayıttan önce sunucudaki talep korunur */
   let PRQ0 = null, PRQL = false;
   const planIO = { load: async () => { const s = await getDoc(doc(fs, 'planreq', PS.id)); PRQL = true; if (!s.exists()) return null; try { const v = JSON.parse(s.data().j || '{}'); v.at = s.data().at || 0; if (v.rq && v.rq.at) PRQ0 = v.rq; return v; } catch (e) { return null; } }, save: async v => { if (!PRQL) { try { await planIO.load(); } catch (e) {} } if (PRQ0 && (!v.rq || !(v.rq.at >= PRQ0.at))) v = Object.assign({}, v, { rq: PRQ0 }); else if (v.rq && v.rq.at) PRQ0 = v.rq; await setDoc(doc(fs, 'planreq', PS.id), { j: JSON.stringify(v).slice(0, 39000), at: Date.now() }); } };
-  const show = x => { try { const ro = x.role || PS.role, k = ro + '|' + x.at + '|' + (x.d || '').length; if (show.k === k && document.getElementById('spP')) return; show.k = k; window.SPPushCtx = { pid: PS.id, role: ro, owner: x.owner || '' }; window.SPPlanIO = ro === 'o' ? planIO : null; renderPortal(JSON.parse(x.d), ro, x.at, out, refresh, ro === 'o' ? saveAv : null, ro === 'o' ? lib : null); } catch (e) { console.warn(e); } };
+  /* Öğretmenin ESKİ sürümlü bir cihazı (ör. güncellenmemiş Android uygulaması) sayfayı eski biçimde yeniden yazarsa program talebi (cpq)
+     ve Pusula Kütüphanesi (pk) alanları eksik gelir, sekme/kart kaybolur. Daha yeni sürümle yazılmış son hâl bu cihazda saklanır;
+     daha eski sürümle yazılmış belge gelince eksik alanlar oradan tamamlanır (program için aynı korumayı cpKeep yapar). */
+  const good = x => { const D = JSON.parse(x.d), av = +x.av || 0, key = 'sp-pgood'; let G = null; try { G = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {} if (G && G.id !== PS.id) G = null;
+    try { if (!G || av >= G.av) localStorage.setItem(key, JSON.stringify({ id: PS.id, av, at: Date.now(), cpq: D.cpq || null, pk: D.pk || null }));
+      else if (Date.now() - G.at < 21 * 864e5) { if (!D.cpq && G.cpq) D.cpq = G.cpq; if (!D.pk && G.pk) D.pk = G.pk; console.warn('[portal] eski sürümle yazılmış sayfa; eksik alanlar korundu'); } } catch (e) {}
+    return D; };
+  const show = x => { try { const ro = x.role || PS.role, k = ro + '|' + x.at + '|' + (x.d || '').length; if (show.k === k && document.getElementById('spP')) return; show.k = k; window.SPPushCtx = { pid: PS.id, role: ro, owner: x.owner || '' }; window.SPPlanIO = ro === 'o' ? planIO : null; renderPortal(good(x), ro, x.at, out, refresh, ro === 'o' ? saveAv : null, ro === 'o' ? lib : null); } catch (e) { console.warn(e); } };
   const refresh = async () => {
     try {
       const s = await getDoc(doc(fs, 'portal', PS.id));

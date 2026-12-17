@@ -44,7 +44,12 @@ service cloud.firestore {
       allow get: if true;
       allow list: if false;
       allow create: if request.auth != null && request.resource.data.owner == request.auth.uid && member();
-      allow update, delete: if request.auth != null && resource.data.owner == request.auth.uid && member();
+      // Sürüm koruması: sayfa daha yeni bir uygulama sürümüyle (av) yazıldıysa eski sürümlü cihaz (ör. güncellenmemiş
+      // Android uygulaması) üzerine yazamaz; yoksa öğrencinin Program / Kütüphane bölümleri kayboluyordu.
+      allow update: if request.auth != null && resource.data.owner == request.auth.uid && member()
+        && (!('av' in resource.data)
+            || ('av' in request.resource.data && request.resource.data.av >= resource.data.av));
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid && member();
     }
     match /avreq/{id} {
       allow get: if true;

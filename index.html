@@ -1408,7 +1408,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261216a"></script>
 <script src="oyun.js?v=20261210b"></script>
-<script src="cloud.js?v=20261216f"></script>
+<script src="cloud.js?v=20261217a"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -1597,6 +1597,8 @@ var DEVID=(function(){try{var d=localStorage.getItem('sp-devid');if(!d){d=Math.r
 var BASE=null,CUID=null,RW='',SYNCB=false,CLOUDOK=false,CWRT=null;
 /* Sürüm koruması: veri daha yeni bir sürümle yazılmışsa (APPV) bu cihaz buluta ve veli sayfalarına yazmaz; eski APK'nın yeni veriyi bozmasını önler */
 var APPV=20261217;
+/* Android uygulaması dosyalarını içinde taşır; mağazadan güncellenmediyse eski kalır. Sitedeki sürüm (surum.json) daha yeniyse bu cihaz buluta ve sayfalara yazmaz. */
+if(window.SP_NATIVE){setTimeout(function(){try{fetch('https://www.sinifpusulasi.com.tr/surum.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&+j.appv>APPV)spOld(j.appv)}).catch(function(){})}catch(e){}},1500)}
 function spOld(av){window.SP_OLD=1;CLOUDOK=false;if(document.getElementById('spOldB'))return;var d=document.createElement('div');d.id='spOldB';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:10px;right:10px;top:10px;z-index:100000;background:#FFF1CC;border:2px solid #E9B949;border-radius:14px;padding:12px 14px;font:600 14px/1.4 system-ui,sans-serif;color:#1E1D1A;box-shadow:0 6px 20px rgba(0,0,0,.15)';d.innerHTML='<b>⚠️ Bu cihazdaki Sınıf Pusulası eski sürüm.</b><br>Verileriniz başka bir cihazda daha yeni sürümle kaydedilmiş. Bozulmasın diye bu cihazdan buluta kayıt yapılmıyor. '+(window.SP_NATIVE?'Android uygulamasının yeni sürümünü kurun.':'Sayfayı yenileyin.')+' <button style="margin-left:6px;border:0;border-radius:10px;padding:6px 12px;background:#1E1D1A;color:#fff;font:inherit;font-weight:800" onclick="location.reload()">Yenile</button>';document.body.appendChild(d)}
 function noSync(o){var c={};Object.keys(o||{}).forEach(function(k){if(k!=='_sync')c[k]=o[k]});return c}
 function idbOp(mode,fn){return new Promise(function(res){try{var q=indexedDB.open('sp-sync',1);q.onupgradeneeded=function(){q.result.createObjectStore('kv')};q.onsuccess=function(){try{var tx=q.result.transaction('kv',mode),st=tx.objectStore('kv'),r=fn(st);tx.oncomplete=function(){res(r&&r.result)};tx.onerror=function(){res(null)}}catch(e){res(null)}};q.onerror=function(){res(null)}}catch(e){res(null)}})}
