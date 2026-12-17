@@ -570,7 +570,7 @@ function rqStore(r) { try { localStorage.setItem(rqKey(), JSON.stringify(r)); } 
 function cpReq(cpq, io, base, redraw) {
   const es = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let RQ = rqLoad(), F = null, busy = 0, msg = '';
-  const r = cpq && cpq.r, st = () => !RQ ? 'yok' : (!r || r.at < RQ.at) ? 'bek' : r.st === 'no' ? 'red' : 'ok';
+  const r = cpq && cpq.r, st = () => (r && r.st === 'del' && (!RQ || r.at >= RQ.at)) ? 'sil' : !RQ ? 'yok' : (!r || r.at < RQ.at) ? 'bek' : r.st === 'no' ? 'red' : 'ok';
   const chips = (f, L, multi, lab) => `<div class="pp-rqf"><b>${lab}</b><div>${L.map(x => { const v = x[0], on = multi ? (F[f] || []).indexOf(v) >= 0 : F[f] === v; return `<button data-cp="rqv" data-f="${f}" data-v="${es(v)}" data-m="${multi ? 1 : 0}" class="${on ? 'on' : ''}">${es(x[1])}</button>`; }).join('')}</div></div>`;
   const formH = () => `<div class="pp-rqform"><b class="pp-rqh">✨ Programını birlikte kuralım</b><small class="pp-rqs">Birkaç soru: cevaplarına, ödev ve deneme sonuçlarına ve profil anketine göre sana özel haftalık program hazırlanır.</small>
     ${chips('wd', [[30, '30 dk'], [45, '45 dk'], [60, '1 saat'], [90, '1,5 saat'], [120, '2 saat']], 0, 'Okul günleri günde ne kadar çalışabilirsin?')}
@@ -586,6 +586,7 @@ function cpReq(cpq, io, base, redraw) {
   const statH = () => { const t = st();
     if (t === 'bek') return `<div class="pp-cpres wt"><b>⏳ Program talebin öğretmenine iletildi.</b><span>${(window.SPPushCtx && 1) ? 'Hazırlanınca burada görünecek; bildirim açıksa haber veririz.' : ''}</span><span class="pp-rqsm">${es(rqSum(RQ))}</span><button data-cp="rqed">Cevaplarımı değiştir</button></div>`;
     if (t === 'red') return `<div class="pp-cpres no"><b>↩️ Öğretmenin bu talebi onaylamadı.</b>${r.not ? `<span>💬 ${es(r.not)}</span>` : ''}<button data-cp="rqed">Yeniden talep et</button></div>`;
+    if (t === 'sil') return `<div class="pp-cpres no"><b>🗑 Programın kaldırıldı.</b>${r.not ? `<span>💬 ${es(r.not)}</span>` : ''}<button data-cp="rqed">✨ Yeni program talep et</button></div>`;
     return ''; };
   const prefH = () => { const t = st(); if (F) return formH(); if (!RQ || t !== 'ok') return statH() || `<div class="pp-rqcard"><b>⚙️ Program tercihlerim</b><span>Süreni ve zorlandığın dersleri söyle, sana özel program hazırlansın.</span><button data-cp="rqed">✨ Program talep et</button></div>`;
     return `<div class="pp-rqcard"><b>⚙️ Program tercihlerim</b><span>${es(rqSum(RQ))}</span><span>${RQ.oto ? '🔁 Her pazartesi 08.30’da yenilenir.' : 'Otomatik yenileme kapalı.'}</span><div class="pp-cpadb"><button data-cp="rqed">Değiştir / yeni program iste</button>${RQ.oto ? '<button data-cp="rqstop" class="g">Yenilemeyi durdur</button>' : ''}</div></div>`; };
@@ -760,6 +761,8 @@ function cpKeep(D) {
     const pid = (window.SPPushCtx && window.SPPushCtx.pid) || '', key = 'sp-cpc-' + pid; if (!pid || !D) return D;
     let C = null; try { C = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
     const cur = D.cp && D.cp.gunler ? D.cp : null, cts = cp => (cp && +cp.ts) || 0;
+    /* öğretmen programı kaldırdıysa (cpx) bu cihazda saklanan eski program geri getirilmez */
+    if (!cur && D.cpx && C && C.cp && cts(C.cp) <= D.cpx.at) { localStorage.removeItem(key); return D; }
     const fresh = cp => { if (!cp || !cp.date) return false; const w = cpWeek(cp.date), end = new Date(w[6]); end.setDate(end.getDate() + 7); return end >= new Date(); };
     if (cur && (!C || !C.cp || cts(cur) >= cts(C.cp) || (cur.id && C.cp.id === cur.id))) { localStorage.setItem(key, JSON.stringify({ cp: cur, at: Date.now() })); return D; }
     if (C && C.cp && C.cp.gunler && fresh(C.cp) && (!cur || cts(C.cp) > cts(cur))) { const keepM = cur && cur.id === C.cp.id ? cur.m : C.cp.m; return Object.assign({}, D, { cp: Object.assign({}, C.cp, keepM ? { m: keepM } : {}) }); }
