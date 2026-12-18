@@ -671,11 +671,14 @@ export function cpInit(box, cp, veli, io, meta) {
     if (!veli && cp.edr && S.edSeen !== cp.edr.at) h += `<div class="pp-cpres ${cp.edr.st === 'ok' ? 'ok' : 'no'}"><b>${cp.edr.st === 'ok' ? '✅ Öğretmenin önerini onayladı; programın güncellendi.' : '↩️ Öğretmenin önerini bu kez onaylamadı.'}</b>${cp.edr.not ? `<span>💬 ${es(cp.edr.not)}</span>` : ''}<button data-cp="resx" aria-label="Kapat">Tamam</button></div>`;
     if (!veli && S.ed && !ED) h += `<div class="pp-cpres wt"><b>⏳ Değişiklik önerin (${edCount(S.ed)}) öğretmeninin onayını bekliyor.</b><span>Yeni görevlerini şimdiden yapıp işaretleyebilirsin.</span><button data-cp="geri">Geri çek</button></div>`;
     if (cp.ozet) h += `<p class="pp-cpoz"><b>${es(gen(cp.teacher))} notu</b>${es(cp.ozet)}</p>`;
+    const MS = (cp.ms || []).filter(x => x && (x.e || x.t)), MG = MS.filter(x => !(x.g >= 0)), MD = MS.filter(x => +x.g === day);
+    if (MG.length) h += `<div class="pp-cpms">${MG.slice(-4).reverse().map((x, i) => `<div class="pp-cpm1" style="--i:${i}"><em>${es(x.e || '💌')}</em><span><b>${x.t ? es(x.t) : (veli ? 'Öğretmenden bir motivasyon' : 'Öğretmeninden sana')}</b><small>💌 ${es(cp.teacher || 'Öğretmen')}</small></span></div>`).join('')}</div>`;
     if ((cp.hedefler || []).length) h += `<div class="pp-cphd2">${cp.hedefler.map(x => `<span>🎯 ${es(x)}</span>`).join('')}</div>`;
-    h += `<div class="pp-cpdays">${cp.gunler.map((d, i) => { const R = rows(i), n = R.length, k = R.filter(r => cpDone(S.m[r.k])).length; return `<button data-cp="d" data-i="${i}" class="${i === day ? 'on' : ''}${n && k === n ? ' ok' : ''}"><b>${CPG[i]}</b><small>${wk[i].getDate()}</small><i>${n ? k + '/' + n : '—'}</i></button>`; }).join('')}</div>`;
+    h += `<div class="pp-cpdays">${cp.gunler.map((d, i) => { const R = rows(i), n = R.length, k = R.filter(r => cpDone(S.m[r.k])).length; const me = MS.filter(x => +x.g === i).slice(-1)[0]; return `<button data-cp="d" data-i="${i}" class="${i === day ? 'on' : ''}${n && k === n ? ' ok' : ''}">${me ? `<span class="pp-cpde">${es(me.e || '💌')}</span>` : ''}<b>${CPG[i]}</b><small>${wk[i].getDate()}</small><i>${n ? k + '/' + n : '—'}</i></button>`; }).join('')}</div>`;
     if (!veli && io && !ED && !S.ed) h += `<button class="pp-cpedb" data-cp="ed">✎ Programımı düzenle</button>`;
     if (ED) h += editH();
     else { const R = rows(day);
+      if (MD.length) h += MD.slice(-2).map(x => `<div class="pp-cpm1 dy"><em>${es(x.e || '💌')}</em><span><b>${x.t ? es(x.t) : 'Bugün için bir motivasyon!'}</b><small>💌 ${es(CPG[day])} · ${es(cp.teacher || 'Öğretmen')}</small></span></div>`).join('');
       h += `<div class="pp-cptl">${R.length ? R.map(r => { const t = r.t, c = cpDc(t.ders), m = S.m[r.k] || {}, dn = cpDone(m);
         return `<div class="pp-cpt1${dn ? ' dn' : ''}${r.pend ? ' pd' : ''}" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span><small>${r.ns != null ? `${+t.sure || 0} → ${+r.ns} dk ⏳` : (+t.sure || 0) + ' dk'}</small></div>${r.pend ? '<em class="pp-cpw8">⏳ Onay bekliyor</em>' : t.ek ? '<em class="pp-cpw8 ok">✎ Senin eklediğin</em>' : t.kp ? '<em class="pp-cpw8 ok">🔒 Tamamlandı · önceki programından</em>' : t.zr ? '<em class="pp-cpw8 zr">⭐ Her gün</em>' : ''}<p>${es(t.is)}</p>${t.kp ? '' : knH(t, r.k, m)}${ctlH(t, r.k, m, t.kp ? ' disabled' : ro)}</div>`; }).join('') : `<p class="pp-none">Bugün dinlenme günü. Kitabını unutma! 📖</p>`}</div>`; }
     h += `</div>`;
@@ -752,7 +755,15 @@ const CPCSS = `#spP .pp-cph{display:flex;align-items:center;gap:12px;text-align:
 #spP .pp-rqform{display:flex;flex-direction:column;gap:12px}#spP .pp-rqh{font-size:17px;font-weight:900}#spP .pp-rqs{font-size:13px;color:#62789B;font-weight:600;margin-top:-6px}
 #spP .pp-rqf>b{display:block;font-size:13.5px;font-weight:900;margin-bottom:6px}#spP .pp-rqf>div{display:flex;flex-wrap:wrap;gap:6px}#spP .pp-rqf button{border:1.5px solid #C9D6EA;background:#fff;border-radius:99px;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:800;color:#25406B;cursor:pointer}#spP .pp-rqf button.on{background:#25406B;border-color:#25406B;color:#fff}
 #spP .pp-rqoto{display:flex;gap:10px;align-items:flex-start;cursor:pointer}#spP .pp-rqoto input{width:20px;height:20px;accent-color:#3D7CC9;margin-top:2px}#spP .pp-rqoto b{display:block;font-size:13.5px;font-weight:900}#spP .pp-rqoto small{display:block;font-size:12px;color:#62789B}
-#spP .pp-rqform textarea{width:100%;box-sizing:border-box;border:1.5px solid #C9D6EA;border-radius:10px;padding:8px 9px;font:inherit;font-size:14px;color:#25406B}#spP .pp-rqoto.zr{background:#FFF8E1;border:1.5px solid #F3D17A;border-radius:12px;padding:8px 10px;cursor:default}#spP .pp-rqlock{flex:none;width:20px;height:20px;border-radius:5px;background:#25406B;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px;margin-top:2px}#spP .pp-rqoto.zr em{font-style:normal;font-size:11px;background:#25406B;color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px}#spP .pp-cpzr{display:block;font-size:11.5px;font-weight:800;color:#B9741F;margin-bottom:4px}#spP .pp-cpw8.zr{background:#E3EAF5;color:#25406B}#spP .pp-stp button:disabled{opacity:.35}#spP .pp-rqerr{margin:0;color:#C4503F;font-weight:800;font-size:13px}#spP .pp-rqsm{font-size:12.5px;color:#4F6A95}`;
+#spP .pp-rqform textarea{width:100%;box-sizing:border-box;border:1.5px solid #C9D6EA;border-radius:10px;padding:8px 9px;font:inherit;font-size:14px;color:#25406B}#spP .pp-rqoto.zr{background:#FFF8E1;border:1.5px solid #F3D17A;border-radius:12px;padding:8px 10px;cursor:default}#spP .pp-rqlock{flex:none;width:20px;height:20px;border-radius:5px;background:#25406B;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px;margin-top:2px}#spP .pp-rqoto.zr em{font-style:normal;font-size:11px;background:#25406B;color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px}#spP .pp-cpzr{display:block;font-size:11.5px;font-weight:800;color:#B9741F;margin-bottom:4px}#spP .pp-cpw8.zr{background:#E3EAF5;color:#25406B}#spP .pp-stp button:disabled{opacity:.35}#spP .pp-rqerr{margin:0;color:#C4503F;font-weight:800;font-size:13px}#spP .pp-rqsm{font-size:12.5px;color:#4F6A95}
+#spP .pp-cpdays button{position:relative}#spP .pp-cpde{position:absolute;top:-9px;right:-5px;font-size:16px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15));animation:ppPop .5s cubic-bezier(.3,1.6,.5,1) both}
+#spP .pp-cpms{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+#spP .pp-cpm1{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:18px;background:linear-gradient(135deg,#FFFBEF,#FFEFC2);border:1px solid rgba(233,180,60,.35);animation:ppMsg .55s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--i,0)*90ms)}
+#spP .pp-cpm1.dy{margin:6px 0 10px;background:linear-gradient(135deg,#F3F8FF,#E4EEFF);border-color:rgba(61,124,201,.25)}
+#spP .pp-cpm1 em{font-style:normal;font-size:30px;line-height:1;animation:ppWig 2.4s ease-in-out infinite;display:inline-block}
+#spP .pp-cpm1 span{display:flex;flex-direction:column;min-width:0}#spP .pp-cpm1 b{font-weight:700;font-size:15px;color:#1E1D1A;line-height:1.3}#spP .pp-cpm1 small{font-size:11.5px;font-weight:600;color:#7D786E;margin-top:2px}
+@keyframes ppMsg{from{opacity:0;transform:translateY(8px) scale(.97)}}@keyframes ppPop{from{transform:scale(0)}}@keyframes ppWig{0%,70%,100%{transform:rotate(0)}80%{transform:rotate(-12deg) scale(1.1)}90%{transform:rotate(10deg)}}
+@media(prefers-reduced-motion:reduce){#spP .pp-cpm1,#spP .pp-cpm1 em,#spP .pp-cpde{animation:none}}`;
 
 /* Programın kararlılığı: son görülen program bu cihazda saklanır. Gelen sayfada program yoksa ya da daha eskiyse
    (eski bir cihazın yazdığı sayfa, yarım kalan yükleme) program kaybolmaz; hafta geçince saklanan kopya kullanılmaz. */
@@ -769,6 +780,28 @@ function cpKeep(D) {
     if (cur) localStorage.setItem(key, JSON.stringify({ cp: cur, at: Date.now() }));
   } catch (e) {}
   return D;
+}
+/* Öğretmen duyurusu: öğrenci sayfası açılınca üstte 5 sn yüzen balon (sayfa her açılışta bir kez) */
+let ANN_DONE = false;
+function annShow(L) {
+  if (ANN_DONE) return; ANN_DONE = true;
+  const now = Date.now(), Q = (L || []).filter(x => x && x.t && (x.u || 0) > now).sort((a, b) => (b.at || 0) - (a.at || 0));
+  if (!Q.length) return;
+  if (!document.getElementById('spAnnCss')) { const c = document.createElement('style'); c.id = 'spAnnCss'; c.textContent = `#spAnn{display:block!important;position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:2147483000;width:min(440px,calc(100vw - 24px));transform:translate(-50%,-140%);transition:transform .55s cubic-bezier(.2,1.25,.4,1),opacity .4s;opacity:0;cursor:pointer;font-family:BBUI,Nunito,system-ui,sans-serif}
+#spAnn.on{transform:translate(-50%,0);opacity:1}#spAnn .b{position:relative;display:flex;gap:12px;align-items:center;padding:13px 16px 15px;border-radius:22px;background:linear-gradient(135deg,rgba(255,253,246,.96),rgba(255,240,200,.96));border:1px solid rgba(233,180,60,.45);box-shadow:0 14px 40px -12px rgba(120,80,0,.35),0 2px 6px rgba(0,0,0,.06);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);overflow:hidden}
+#spAnn .b::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,#FFDE6A,#F5A524);transform-origin:left;animation:spAnnT 5s linear forwards}
+#spAnn em{font-style:normal;font-size:30px;line-height:1;flex:none;animation:spAnnW 1.2s ease-in-out .5s 2}#spAnn span{display:flex;flex-direction:column;min-width:0}#spAnn small{font-size:11px;font-weight:800;letter-spacing:.06em;color:#B07A00;text-transform:uppercase}#spAnn b{font-size:15px;font-weight:700;color:#1E1D1A;line-height:1.35;word-wrap:break-word}#spAnn i{position:absolute;top:8px;right:12px;font-style:normal;font-size:11px;font-weight:700;color:#9A8F7A}
+@keyframes spAnnT{from{transform:scaleX(1)}to{transform:scaleX(0)}}@keyframes spAnnW{50%{transform:rotate(-14deg) scale(1.15)}}
+@media(prefers-reduced-motion:reduce){#spAnn{transition:opacity .3s}#spAnn em{animation:none}}`; document.head.appendChild(c); }
+  const es = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let i = 0, tm = 0;
+  const show = () => { const x = Q[i]; if (!x) return; let w = document.getElementById('spAnn'); if (w) w.remove(); w = document.createElement('div'); w.id = 'spAnn'; w.setAttribute('role', 'status'); w.setAttribute('aria-live', 'polite');
+    w.innerHTML = `<div class="b"><em>${es(x.e || '📣')}</em><span><small>📣 Duyuru${x.by ? ' · ' + es(x.by) : ''}</small><b>${es(x.t)}</b></span>${Q.length > 1 ? `<i>${i + 1}/${Q.length}</i>` : ''}</div>`;
+    (document.getElementById('spP') || document.body).appendChild(w); requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('on')));
+    try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+    const next = () => { clearTimeout(tm); w.classList.remove('on'); setTimeout(() => { w.remove(); i++; if (i < Q.length) show(); }, 450); };
+    w.onclick = next; tm = setTimeout(next, 5000); };
+  setTimeout(show, 700);
 }
 export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   D = cpKeep(D);
@@ -864,6 +897,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   if (PTAB === 'kt' && !veli && lib) libInit(el.querySelector('#ppLib'), lib);
   if (PTAB === 'cp') cpInit(el.querySelector('#ppCp'), D.cp, veli, veli ? null : window.SPPlanIO, { name: D.name || '', cls: D.cls || '', teacher: (D.cp && D.cp.teacher) || '', logo: (D.cp && D.cp.lg) || '', cpq: D.cpq || null });
   const again = () => renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib);
+  if (!veli) annShow(D.an);
   if (veli) setTimeout(() => spNews('1210', (window.SPPushCtx || {}).pid || D.name || '', "Sınıf Pusulası'nda yenilikler", "Çocuğunuz artık Oyunlar sekmesinde haftalık zekâ oyunu liginde yarışabilir (haftada 3 hak). Pusula Kütüphanesi'ne dikkat dağıtmayan Odak modu eklendi. Kütüphanede 25 dakika ve üzeri çalışan öğrenci +1 lig puanı kazanır. Siz de oyunlarda antrenman yapabilirsiniz.", 'icons/icon-192.png'), 900);
   /* Oyun Ligi (oyun.js): beyin sekmesi + Özet'te haftanın şampiyonları */
   if (window.SPOyun) { const pc = window.SPPushCtx || {}, oc = { pid: pc.pid || '', own: pc.owner || '', role: veli ? 'v' : 'o', name: D.name || '', cls: D.cls || '', kid: veli ? (D.name || '') : '', theme: 'sp', layer: el, go: () => { PTAB = 'oy'; try { sessionStorage.setItem('sp-ptab', 'oy'); } catch (e) {} again(); el.scrollTop = 0; } };
