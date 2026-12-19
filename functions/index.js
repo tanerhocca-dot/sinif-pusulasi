@@ -155,7 +155,25 @@ async function kutupOzet() {
     const TT = P0.find(p => p.li === 'koc'), P = P0.filter(p => p.li !== 'koc');
     // 25+ dk lig puanı için günlük dakika sayacı (İstanbul günü); misafir (g…) ve molada olanlar sayılmaz
     const cnt = P.filter(p => !p.mo && p.li.charAt(0) !== 'g' && now - p.at < 150000);
-    if (cnt.length) { const m = {}; cnt.forEach(p => { m[p.li] = admin.firestore.FieldValue.increment(1); }); await R.collection('g').doc(new Date(now + 3 * 3600e3).toISOString().slice(0, 10)).set({ m }, { merge: true }); }
+    // günlük kayıt: dakika sayacı (25+ dk puanı) + giriş/çıkış aralıkları v[li] = "giriş-çıkış,…" (İstanbul günü, gün içi dakika)
+    const IST = new Date(now + 3 * 3600e3), dk = IST.toISOString().slice(0, 10), mn = IST.getUTCHours() * 60 + IST.getUTCMinutes();
+    const gref = R.collection('g').doc(dk), upd = {};
+    if (cnt.length) { const m = {}; cnt.forEach(p => { m[p.li] = admin.firestore.FieldValue.increment(1); }); upd.m = m; }
+    try {
+      const gd = (await gref.get()).data() || {}, V0 = gd.v || {}, V = {}, NM = {};
+      P.filter(p => now - p.at < 150000).forEach(p => {
+        const a = String(V0[p.li] || '').split(',').filter(Boolean), l = a.length ? a[a.length - 1].split('-').map(Number) : null;
+        if (l && l.length === 2 && mn >= l[1] && mn - l[1] <= 3) { if (l[1] === mn) return; a[a.length - 1] = l[0] + '-' + mn; }
+        else { if (a.length >= 20) a.shift(); a.push(mn + '-' + mn); }
+        V[p.li] = a.join(',');
+        if (p.li.charAt(0) === 'g' && p.n && (gd.nm || {})[p.li] !== p.n) NM[p.li] = p.n;
+      });
+      if (Object.keys(V).length) upd.v = V;
+      if (Object.keys(NM).length) upd.nm = NM;
+    } catch (e) { console.warn('kayıt', e && e.message); }
+    if (Object.keys(upd).length) await gref.set(upd, { merge: true });
+    // 3 günden eski giriş/çıkış kayıtları silinir (dakika sayacı kalır); saatte bir
+    if (IST.getUTCMinutes() === 7) { const od = new Date(now + 3 * 3600e3 - 4 * 864e5).toISOString().slice(0, 10); await R.collection('g').doc(od).update({ v: admin.firestore.FieldValue.delete(), nm: admin.firestore.FieldValue.delete() }).catch(() => {}); }
     const W = P.filter(p => !p.mo), M = P.filter(p => p.mo);
     const sh = a => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
     const sample = (TT ? [TT] : []).concat(sh(W.slice()).slice(0, 52), sh(M.slice()).slice(0, 8));
