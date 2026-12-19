@@ -111,6 +111,8 @@ body.spport,html.spport{background:#FFF7D9;overflow:hidden!important}
 @media (max-width:640px){#spP .pp-kp{grid-template-columns:repeat(2,1fr)}#spP .pp-bg{grid-template-columns:1fr}#spP .pp-hero h1{font-size:20px}}
 #spP .ex-ch{margin:6px 0 10px}#spP .ex-ch>b{display:block;font-size:14px;font-weight:800;margin:0 0 4px}
 #spP .pp-cpw8.lk{background:#F1EEE7;color:#7D786E}
+#spP .pp-rqzl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#spP .pp-rqf .pp-rqzl button.on,#spP .pp-rqf .pp-rqzl button.on b{color:#1E1D1A}#spP .pp-rqf .pp-rqzl{display:grid}#spP .pp-rqf .pp-rqzl button{width:100%;margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1.5px solid #E8E2D6;background:#fff;border-radius:14px;padding:9px 10px;font:inherit;color:inherit;cursor:pointer;min-width:0}#spP .pp-rqzl button b{font-size:14px;font-weight:900}#spP .pp-rqzl button em{font-style:normal;font-size:11.5px;font-weight:800;color:#7D786E}#spP .pp-rqzl button small{font-size:11.5px;line-height:1.3;color:#7D786E}#spP .pp-rqzl button.on.zl-g{background:#E7F6EC;border-color:#2E8B6A}#spP .pp-rqzl button.on.zl-r{background:#FFF3CC;border-color:#E9B949}#spP .pp-rqzl button.on.zl-y{background:#FBE2DE;border-color:#C4503F}@media (max-width:420px){#spP .pp-rqzl{grid-template-columns:1fr}}
+#spP .pp-cpzl{margin:10px 0 0;font-size:13px;font-weight:700;border-radius:12px;padding:7px 11px}#spP .pp-cpzl.zl-g{background:#E7F6EC;color:#1F6B4A}#spP .pp-cpzl.zl-r{background:#FFF3CC;color:#7A5A0B}#spP .pp-cpzl.zl-y{background:#FBE2DE;color:#9A3426}
 #spP .pp-rqkeep{margin:10px 0 0;padding:9px 11px;border-radius:12px;background:#EAF6EE;color:#1F6B4A;font-size:13px;font-weight:700;line-height:1.4}
 #spP .pp-gp{display:flex;align-items:center;gap:12px}#spP .pp-gp>span{font-size:30px}#spP .pp-gp b{display:block;font-size:15px;font-weight:900}#spP .pp-gp small{font-size:12.5px;color:#7D786E;font-weight:700}
 #spP .ex-an{margin:12px 0;background:#FBF8F1;border:1.5px solid #E8E2D6;border-radius:16px;padding:12px 14px}#spP .ex-an>b{display:block;font-size:15px;font-weight:900;margin-bottom:6px}
@@ -567,6 +569,7 @@ export function cpHomeCard(cp, veli) {
   return `<button class="pp-c pp-span pp-cph" data-go="cp"><span class="pp-cpr" style="--p:${st.tot ? Math.round(st.dn / st.tot * 100) : 0}"><b>${st.dn}/${st.tot}</b></span><span class="pp-cpt"><b>${veli ? 'Çalışma programı' : 'Çalışma programım'}</b><small>Bugün ${(g.gorevler || []).length ? td + ' / ' + g.gorevler.length + ' görev' : 'dinlenme günü'} · haftalık ${st.dn} / ${st.tot}</small></span><span class="pp-cpgo">›</span></button>`;
 }
 /* ---- Program talebi (öğrenci): süre / blok / dinlenme günü / zorlandığı dersler → planreq.j.rq ---- */
+const RQZ = [['g', '🌱 Giriş', 'kolay', 'Alışkanlık kazan: az soru, bol tekrar'], ['r', '⚔️ Rekabetçi', 'orta', 'Dengeli: konu, soru ve tekrar'], ['y', '🛡️ Yenilmez', 'zor', 'Kendini zorla: çok soru, deneme']];
 const RQG = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'], RQD = ['Türkçe', 'Matematik', 'Fen Bilimleri', 'Sosyal Bilgiler', 'İngilizce', 'Din Kültürü'];
 const rqKey = () => 'sp-prq-' + ((window.SPPushCtx && window.SPPushCtx.pid) || 'x');
 function rqLoad() { try { return JSON.parse(localStorage.getItem(rqKey()) || 'null'); } catch (e) { return null; } }
@@ -577,6 +580,7 @@ function cpReq(cpq, io, base, redraw) {
   const r = cpq && cpq.r, st = () => (r && r.st === 'del' && (!RQ || r.at >= RQ.at)) ? 'sil' : !RQ ? 'yok' : (!r || r.at < RQ.at) ? 'bek' : r.st === 'no' ? 'red' : 'ok';
   const chips = (f, L, multi, lab) => `<div class="pp-rqf"><b>${lab}</b><div>${L.map(x => { const v = x[0], on = multi ? (F[f] || []).indexOf(v) >= 0 : F[f] === v; return `<button data-cp="rqv" data-f="${f}" data-v="${es(v)}" data-m="${multi ? 1 : 0}" class="${on ? 'on' : ''}">${es(x[1])}</button>`; }).join('')}</div></div>`;
   const formH = () => `<div class="pp-rqform"><b class="pp-rqh">✨ Programını birlikte kuralım</b><small class="pp-rqs">Birkaç soru: cevaplarına, ödev ve deneme sonuçlarına ve profil anketine göre sana özel haftalık program hazırlanır.</small>
+    <div class="pp-rqf"><b>Programının zorluğu ne olsun?</b><div class="pp-rqzl">${RQZ.map(z => `<button data-cp="rqv" data-f="zl" data-v="${z[0]}" data-m="0" class="zl-${z[0]}${F.zl === z[0] ? ' on' : ''}"><b>${z[1]}</b><em>${z[2]}</em><small>${z[3]}</small></button>`).join('')}</div></div>
     ${chips('wd', [[30, '30 dk'], [45, '45 dk'], [60, '1 saat'], [90, '1,5 saat'], [120, '2 saat']], 0, 'Okul günleri günde ne kadar çalışabilirsin?')}
     ${chips('we', [[0, 'Dinlenirim'], [60, '1 saat'], [90, '1,5 saat'], [120, '2 saat'], [180, '3 saat']], 0, 'Hafta sonu günde ne kadar?')}
     ${chips('blk', [[20, '20 dk'], [25, '25 dk'], [30, '30 dk'], [40, '40 dk'], [50, '50 dk']], 0, 'Ara vermeden kaç dakika odaklanabiliyorsun? (blok süresi)')}
@@ -601,12 +605,12 @@ function cpReq(cpq, io, base, redraw) {
     prefH,
     rq: () => RQ,
     click: async (b, a, box) => {
-      if (a === 'rqed') { F = Object.assign({ wd: 60, we: 90, blk: 30, off: [6], zor: [], rd: 20, oto: true, n: '' }, RQ || {}); if (!(F.rd >= 20)) F.rd = 20; msg = ''; redraw(); const e = box.querySelector('.pp-rqform'); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); return true; }
+      if (a === 'rqed') { F = Object.assign({ zl: 'r', wd: 60, we: 90, blk: 30, off: [6], zor: [], rd: 20, oto: true, n: '' }, RQ || {}); if (!/^[gry]$/.test(F.zl)) F.zl = 'r'; if (!(F.rd >= 20)) F.rd = 20; msg = ''; redraw(); const e = box.querySelector('.pp-rqform'); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); return true; }
       if (a === 'rqx') { F = null; redraw(); return true; }
       if (a === 'rqv' && F) { const f = b.dataset.f, v = /^(wd|we|blk|rd|off)$/.test(f) ? +b.dataset.v : b.dataset.v; keep(box);
         if (b.dataset.m === '1') { const L = F[f] = (F[f] || []).slice(), i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v); if (f === 'off' && L.length > 5) L.shift(); } else F[f] = v; redraw(); return true; }
       if (a === 'rqgo' && F && !busy) { keep(box); if (!io) { msg = 'Göndermek için internet bağlantısı gerekiyor.'; redraw(); return true; }
-        const prev = RQ; RQ = { at: Date.now(), wd: +F.wd || 0, we: +F.we || 0, blk: +F.blk || 30, off: (F.off || []).map(Number), zor: (F.zor || []).slice(0, 6), rd: Math.max(20, +F.rd || 20), par: 1, oto: !!F.oto, n: String(F.n || '').trim().slice(0, 140) };
+        const prev = RQ; RQ = { at: Date.now(), zl: /^[gry]$/.test(F.zl) ? F.zl : 'r', wd: +F.wd || 0, we: +F.we || 0, blk: +F.blk || 30, off: (F.off || []).map(Number), zor: (F.zor || []).slice(0, 6), rd: Math.max(20, +F.rd || 20), par: 1, oto: !!F.oto, n: String(F.n || '').trim().slice(0, 140) };
         busy = 1; redraw(); try { await send(); rqStore(RQ); F = null; msg = ''; } catch (e) { console.warn('talep', e); RQ = prev; msg = /permission/i.test(String(e && (e.code || e.message))) ? 'Talep gönderilemedi (izin). Öğretmenine haber ver.' : 'Talep gönderilemedi; internetini kontrol edip yeniden dene.'; }
         busy = 0; redraw(); return true; }
       if (a === 'rqstop' && RQ) { RQ = Object.assign({}, RQ, { oto: false }); rqStore(RQ); try { await send(); } catch (e) {} redraw(); return true; }
@@ -616,7 +620,7 @@ function cpReq(cpq, io, base, redraw) {
   };
   function keep(box) { if (!F) return; const o = box.querySelector('#rqOto'), n = box.querySelector('#rqN'); if (o) F.oto = o.checked; if (n) F.n = n.value; }
 }
-function rqSum(q) { if (!q) return ''; return 'Okul günleri ' + (+q.wd || 0) + ' dk · hafta sonu ' + (+q.we ? q.we + ' dk' : 'dinlenme') + ' · ' + (+q.blk || 0) + ' dk bloklar' + ((q.zor || []).length ? ' · öncelik: ' + q.zor.map(z => String(z).split(' ')[0]).join(', ') : ''); }
+function rqSum(q) { if (!q) return ''; const z = RQZ.find(x => x[0] === q.zl) || RQZ[1]; return z[1] + ' (' + z[2] + ') · Okul günleri ' + (+q.wd || 0) + ' dk · hafta sonu ' + (+q.we ? q.we + ' dk' : 'dinlenme') + ' · ' + (+q.blk || 0) + ' dk bloklar' + ((q.zor || []).length ? ' · öncelik: ' + q.zor.map(z => String(z).split(' ')[0]).join(', ') : ''); }
 const CPDERS = ['Türkçe', 'Matematik', 'Fen Bilimleri', 'Sosyal Bilgiler', 'İngilizce', 'Din Kültürü', 'Kitap okuma', 'Diğer'];
 export function cpInit(box, cp, veli, io, meta) {
   if (!box) return;
@@ -674,6 +678,7 @@ export function cpInit(box, cp, veli, io, meta) {
     let h = `<div class="pp-c pp-span pp-cpw"><div class="pp-cphd"><span class="pp-cpr big" style="--p:${pc}"><b>%${pc}</b></span><div><b>${veli ? 'Haftalık çalışma programı' : 'Bu haftanın programı'}</b><small>${wk[0].toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} – ${wk[6].toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} · <span class="pp-cpcnt">${st.dn} / ${st.tot} görev</span>${veli ? ' · öğrencinin işaretlemeleri' : ''}</small></div><button class="pp-cppdf" data-cp="pdf">⬇ PDF</button></div><p class="pp-cpsv ${veli ? 'v' : sv.st}">${svTx()}</p>${!veli ? `<p class="pp-cpbon">${pc >= 85 ? '🏆 Programının %85’ini tamamladın: +5 lig puanı kazandın!' : '🏆 Programının %85’ini tamamlarsan +5 lig puanı'}</p>` : ''}`;
     if (!veli && cp.edr && S.edSeen !== cp.edr.at) h += `<div class="pp-cpres ${cp.edr.st === 'ok' ? 'ok' : 'no'}"><b>${cp.edr.st === 'ok' ? '✅ Öğretmenin önerini onayladı; programın güncellendi.' : '↩️ Öğretmenin önerini bu kez onaylamadı.'}</b>${cp.edr.not ? `<span>💬 ${es(cp.edr.not)}</span>` : ''}<button data-cp="resx" aria-label="Kapat">Tamam</button></div>`;
     if (!veli && S.ed && !ED) h += `<div class="pp-cpres wt"><b>⏳ Değişiklik önerin (${edCount(S.ed)}) öğretmeninin onayını bekliyor.</b><span>Yeni görevlerini şimdiden yapıp işaretleyebilirsin.</span><button data-cp="geri">Geri çek</button></div>`;
+    if (cp.zl) { const z = RQZ.find(x => x[0] === cp.zl); if (z) h += `<p class="pp-cpzl zl-${z[0]}">Programının seviyesi: <b>${z[1]}</b> (${z[2]})</p>`; }
     if (cp.ozet) h += `<p class="pp-cpoz"><b>${es(gen(cp.teacher))} notu</b>${es(cp.ozet)}</p>`;
     const MS = (cp.ms || []).filter(x => x && (x.e || x.t)), MG = MS.filter(x => !(x.g >= 0)), MD = MS.filter(x => +x.g === day);
     if (MG.length) h += `<div class="pp-cpms">${MG.slice(-4).reverse().map((x, i) => `<div class="pp-cpm1" style="--i:${i}"><em>${es(x.e || '💌')}</em><span><b>${x.t ? es(x.t) : (veli ? 'Öğretmenden bir motivasyon' : 'Öğretmeninden sana')}</b><small>💌 ${es(cp.teacher || 'Öğretmen')}</small></span></div>`).join('')}</div>`;
