@@ -110,6 +110,7 @@ body.spport,html.spport{background:#FFF7D9;overflow:hidden!important}
 #spP .pp-empty{font-size:13.5px;color:#5E7598;font-weight:700}
 @media (max-width:640px){#spP .pp-kp{grid-template-columns:repeat(2,1fr)}#spP .pp-bg{grid-template-columns:1fr}#spP .pp-hero h1{font-size:20px}}
 #spP .ex-ch{margin:6px 0 10px}#spP .ex-ch>b{display:block;font-size:14px;font-weight:800;margin:0 0 4px}
+#spP .pp-cpw8.lk{background:#F1EEE7;color:#7D786E}
 #spP .pp-rqkeep{margin:10px 0 0;padding:9px 11px;border-radius:12px;background:#EAF6EE;color:#1F6B4A;font-size:13px;font-weight:700;line-height:1.4}
 #spP .pp-gp{display:flex;align-items:center;gap:12px}#spP .pp-gp>span{font-size:30px}#spP .pp-gp b{display:block;font-size:15px;font-weight:900}#spP .pp-gp small{font-size:12.5px;color:#7D786E;font-weight:700}
 #spP .ex-an{margin:12px 0;background:#FBF8F1;border:1.5px solid #E8E2D6;border-radius:16px;padding:12px 14px}#spP .ex-an>b{display:block;font-size:15px;font-weight:900;margin-bottom:6px}
@@ -556,6 +557,9 @@ function cpLoad(cp) { const m0 = () => JSON.parse(JSON.stringify(cp.m0 || {})); 
 function cpKp(cp, k) { const p = String(k).split('-'), t = ((cp.gunler[+p[0]] || {}).gorevler || [])[+p[1]]; return !!(t && t.kp); }
 function cpDone(m) { return !!(m && (m.ok || ['d', 'y', 'b', 's'].some(z => m[z] !== undefined && m[z] !== ''))); }
 function cpStat(cp, S) { let tot = 0, dn = 0; (cp.gunler || []).forEach((g, gi) => (g.gorevler || []).forEach((t, ti) => { tot++; if (cpDone(S.m[gi + '-' + ti])) dn++; })); return { tot, dn }; }
+/* Geriye dönük giriş: öğrenci en fazla CP_BACK gün önceki günün görevini işaretleyebilir; daha eski günler kilitlenir */
+const CP_BACK = 2;
+function cpOld(cp, gi) { try { const d = cpWeek(cp.date)[+String(gi).split('-')[0]]; if (!d) return false; const a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), t = new Date(), b = new Date(t.getFullYear(), t.getMonth(), t.getDate()); return Math.round((b - a) / 864e5) > CP_BACK; } catch (e) { return false; } }
 function cpTodayIdx(cp) { const wk = cpWeek(cp.date), t = new Date(); for (let i = 0; i < 7; i++) if (wk[i].toDateString() === t.toDateString()) return i; return (t.getDay() + 6) % 7; }
 export function cpHomeCard(cp, veli) {
   if (!cp || !cp.gunler) return '';
@@ -680,7 +684,7 @@ export function cpInit(box, cp, veli, io, meta) {
     else { const R = rows(day);
       if (MD.length) h += MD.slice(-2).map(x => `<div class="pp-cpm1 dy"><em>${es(x.e || '💌')}</em><span><b>${x.t ? es(x.t) : 'Bugün için bir motivasyon!'}</b><small>💌 ${es(CPG[day])} · ${es(cp.teacher || 'Öğretmen')}</small></span></div>`).join('');
       h += `<div class="pp-cptl">${R.length ? R.map(r => { const t = r.t, c = cpDc(t.ders), m = S.m[r.k] || {}, dn = cpDone(m);
-        return `<div class="pp-cpt1${dn ? ' dn' : ''}${r.pend ? ' pd' : ''}" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span><small>${r.ns != null ? `${+t.sure || 0} → ${+r.ns} dk ⏳` : (+t.sure || 0) + ' dk'}</small></div>${r.pend ? '<em class="pp-cpw8">⏳ Onay bekliyor</em>' : t.ek ? '<em class="pp-cpw8 ok">✎ Senin eklediğin</em>' : t.kp ? '<em class="pp-cpw8 ok">🔒 Tamamlandı · önceki programından</em>' : t.zr ? '<em class="pp-cpw8 zr">⭐ Her gün</em>' : ''}<p>${es(t.is)}</p>${t.kp ? '' : knH(t, r.k, m)}${ctlH(t, r.k, m, t.kp ? ' disabled' : ro)}</div>`; }).join('') : `<p class="pp-none">Bugün dinlenme günü. Kitabını unutma! 📖</p>`}</div>`; }
+        return `<div class="pp-cpt1${dn ? ' dn' : ''}${r.pend ? ' pd' : ''}" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span><small>${r.ns != null ? `${+t.sure || 0} → ${+r.ns} dk ⏳` : (+t.sure || 0) + ' dk'}</small></div>${r.pend ? '<em class="pp-cpw8">⏳ Onay bekliyor</em>' : t.ek ? '<em class="pp-cpw8 ok">✎ Senin eklediğin</em>' : t.kp ? '<em class="pp-cpw8 ok">🔒 Tamamlandı · önceki programından</em>' : (!veli && cpOld(cp, r.k)) ? `<em class="pp-cpw8 lk">🔒 Giriş süresi doldu · en fazla ${CP_BACK} gün geriye girilebilir</em>` : t.zr ? '<em class="pp-cpw8 zr">⭐ Her gün</em>' : ''}<p>${es(t.is)}</p>${t.kp || (!veli && cpOld(cp, r.k)) ? '' : knH(t, r.k, m)}${ctlH(t, r.k, m, t.kp || (!veli && cpOld(cp, r.k)) ? ' disabled' : ro)}</div>`; }).join('') : `<p class="pp-none">Bugün dinlenme günü. Kitabını unutma! 📖</p>`}</div>`; }
     h += `</div>`;
     if (KS && !ED) h += sheetH();
     if (RQC && !ED) h += `<div class="pp-c pp-span">${RQC.prefH()}</div>`;
@@ -694,9 +698,9 @@ export function cpInit(box, cp, veli, io, meta) {
   box.onclick = async ev => {
     const b = ev.target.closest('[data-cp]'); if (!b || b.disabled) return; const a = b.dataset.cp;
     if (a === 'd') { keepNote(); day = +b.dataset.i; addOpen = false; draw(); return; }
-    if (a === 'ok' && !veli) { const k = b.dataset.k; if (cpKp(cp, k)) return; const m = S.m[k] = S.m[k] || {}; m.ok = m.ok ? 0 : 1; if (!m.ok) delete m.ok; if (!Object.keys(m).length) delete S.m[k]; persist(); try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} draw(); return; }
+    if (a === 'ok' && !veli) { const k = b.dataset.k; if (cpKp(cp, k) || cpOld(cp, k)) return; const m = S.m[k] = S.m[k] || {}; m.ok = m.ok ? 0 : 1; if (!m.ok) delete m.ok; if (!Object.keys(m).length) delete S.m[k]; persist(); try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} draw(); return; }
     if (RQC && /^rq/.test(a)) { await RQC.click(b, a, box); return; }
-    if (a === 'kn' && !veli) { KS = { k: b.dataset.k }; draw(); const sh = box.querySelector('.pp-cpshl .on'); if (sh) sh.scrollIntoView({ block: 'center' }); return; }
+    if (a === 'kn' && !veli) { if (cpOld(cp, b.dataset.k)) return; KS = { k: b.dataset.k }; draw(); const sh = box.querySelector('.pp-cpshl .on'); if (sh) sh.scrollIntoView({ block: 'center' }); return; }
     if (a === 'shx') { if (ev.target.closest('.pp-cpshb') && !b.classList.contains('pp-cpshx')) return; KS = null; draw(); return; }
     if (a === 'knp' && KS && !veli) { const k = KS.k, p = k.split('-'), r = rows(+p[0]).find(x => x.k === k), v = b.dataset.v, m = S.m[k] = S.m[k] || {};
       if (!r || v === r.t.kn) delete m.kn; else m.kn = String(v).slice(0, 80); if (!Object.keys(m).length) delete S.m[k]; KS = null; persist(); draw(); return; }
@@ -717,7 +721,7 @@ export function cpInit(box, cp, veli, io, meta) {
       b.disabled = false; b.textContent = '⬇ PDF'; }
   };
   if (rqOn) RQC = cpReq(cpq, io, () => ({ id: S.id, m: S.m, ed: S.ed, has: true }), () => draw());
-  box.oninput = ev => { const i = ev.target.closest('[data-cp="n"]'); if (!i || veli || cpKp(cp, i.dataset.k)) return; const k = i.dataset.k, z = i.dataset.z, m = S.m[k] = S.m[k] || {}, v = i.value.trim(); if (v === '') delete m[z]; else m[z] = Math.max(0, Math.min(999, parseInt(v, 10) || 0)); if (!Object.keys(m).length) delete S.m[k]; persist(); upd(k); };
+  box.oninput = ev => { const i = ev.target.closest('[data-cp="n"]'); if (!i || veli || cpKp(cp, i.dataset.k) || cpOld(cp, i.dataset.k)) return; const k = i.dataset.k, z = i.dataset.z, m = S.m[k] = S.m[k] || {}, v = i.value.trim(); if (v === '') delete m[z]; else m[z] = Math.max(0, Math.min(999, parseInt(v, 10) || 0)); if (!Object.keys(m).length) delete S.m[k]; persist(); upd(k); };
   draw();
   if (io && !veli) io.load().then(r => { if (r && r.m && r.id === S.id && cp.m0) Object.keys(cp.m0).forEach(k => { if (r.m[k] === undefined || cpKp(cp, k)) r.m[k] = cp.m0[k]; }); if (r && RQC && RQC.fromServer(r.rq) && !RQC.open() && !ED) draw(); const typing = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches('input,textarea'); if (r && r.id === S.id && r.m && !typing && (!S.at || (r.at || 0) > (S.sent || S.at) + 5000)) { S.m = r.m; if (r.ed && r.ed.at && !(cp.edr && cp.edr.at >= r.ed.at)) S.ed = r.ed; else delete S.ed; try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} if (!ED) draw(); } }).catch(() => {});
 }
