@@ -55,7 +55,12 @@ if (CFG) {
 
 // ---- e-posta doğrulama ve yönetici onayı ----
 const OKK = 'sp-ok';
+let LEG = false;
 async function gate(u) {
+  const ok = await gate0(u); if (!ok) return false;
+  return planGate(u);
+}
+async function gate0(u) {
   if (isAdmin(u)) { try { localStorage.setItem(OKK, u.uid); } catch (e) {} return true; }
   // Onay sisteminden önce verisi olan öğretmenler (eski üyeler) doğrudan devam eder
   try {
@@ -63,7 +68,7 @@ async function gate(u) {
     if (m.exists()) {
       let rj = false;
       try { const a = await getDoc(doc(fs, 'accounts', u.uid)); rj = a.exists() && a.data().status === 'rejected'; } catch (x) {}
-      if (!rj) { try { localStorage.setItem(OKK, u.uid); } catch (e) {} return true; }
+      if (!rj) { LEG = true; try { localStorage.setItem(OKK, u.uid); } catch (e) {} return true; }
       showGate('rej', u); return false;
     }
   } catch (e) {}
@@ -94,18 +99,21 @@ const GCSS = `#spG{position:fixed;inset:0;z-index:9990;background:linear-gradien
 #spG .gg{border:1px solid rgba(48,38,16,.12)!important;color:#1E1D1A!important;font-weight:600!important}#spG .gl{color:#B07000!important}`;
 function closeGate() { const g = document.getElementById('spG'); if (g) g.remove(); }
 function showGate(kind, u) {
-  if (!document.getElementById('spGcss')) { const s = document.createElement('style'); s.id = 'spGcss'; s.textContent = GCSS; document.head.appendChild(s); }
+  if (!document.getElementById('spGcss')) { const s = document.createElement('style'); s.id = 'spGcss'; s.textContent = GCSS + PCSS; document.head.appendChild(s); }
   let g = document.getElementById('spG'); if (!g) { g = document.createElement('div'); g.id = 'spG'; document.body.appendChild(g); }
   const em = String(u.email || '').replace(/[<>&"]/g, '');
   const T = {
     verify: ['📧', 'E-postanı doğrula', `<b>${em}</b> adresine bir doğrulama bağlantısı gönderdik. E-postadaki bağlantıya dokun, sonra buraya dönüp “Doğruladım” de. Gelen kutunda yoksa <b>Spam / Gereksiz</b> klasörüne bak.`, '<button class="gy" data-g="chk">✓ Doğruladım, devam et</button><button class="gg" data-g="resend">📨 Bağlantıyı tekrar gönder</button>'],
     pend: ['⏳', 'Onay bekleniyor', `Hesabın (<b>${em}</b>) oluşturuldu ve e-postan doğrulandı. Site yöneticisi üyeliğini onayladığında Sınıf Pusulası’nı kullanmaya başlayabilirsin.`, '<button class="gy" data-g="re">⟳ Tekrar kontrol et</button>'],
     rej: ['🚫', 'Üyelik onaylanmadı', `<b>${em}</b> hesabı için üyelik onaylanmadı. Bir yanlışlık olduğunu düşünüyorsan site yöneticisiyle iletişime geç.`, ''],
-    err: ['📴', 'Bağlanılamadı', 'Üyelik durumun kontrol edilemedi. İnternet bağlantını kontrol edip tekrar dene.', '<button class="gy" data-g="re">⟳ Tekrar dene</button>']
+    err: ['📴', 'Bağlanılamadı', 'Üyelik durumun kontrol edilemedi. İnternet bağlantını kontrol edip tekrar dene.', '<button class="gy" data-g="re">⟳ Tekrar dene</button>'],
+    pay: ['🧭', PLAN && PLAN.was === 'paid' ? 'Üyelik süren doldu' : 'Deneme süren doldu', 'Sınıf Pusulası’nın bütün özelliklerini kullanmaya devam etmek için üyeliğini başlat. Sınıfların ve kayıtların silinmedi, hesabında bekliyor.' + '</p>' + payHtml(u, PLAN) + '<p style="display:none">', '<button class="gy" data-g="re">⟳ Ödedim, kontrol et</button>'],
+    plan: ['🧭', 'Üyeliğim', '<span class="spst">' + planLine(PLAN) + '</span><br>' + (PLAN && (PLAN.k === 'f' || PLAN.k === 'admin') ? 'Sınıf Pusulası’nın bütün özellikleri hesabında açık.' : 'Bütün özellikler açık. Süreyi uzatmak için aşağıdan ödeme yapabilirsin; yeni süre kalan sürenin üstüne eklenir.' + '</p>' + payHtml(u, PLAN) + '<p style="display:none">'), '<button class="gg" data-g="cl">Kapat</button>']
   }[kind];
-  g.innerHTML = `<div class="spgb" role="dialog" aria-modal="true"><div class="spgi">${T[0]}</div><h2>${T[1]}</h2><p>${T[2]}</p>${T[3]}<div class="gm" id="spGm"></div><button class="gl" data-g="out">Çıkış yap</button></div>`;
+  g.innerHTML = `<div class="spgb" role="dialog" aria-modal="true"><div class="spgi">${T[0]}</div><h2>${T[1]}</h2><p>${T[2]}</p>${T[3]}<div class="gm" id="spGm"></div>${kind === 'plan' ? '' : '<button class="gl" data-g="out">Çıkış yap</button>'}</div>`;
+  if (kind === 'plan') g.addEventListener('click', ev => { if (ev.target === g) closeGate(); });
   g.onclick = async ev => {
-    const b = ev.target.closest('[data-g]'); if (!b) return; const a = b.dataset.g, msg = (t, e) => { const m = document.getElementById('spGm'); if (m) { m.textContent = t; m.className = 'gm' + (e ? ' e' : ''); } };
+    const b = ev.target.closest('[data-g]'); if (!b) return; const a = b.dataset.g; if (a === 'cl') { closeGate(); return; } const msg = (t, e) => { const m = document.getElementById('spGm'); if (m) { m.textContent = t; m.className = 'gm' + (e ? ' e' : ''); } };
     if (a === 'out') { try { await signOut(auth); } catch (x) {} wipeLocal(); try { localStorage.removeItem(ACCT); localStorage.removeItem(OKK); } catch (x) {} location.reload(); return; }
     if (a === 'resend') { if (b.dataset.t && Date.now() - +b.dataset.t < 60000) return msg('Bir dakika bekleyip tekrar deneyebilirsin.', true); b.dataset.t = Date.now(); try { await sendEmailVerification(auth.currentUser); msg('Bağlantı yeniden gönderildi ✓'); } catch (x) { msg(x && x.code === 'auth/too-many-requests' ? 'Çok fazla deneme oldu. Biraz sonra tekrar dene.' : 'Gönderilemedi. Biraz sonra tekrar dene.', true); } return; }
     if (a === 'chk' || a === 're') {
@@ -113,9 +121,74 @@ function showGate(kind, u) {
       try { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); } catch (x) {}
       const cu = auth.currentUser; b.disabled = false;
       if (a === 'chk' && cu && !cu.emailVerified) return msg('E-posta henüz doğrulanmamış görünüyor. Bağlantıya dokundun mu?', true);
-      const ok = await gate(cu); if (ok) { closeGate(); resolveReady(cu); refreshPanel(); }
+      const ok = await gate(cu); if (ok) { closeGate(); resolveReady(cu); refreshPanel(); } else if (a === 're' && PLAN && PLAN.k === 'off') msg('Ödeme henüz görünmüyor. Birkaç dakika sonra tekrar dene.', true);
     }
   };
+}
+
+// ---- üyelik planı (Shopier ile satış) ----
+// 20 Aralık 2026 kararı: aylık 199 TL / yıllık 1199 TL, bütün özellikler açık; yeni öğretmene onaydan itibaren 14 gün deneme.
+// Bu tarihten önce açılmış (ve eski, verisi olan) hesaplar kurucu üye: ücretsiz devam. Yönetici her zaman serbest.
+// Satın alma yalnız sitede; Android uygulamasında (Google Play kuralı) satın alma bağlantısı gösterilmez.
+const LAUNCH = Date.UTC(2026, 11, 20, 21, 0), TRIAL = 14 * 864e5, PLK = 'sp-plan';
+const NATIVE = (() => { try { return !!(window.Capacitor && (window.Capacitor.isNativePlatform ? window.Capacitor.isNativePlatform() : true)) || location.origin === 'https://localhost' || location.protocol === 'capacitor:'; } catch (e) { return false; } })();
+let PLAN = null, SHOP = null;
+function planOf(a, leg) {
+  a = a || {}; const now = Date.now();
+  if (a.plan === 'f' || leg || (a.at && a.at < LAUNCH)) return { k: 'f' };
+  if (+a.until > now) return { k: 'paid', p: a.plan, until: +a.until };
+  const te = (+a.by || +a.at || now) + TRIAL;
+  if (te > now) return { k: 'trial', until: te };
+  return { k: 'off', was: +a.until ? 'paid' : 'trial' };
+}
+const daysLeft = t => Math.max(0, Math.ceil((t - Date.now()) / 864e5));
+const fmtD = t => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+function planLine(P) {
+  if (!P) return '';
+  if (P.k === 'admin') return 'Yönetici';
+  if (P.k === 'f') return '⭐ Kurucu üye · ücretsiz';
+  if (P.k === 'trial') return '🎁 Deneme · ' + daysLeft(P.until) + ' gün kaldı';
+  if (P.k === 'paid') return (P.p === 'y' ? 'Yıllık' : 'Aylık') + ' üyelik · ' + fmtD(P.until) + ' tarihine kadar';
+  return 'Üyelik süresi doldu';
+}
+async function shopCfg() { if (SHOP) return SHOP; try { const s = await getDoc(doc(fs, 'pubcfg', 'shop')); SHOP = s.exists() ? s.data() : {}; } catch (e) { SHOP = {}; } return SHOP; }
+async function planGate(u) {
+  if (isAdmin(u)) { PLAN = { k: 'admin' }; return true; }
+  let a = null, got = false;
+  try { const s = await getDocFromServer(doc(fs, 'accounts', u.uid)); a = s.exists() ? s.data() : null; got = true; } catch (e) {
+    try { const s = await getDoc(doc(fs, 'accounts', u.uid)); a = s.exists() ? s.data() : null; got = true; } catch (x) {}
+  }
+  if (!got) { try { const c = JSON.parse(localStorage.getItem(PLK) || 'null'); if (c && c.u === u.uid) { PLAN = c.p; return c.p.k !== 'off' || !(c.p.until > 0); } } catch (e) {} PLAN = null; return true; }
+  PLAN = planOf(a, LEG);
+  try { localStorage.setItem(PLK, JSON.stringify({ u: u.uid, p: PLAN })); } catch (e) {}
+  if (PLAN.k === 'off') { await shopCfg(); showGate('pay', u); return false; }
+  // son 3 gün: günde bir kez hatırlat
+  if ((PLAN.k === 'trial' || PLAN.k === 'paid') && daysLeft(PLAN.until) <= 3 && !NATIVE) {
+    const dk = 'sp-plan-hat', td = new Date().toDateString();
+    try { if (localStorage.getItem(dk) !== td) { localStorage.setItem(dk, td); setTimeout(() => planOpen(), 2500); } } catch (e) {}
+  }
+  return true;
+}
+function payHtml(u, P) {
+  const S = SHOP || {}, pm = S.pm || 199, py = S.py || 1199, em = String(u.email || '').replace(/[<>&"]/g, '');
+  const eff = Math.round(py / 12);
+  if (NATIVE) return `<p>Üyelik ayrıntıları için site yöneticisiyle iletişime geçebilirsin. Verilerin silinmedi, hesabında güvende.</p>`;
+  const card = (k, t, pr, sub, url) => url ? `<a class="sppc${k === 'y' ? ' best' : ''}" href="${String(url).replace(/"/g, '')}" target="_blank" rel="noopener">${k === 'y' ? '<i>En avantajlı</i>' : ''}<b>${t}</b><strong>${pr} TL</strong><small>${sub}</small><span>Shopier ile öde ›</span></a>` : '';
+  const cards = card('m', 'Aylık', pm, 'her ay yenilersin', S.m) + card('y', 'Yıllık', py, 'aylık ~' + eff + ' TL', S.y);
+  return `<div class="sppcs">${cards || '<p class="spnl">Satın alma bağlantıları henüz hazır değil. Site yöneticisine yazabilirsin.</p>'}</div>
+    <p class="spnt">Ödemede <b>${em}</b> adresini kullan (farklı bir adres kullanırsan sipariş notuna bu adresi yaz). Üyeliğin ödemeden birkaç dakika sonra kendiliğinden açılır.</p>`;
+}
+const PCSS = `#spG .sppcs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 10px}
+#spG .sppc{position:relative;display:flex;flex-direction:column;gap:2px;text-decoration:none;color:#1E1D1A;border:1px solid rgba(48,38,16,.12);border-radius:18px;padding:14px 10px 12px;background:#fff}
+#spG .sppc.best{border:2px solid #F5A524;background:linear-gradient(180deg,#FFF8E1,#fff)}
+#spG .sppc i{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:700;background:#F5A524;color:#fff;border-radius:99px;padding:2px 9px;white-space:nowrap}
+#spG .sppc b{font-size:14px;font-weight:700}#spG .sppc strong{font-size:24px;font-weight:800;line-height:1.2}#spG .sppc small{font-size:12px;color:#7D786E}
+#spG .sppc span{margin-top:8px;font-size:13px;font-weight:700;color:#B07000}
+#spG .spnt{font-size:13px!important}#spG .spnl{background:#FFF4D6;border-radius:12px;padding:10px}
+#spG .spst{display:inline-block;background:#F2EEE6;border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700;margin-bottom:10px}`;
+function planOpen() {
+  const u = curUser; if (!u || !PLAN) return;
+  shopCfg().then(() => showGate('plan', u));
 }
 // ---- yönetici: üyelik onayları ----
 let PENDN = 0;
@@ -134,6 +207,7 @@ async function adminOpen(tab) {
   if (!document.getElementById('spAcss')) { const s = document.createElement('style'); s.id = 'spAcss'; s.textContent = ACSS; document.head.appendChild(s); }
   let o = document.getElementById('spA'); if (!o) { o = document.createElement('div'); o.id = 'spA'; document.body.appendChild(o); }
   tab = tab || 'pending';
+  if (tab === 'orders' || tab === 'shop') return adminShop(o, tab);
   o.innerHTML = '<div class="spab2"><h3>🛡️ Üyelik onayları</h3><p class="sub">Yükleniyor…</p></div>';
   let L = [];
   try { const qs = await getDocs(collection(fs, 'accounts')); L = qs.docs.map(d => Object.assign({ id: d.id }, d.data())); }
@@ -144,15 +218,82 @@ async function adminOpen(tab) {
   const lab = { pending: ['p', 'Bekliyor'], approved: ['a', 'Onaylı'], rejected: ['r', 'Reddedildi'] };
   const esc = x => String(x == null ? '' : x).replace(/[<>&"]/g, '');
   o.innerHTML = `<div class="spab2"><h3>🛡️ Üyelik onayları</h3><p class="sub">Yeni öğretmen hesapları e-postalarını doğruladıktan sonra burada görünür. Onaylamadığınız hesaplar uygulamayı kullanamaz.</p>
-    <div class="tabs">${['pending', 'approved', 'rejected'].map(k => `<button class="${k === tab ? 'on' : ''}" data-ad="t" data-k="${k}">${lab[k][1]} (${cnt(k)})</button>`).join('')}</div>
-    <div class="lst">${F.length ? F.map(a => `<div class="rw"><div class="t"><b>${esc(a.email || a.id)}</b><small>${a.at ? new Date(a.at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}${a.ver ? ' · e-posta doğrulandı ✓' : ''}<span class="pl ${lab[a.status][0]}">${lab[a.status][1]}</span></small></div>${a.status !== 'approved' ? `<button class="ok" data-ad="s" data-id="${a.id}" data-v="approved">✓ Onayla</button>` : ''}${a.status === 'pending' ? `<button class="no" data-ad="s" data-id="${a.id}" data-v="rejected">Reddet</button>` : ''}${a.status === 'approved' ? `<button class="no" data-ad="s" data-id="${a.id}" data-v="pending">Onayı kaldır</button>` : ''}</div>`).join('') : `<div class="emp">${tab === 'pending' ? '🎉 Bekleyen üyelik yok.' : 'Bu listede hesap yok.'}</div>`}</div>
+    <div class="tabs">${['pending', 'approved', 'rejected'].map(k => `<button class="${k === tab ? 'on' : ''}" data-ad="t" data-k="${k}">${lab[k][1]} (${cnt(k)})</button>`).join('')}<button data-ad="t" data-k="orders">💳 Siparişler</button><button data-ad="t" data-k="shop">⚙️ Satış</button></div>
+    <div class="lst">${F.length ? F.map(a => `<div class="rw"><div class="t"><b>${esc(a.email || a.id)}</b><small>${a.at ? new Date(a.at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}${a.ver ? ' · e-posta doğrulandı ✓' : ''}<span class="pl ${lab[a.status][0]}">${lab[a.status][1]}</span>${a.status === 'approved' ? '<br>' + planLine(planOf(a, false)) : ''}</small></div>${a.status === 'approved' ? `<button data-ad="pl" data-id="${a.id}" title="Üyelik süresi">💳</button>` : ''}${a.status !== 'approved' ? `<button class="ok" data-ad="s" data-id="${a.id}" data-v="approved">✓ Onayla</button>` : ''}${a.status === 'pending' ? `<button class="no" data-ad="s" data-id="${a.id}" data-v="rejected">Reddet</button>` : ''}${a.status === 'approved' ? `<button class="no" data-ad="s" data-id="${a.id}" data-v="pending">Onayı kaldır</button>` : ''}</div>`).join('') : `<div class="emp">${tab === 'pending' ? '🎉 Bekleyen üyelik yok.' : 'Bu listede hesap yok.'}</div>`}</div>
     <button class="cl" data-ad="x">Kapat</button></div>`;
   o.onclick = async ev => {
     if (ev.target === o) { o.remove(); return; }
     const b = ev.target.closest('[data-ad]'); if (!b) return;
     if (b.dataset.ad === 'x') { o.remove(); return; }
     if (b.dataset.ad === 't') { adminOpen(b.dataset.k); return; }
+    if (b.dataset.ad === 'pl') {
+      const a = L.find(x => x.id === b.dataset.id); if (!a) return;
+      const v = prompt((a.email || a.id) + '\n' + planLine(planOf(a, false)) + '\n\nKaç ay eklensin? (12 = 1 yıl)\nK = kurucu üye (ücretsiz) · 0 = süreyi sıfırla', '1'); if (v == null) return;
+      const t = String(v).trim().toUpperCase(); let upd;
+      if (t === 'K') upd = { plan: 'f' };
+      else if (t === '0') upd = { plan: '', until: 0 };
+      else { const n = parseInt(t, 10); if (!(n > 0 && n <= 36)) return; upd = { plan: n >= 12 ? 'y' : 'm', until: Math.max(Date.now(), +a.until || 0) + (n >= 12 ? Math.round(n / 12) * 365 : n * 31) * 864e5 }; }
+      try { await setDoc(doc(fs, 'accounts', a.id), upd, { merge: true }); } catch (e) { alert('Kaydedilemedi. Firestore kurallarını kontrol edin.'); return; }
+      adminOpen(tab); return;
+    }
     if (b.dataset.ad === 's') { b.disabled = true; try { await setDoc(doc(fs, 'accounts', b.dataset.id), { status: b.dataset.v, by: Date.now() }, { merge: true }); } catch (e) { b.disabled = false; alert('Kaydedilemedi. Firestore kurallarını kontrol edin.'); return; } adminOpen(tab); }
+  };
+}
+
+
+// ---- yönetici: Shopier siparişleri ve satış ayarları ----
+const OSB_URL = 'https://europe-west1-sinif-pusulasi.cloudfunctions.net/shopier-osb';
+async function adminShop(o, tab) {
+  const esc = x => String(x == null ? '' : x).replace(/[<>&"]/g, '');
+  const head = `<h3>🛡️ Üyelik onayları</h3><div class="tabs"><button data-ad="t" data-k="pending">‹ Hesaplar</button><button class="${tab === 'orders' ? 'on' : ''}" data-ad="t" data-k="orders">💳 Siparişler</button><button class="${tab === 'shop' ? 'on' : ''}" data-ad="t" data-k="shop">⚙️ Satış</button></div>`;
+  o.innerHTML = '<div class="spab2">' + head + '<p class="sub">Yükleniyor…</p></div>';
+  const close = ev => { if (ev.target === o || (ev.target.closest && ev.target.closest('[data-ad="x"]'))) { o.remove(); return true; } const t = ev.target.closest && ev.target.closest('[data-ad="t"]'); if (t) { adminOpen(t.dataset.k); return true; } return false; };
+  if (tab === 'shop') {
+    SHOP = null; const S = await shopCfg();
+    o.innerHTML = `<div class="spab2">${head}<div class="lst" style="padding-top:8px">
+      <p class="sub">Shopier'de iki dijital ürün açın (Aylık ve Yıllık) ve ürün bağlantılarını buraya yapıştırın. Öğretmenler süresi dolunca bu kartları görür. Fiyat yalnız gösterim içindir; üyelik süresi ödenen tutara göre açılır (150 TL ve üstü 1 ay, 900 TL ve üstü 1 yıl).</p>
+      <label class="sub">Aylık ürün bağlantısı<input id="spSm" value="${esc(S.m)}" placeholder="https://www.shopier.com/…" style="display:block;width:100%;font:inherit;padding:8px;border:2px solid #D5E5F8;border-radius:10px"></label>
+      <label class="sub">Aylık fiyat (TL)<input id="spSpm" type="number" value="${esc(S.pm || 199)}" style="display:block;width:100%;font:inherit;padding:8px;border:2px solid #D5E5F8;border-radius:10px"></label>
+      <label class="sub">Yıllık ürün bağlantısı<input id="spSy" value="${esc(S.y)}" placeholder="https://www.shopier.com/…" style="display:block;width:100%;font:inherit;padding:8px;border:2px solid #D5E5F8;border-radius:10px"></label>
+      <label class="sub">Yıllık fiyat (TL)<input id="spSpy" type="number" value="${esc(S.py || 1199)}" style="display:block;width:100%;font:inherit;padding:8px;border:2px solid #D5E5F8;border-radius:10px"></label>
+      <p class="sub" style="margin-top:14px"><b>Otomatik Sipariş Bildirimi (OSB)</b><br>Shopier › Hesabım › Otomatik Sipariş Bildirimi sayfasındaki kullanıcı adı ve anahtarı girin. Oradaki bildirim adresi alanına şunu yazın:<br><code style="user-select:all;word-break:break-all">${OSB_URL}</code><br>Anahtar kaydedildikten sonra kimse (siz dahil) okuyamaz; değiştirmek için yenisini yazın.</p>
+      <label class="sub">OSB kullanıcı adı<input id="spSu" autocomplete="off" placeholder="değiştirmek için yazın" style="display:block;width:100%;font:inherit;padding:8px;border:2px solid #D5E5F8;border-radius:10px"></label>
+      <label class="sub">OSB anahtarı<input id="spSk" type="password" autocomplete="new-password" placeholder="değiştirmek için yazın" style="display:block;width:100%;font:inherit;padding:8px;border:2px solid #D5E5F8;border-radius:10px"></label>
+      <p class="sub" id="spSmsg"></p></div>
+      <button class="cl" data-ad="sv" style="background:#FFE08A;border-color:#25406B">Kaydet</button><button class="cl" data-ad="x">Kapat</button></div>`;
+    o.onclick = async ev => {
+      if (close(ev)) return; const b = ev.target.closest('[data-ad="sv"]'); if (!b) return;
+      const v = id => (document.getElementById(id).value || '').trim(), m = document.getElementById('spSmsg');
+      const ok = x => !x || /^https:\/\/(www\.)?shopier\.com\//i.test(x);
+      if (!ok(v('spSm')) || !ok(v('spSy'))) { m.textContent = 'Bağlantılar https://www.shopier.com/ ile başlamalı.'; return; }
+      if (!!v('spSu') !== !!v('spSk')) { m.textContent = 'OSB kullanıcı adı ve anahtarını birlikte girin.'; return; }
+      b.disabled = true;
+      try {
+        await setDoc(doc(fs, 'pubcfg', 'shop'), { m: v('spSm'), y: v('spSy'), pm: +v('spSpm') || 199, py: +v('spSpy') || 1199, at: Date.now() });
+        if (v('spSu')) await setDoc(doc(fs, 'secret', 'shopier'), { u: v('spSu'), k: v('spSk'), at: Date.now() });
+        SHOP = null; m.textContent = 'Kaydedildi ✓'; document.getElementById('spSu').value = ''; document.getElementById('spSk').value = '';
+      } catch (e) { m.textContent = 'Kaydedilemedi. Firestore kurallarının güncel olduğundan emin olun.'; }
+      b.disabled = false;
+    };
+    return;
+  }
+  let O = [], A = [];
+  try { const qs = await getDocs(collection(fs, 'orders')); O = qs.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (b.at || 0) - (a.at || 0)); const qa = await getDocs(collection(fs, 'accounts')); A = qa.docs.map(d => Object.assign({ id: d.id }, d.data())); }
+  catch (e) { o.innerHTML = '<div class="spab2">' + head + '<p class="sub">Siparişler alınamadı. Firestore kurallarının güncel olduğundan emin olun.</p><button class="cl" data-ad="x">Kapat</button></div>'; o.onclick = close; return; }
+  const ST = { tamam: ['a', 'Üyelik açıldı'], eslesmedi: ['p', 'Hesap bulunamadı'], tutar: ['r', 'Tutar üyelik için düşük'] };
+  const bad = O.filter(x => x.st !== 'tamam').length;
+  o.innerHTML = `<div class="spab2">${head}<p class="sub">${O.length} sipariş${bad ? ' · <b>' + bad + ' tanesi hesaba bağlanmayı bekliyor</b>' : ''}</p><div class="lst">${O.length ? O.map(x => { const s = ST[x.st] || ST.eslesmedi, ac = x.uid && A.find(a => a.id === x.uid);
+    return `<div class="rw"><div class="t"><b>${esc(x.name || x.email)} · ${esc(x.price)} ${esc(x.cur === '0' || !x.cur ? 'TL' : x.cur)}</b><small>${x.at ? new Date(x.at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''} · ${esc(x.email)}${x.note ? ' · not: “' + esc(x.note) + '”' : ''}${x.test ? ' · TEST' : ''}<span class="pl ${s[0]}">${s[1]}</span>${ac ? '<br>→ ' + esc(ac.email) + (x.until ? ' · ' + fmtD(x.until) + ' tarihine kadar' : '') : ''}</small></div>${x.st !== 'tamam' ? `<button class="ok" data-ad="as" data-id="${esc(x.id)}">Hesaba ata</button>` : ''}</div>`; }).join('') : '<div class="emp">Henüz sipariş yok.</div>'}</div><button class="cl" data-ad="x">Kapat</button></div>`;
+  o.onclick = async ev => {
+    if (close(ev)) return; const b = ev.target.closest('[data-ad="as"]'); if (!b) return;
+    const x = O.find(r => r.id === b.dataset.id); if (!x) return;
+    const em = prompt('Bu ödeme hangi öğretmen hesabına işlensin? (hesap e-postası)', x.email || ''); if (!em) return;
+    const ac = A.find(a => String(a.email || '').toLowerCase() === em.trim().toLowerCase()); if (!ac) { alert('Bu e-postayla kayıtlı hesap bulunamadı.'); return; }
+    const n = parseInt(prompt('Kaç ay eklensin? (12 = 1 yıl)', x.plan === 'y' ? '12' : '1'), 10); if (!(n > 0 && n <= 36)) return;
+    const until = Math.max(Date.now(), +ac.until || 0) + (n >= 12 ? Math.round(n / 12) * 365 : n * 31) * 864e5;
+    try { await setDoc(doc(fs, 'accounts', ac.id), { plan: n >= 12 ? 'y' : 'm', until, lo: x.id }, { merge: true }); await setDoc(doc(fs, 'orders', x.id), { st: 'tamam', uid: ac.id, until }, { merge: true }); }
+    catch (e) { alert('Kaydedilemedi. Firestore kurallarını kontrol edin.'); return; }
+    adminShop(o, 'orders');
   };
 }
 
@@ -531,7 +672,7 @@ function openMenu(btn) {
   const it = (ic, lab, act, cls) => `<button class="spm-it ${cls || ''}" data-m="${act}"><span>${ic}</span>${lab}</button>`;
   m.innerHTML = `<div class="spm-mn" role="menu">
     <div class="spm-mh"><div class="spm-a">${u ? ini1(u) : '👤'}</div><div><b>${u ? (u.email || '').replace(/[<>&"]/g, '') : 'Giriş yapılmadı'}</b><small class="${u ? '' : 'off'}">${u ? (navigator.onLine ? '☁️ Bütün cihazlarınızla eşitleniyor' : '📴 Çevrimdışı · bağlantı gelince eşitlenir') : 'Veriler kalıcı değil · tanıtım modu'}</small></div></div>
-    ${u ? (isAdmin(u) ? it('🛡️', 'Üyelik onayları' + (PENDN ? ' (' + PENDN + ')' : ''), 'adm') : '') + it('🔄', 'Şimdi eşitle', 'sync') + it('⚙️', 'Ayarlar', 'set') + it('👪', 'Veli ve öğrenci girişi', 'pt') + it('💾', 'Yedek al / yükle', 'bak') + it('🎬', 'Tanıtım turu', 'tour') + '<div class="spm-sep"></div>' + it('🚪', 'Çıkış yap', 'out', 'out')
+    ${u ? (isAdmin(u) ? it('🛡️', 'Üyelik onayları' + (PENDN ? ' (' + PENDN + ')' : ''), 'adm') : '') + (PLAN && PLAN.k !== 'admin' ? it('💳', 'Üyeliğim' + (PLAN.k === 'trial' ? ' · ' + daysLeft(PLAN.until) + ' gün' : ''), 'plan') : '') + it('🔄', 'Şimdi eşitle', 'sync') + it('⚙️', 'Ayarlar', 'set') + it('👪', 'Veli ve öğrenci girişi', 'pt') + it('💾', 'Yedek al / yükle', 'bak') + it('🎬', 'Tanıtım turu', 'tour') + '<div class="spm-sep"></div>' + it('🚪', 'Çıkış yap', 'out', 'out')
       : it('🔑', 'Giriş yap / Hesap oluştur', 'in') + it('🎬', 'Tanıtım turu', 'tour') + '<div class="spm-sep"></div>' + it('↺', 'Tanıtımdan çık', 'reset', 'out')}
   </div>`;
   document.body.appendChild(m);
@@ -546,6 +687,7 @@ function openMenu(btn) {
     else if (a === 'bak') { const t = document.querySelector('[data-a="tab"][data-t="settings"]'); if (t) t.click(); setTimeout(() => fire('', { 'data-a': 'setOpen', 'data-k': 'bak' }), 250); }
     else if (a === 'tour') fire('', { 'data-tr': 'start' });
     else if (a === 'adm') adminOpen();
+    else if (a === 'plan') planOpen();
     else if (a === 'out') askOut();
     else if (a === 'in') { try { localStorage.removeItem(SKIP); } catch (x) {} showLogin(); }
     else if (a === 'reset') { wipeLocal(); location.reload(); }

@@ -186,7 +186,19 @@ service cloud.firestore {
     // Bildirim gönderici için herkese açık ayar (yalnız açık anahtar)
     match /pubcfg/{id} {
       allow get: if true;
-      allow list, write: if false;
+      allow list: if false;
+      // shop: Shopier satın alma bağlantıları ve fiyatlar (yalnız yönetici yazar)
+      allow write: if id == 'shop' && isAdmin();
+    }
+    // Shopier siparişleri: sunucu (OSB işlevi) yazar; yönetici görür ve eşleşmeyeni hesaba atar
+    match /orders/{id} {
+      allow read, update: if isAdmin();
+      allow create, delete: if false;
+    }
+    // OSB kullanıcı adı/anahtarı: yalnız yönetici yazar, kimse okuyamaz (işlev sunucu yetkisiyle okur)
+    match /secret/{id} {
+      allow read: if false;
+      allow write: if isAdmin();
     }
     // Göndericinin iç kayıtları: istemciye tamamen kapalı
     match /pushst/{id} {

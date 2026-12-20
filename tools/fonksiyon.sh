@@ -58,3 +58,6 @@ else echo "❌ kutup-ozet kurulamadı (yukarıdaki son satırları gönderin)"; 
 # Firestore kuralları (kütüphane özeti okuma izni dahil)
 echo "▶ Firestore kuralları yayınlanıyor…"
 bash ~/sp-fn/tools/kurallar.sh
+
+# Shopier sipariş bildirimi (üyelik satışı)
+bash ~/sp-fn/tools/shopier.sh

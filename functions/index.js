@@ -11,6 +11,7 @@ import * as ff from '@google-cloud/functions-framework';
 import { zamanli } from './sched.mjs';
 import { acik, kuyruga, kuyruguBosalt } from './pencere.mjs';
 import { h, first, classItems, bbItems, reqItems, libItems, squash } from './lib.mjs';
+import { shopierOsb } from './shopier.mjs';
 
 setGlobalOptions({ region: process.env.REGION || 'europe-west1', maxInstances: 5, memory: '256MiB', timeoutSeconds: 60 });
 admin.initializeApp();
@@ -187,3 +188,6 @@ async function kutupOzet() {
   if (out.length) console.log('kütüphane', out.join(' '));
 }
 ff.cloudEvent('kutupOzet', async () => { await kutupOzet(); });
+
+// 5) Shopier Otomatik Sipariş Bildirimi: ödeme yapan öğretmenin üyelik süresini uzatır (functions/shopier.mjs)
+ff.http('shopierOsb', async (req, res) => { try { await shopierOsb(req, res, admin, db); } catch (e) { console.error('shopier', e); res.status(500).send('error'); } });
