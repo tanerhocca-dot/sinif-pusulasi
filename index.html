@@ -5067,12 +5067,14 @@ var ptTm=null,ptBusy=false,ptAgain=false;
 function portalSoon(){if(!ptOn())return;clearTimeout(ptTm);ptTm=setTimeout(portalSync,12000)}
 async function portalSync(force){if(!ptOn()||window.SP_OLD)return 0;if(window.SP_STALE){/* yeni sürüm indi ama bu sekme henüz yenilenmedi: eski kod sayfa yayınlamaz */if(force)toast('✨ Yeni sürüm hazır · önce sayfayı yenileyin');return 0}if(!CLOUDOK){/* bulut verisi birleşmeden bu cihazın eski verisi sayfalara yazılmasın */clearTimeout(ptTm);ptTm=setTimeout(portalSync,20000);if(force)toast('Bulut verisi henüz yüklenmedi; birazdan otomatik güncellenecek');return 0}if(ptBusy){ptAgain=true;return}ptBusy=true;var n=0;
   try{try{await avPull()}catch(x){}try{await bkPull()}catch(x){}var db=await claude.use('db'),user=await claude.use('user');if(!db||!user)throw 0;var uid=await user.id();if(!uid)throw 0;var P=ptS();
-    for(var sid in P){var e=P[sid];if(!e||!(e.v||e.o))continue;var d=portalData(sid);if(!d){continue}var js=JSON.stringify(d),h=ptHash(js);if(!force&&e.h===h)continue;
+    for(var sid in P){var e=P[sid];if(!e||!(e.v||e.o))continue;var d=portalData(sid);if(!d){continue}var js=JSON.stringify(d),h=ptHashD(d);if((!force||force==='chg')&&e.h===h)continue;
       try{var rid=(e.o&&e.o.id)||(e.v&&e.v.id),ex=await db.collection('portal').doc(rid).get();if(ex.exists&&(+(ex.data()||{}).av||0)>APPV){spOld();break}if(ex.exists){var xd=JSON.parse((ex.data()||{}).d||'{}'),xc=xd.cp,lt=d.cp?+d.cp.ts||0:-1;if(xc&&xc.gunler&&(+xc.ts||0)>lt&&!(d.cpx&&(+xc.ts||0)<=d.cpx.at)){d.cp=xc;if(xd.cpq&&!d.cpq)d.cpq=xd.cpq;js=JSON.stringify(d);console.warn('[portal] sunucudaki daha yeni program korundu',sid)}}}catch(x){}
       for(var r of ['v','o']){if(e[r]&&e[r].id){var pdoc={owner:uid,role:r,d:js,at:Date.now(),av:APPV};if(d.club)pdoc.k=1;await db.collection('portal').doc(e[r].id).set(pdoc);n++}}e.h=h;e.at=Date.now()}
     if(n)ptSaveQuiet()}
   catch(er){if(er)console.warn('portal',er);if(force)toast('Veli sayfaları güncellenemedi · Firestore kurallarını kontrol edin')}
   ptBusy=false;if(ptAgain){ptAgain=false;portalSync()}return n}
+/* sayfanın gerçek içeriğinin özeti: 'at' (oluşturma anı) her çağrıda değiştiği için özetten çıkarılır; yoksa her kayıtta bütün sayfalar yeniden yazılıyordu */
+function ptHashD(d){var a=d.at;d.at=0;var h=ptHash(JSON.stringify(d));d.at=a;return h}
 var ptQuiet=false;function ptSaveQuiet(){ptQuiet=true;save();ptQuiet=false}
 var _ptSave=save;save=function(){_ptSave.apply(this,arguments);if(!ptQuiet)portalSoon()};
 async function ptMake(sid,role){var o=stuById(sid);if(!o||o.st.demo||o.c.demo){toast('Tanıtım sınıfı için giriş oluşturulmaz');return}var P=ptS(),e=P[sid]=P[sid]||{};
@@ -10843,12 +10845,14 @@ function ntfBtn(){var hd=document.querySelector('.hd .in');if(!hd)return;var b=d
   var n=ntfUn(),i=b.querySelector('i');i.textContent=n>99?'99+':n||'';b.classList.toggle('on',n>0);b.title=n?n+' okunmamış bildirim':'Bildirimler'}
 /* Üst çubukta "veli/öğrenci sayfalarını şimdi güncelle" düğmesi (zilin solunda); bekleyen değişiklik varsa altın nokta */
 var PTU={dirty:0,busy:0};
-(function(){var _sy=portalSync;portalSync=function(){var r=_sy.apply(this,arguments);try{if(r&&r.then)r.then(function(n){if(n!=null&&!PTU.busy){PTU.dirty=0;ptUpMark()}},function(){})}catch(e){}return r}})();
-(function(){var _ps=portalSoon;portalSoon=function(){try{if(ptOn()){PTU.dirty=1;ptUpMark()}}catch(e){}return _ps.apply(this,arguments)}})();
-function ptUpMark(){var b=document.getElementById('ptUpB');if(b){b.classList.toggle('dt',!!PTU.dirty);b.classList.toggle('bz',!!PTU.busy);b.title=PTU.busy?'Güncelleniyor…':PTU.dirty?'Yeni değişiklikler var · veli ve öğrenci sayfalarını şimdi güncelle':'Veli ve öğrenci sayfalarını şimdi güncelle'}}
+(function(){var _sy=portalSync;portalSync=function(){var r=_sy.apply(this,arguments);try{if(r&&r.then)r.then(function(n){if(n!=null&&!PTU.busy)setTimeout(ptPendCheck,500)},function(){})}catch(e){}return r}})();
+(function(){var _ps=portalSoon;portalSoon=function(){try{if(ptOn())ptPendSoon()}catch(e){}return _ps.apply(this,arguments)}})();
+var PTP={tm:0,last:0};function ptPendSoon(){clearTimeout(PTP.tm);PTP.tm=setTimeout(ptPendCheck,Math.max(4000,15000-(Date.now()-PTP.last)))}
+function ptPendCheck(){PTP.last=Date.now();var P=ptS(),n=0;try{for(var sid in P){var e=P[sid];if(!e||!(e.v||e.o))continue;var d=portalData(sid);if(d&&ptHashD(d)!==e.h)n++}}catch(x){}PTU.dirty=n;ptUpMark()}
+function ptUpMark(){var b=document.getElementById('ptUpB');if(b){b.classList.toggle('dt',!!PTU.dirty);b.classList.toggle('bz',!!PTU.busy);b.title=PTU.busy?'Güncelleniyor…':PTU.dirty?PTU.dirty+' öğrencinin sayfasında yeni değişiklik var · şimdi güncelle':'Veli ve öğrenci sayfaları güncel'}}
 function ptUpGo(){if(PTU.busy)return;if(!ptOn()){toast('Önce Veli ve öğrenci girişlerini açın (Paylaşım sekmesi)');return}PTU.busy=1;ptUpMark();toast('⟳ Veli ve öğrenci sayfaları güncelleniyor…');
-  var done=function(n){PTU.busy=0;if(n!==0||!window.SP_STALE)PTU.dirty=0;ptUpMark();if(n!=null&&n!==0)toast('✓ '+n+' sayfa güncellendi · veliler ve öğrenciler yeni hâli görüyor');else if(n===0&&!window.SP_STALE&&CLOUDOK)toast('✓ Sayfalar zaten güncel')};
-  try{var r=portalSync(true);if(r&&r.then)r.then(done,function(){PTU.busy=0;ptUpMark();toast('Güncellenemedi · internet bağlantısını kontrol edin')});else done(r)}catch(e){PTU.busy=0;ptUpMark()}}
+  var done=function(n){PTU.busy=0;if(n!==0||!window.SP_STALE)PTU.dirty=0;ptUpMark();if(n!=null&&n!==0)toast('✓ '+n+' sayfa güncellendi · veliler ve öğrenciler yeni hâli görüyor');if(n==null)setTimeout(ptPendCheck,3000);else if(n===0&&!window.SP_STALE&&CLOUDOK)toast('✓ Sayfalar zaten güncel')};
+  try{var r=portalSync('chg');if(r&&r.then)r.then(done,function(){PTU.busy=0;ptUpMark();toast('Güncellenemedi · internet bağlantısını kontrol edin')});else done(r)}catch(e){PTU.busy=0;ptUpMark()}}
 function ptUpBtn(){var nb=document.getElementById('ntfB');if(!nb||!nb.parentNode)return;var b=document.getElementById('ptUpB');
   if(!b){b=document.createElement('button');b.id='ptUpB';b.type='button';b.className='noico';b.setAttribute('aria-label','Veli ve öğrenci sayfalarını şimdi güncelle');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/></svg><i></i>';b.addEventListener('click',function(ev){ev.stopPropagation();ptUpGo()})}
   var on=false;try{on=ptOn()}catch(e){}b.style.display=on?'':'none';if(b.nextSibling!==nb)nb.parentNode.insertBefore(b,nb);ptUpMark()}
