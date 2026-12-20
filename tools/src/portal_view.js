@@ -792,9 +792,9 @@ function cpKeep(D) {
 }
 /* Öğretmen duyurusu: öğrenci sayfası açılınca üstte 5 sn yüzen balon (sayfa her açılışta bir kez) */
 let ANN_DONE = false;
-function annShow(L) {
+function annShow(L, veli) {
   if (ANN_DONE) return; ANN_DONE = true;
-  const now = Date.now(), Q = (L || []).filter(x => x && x.t && (x.u || 0) > now).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const now = Date.now(), Q = (L || []).filter(x => x && x.t && (x.u || 0) > now && String(x.to || 'o').indexOf(veli ? 'v' : 'o') >= 0).sort((a, b) => (b.at || 0) - (a.at || 0));
   if (!Q.length) return;
   if (!document.getElementById('spAnnCss')) { const c = document.createElement('style'); c.id = 'spAnnCss'; c.textContent = `#spAnn{display:block!important;position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:2147483000;width:min(440px,calc(100vw - 24px));transform:translate(-50%,-140%);transition:transform .55s cubic-bezier(.2,1.25,.4,1),opacity .4s;opacity:0;cursor:pointer;font-family:BBUI,Nunito,system-ui,sans-serif}
 #spAnn.on{transform:translate(-50%,0);opacity:1}#spAnn .b{position:relative;display:flex;gap:12px;align-items:center;padding:13px 16px 15px;border-radius:22px;background:linear-gradient(135deg,rgba(255,253,246,.96),rgba(255,240,200,.96));border:1px solid rgba(233,180,60,.45);box-shadow:0 14px 40px -12px rgba(120,80,0,.35),0 2px 6px rgba(0,0,0,.06);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);overflow:hidden}
@@ -906,7 +906,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   if (PTAB === 'kt' && !veli && lib) libInit(el.querySelector('#ppLib'), lib);
   if (PTAB === 'cp') cpInit(el.querySelector('#ppCp'), D.cp, veli, veli ? null : window.SPPlanIO, { name: D.name || '', cls: D.cls || '', teacher: (D.cp && D.cp.teacher) || '', logo: (D.cp && D.cp.lg) || '', cpq: D.cpq || null });
   const again = () => renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib);
-  if (!veli) annShow(D.an);
+  annShow(D.an, veli);
   if (veli) setTimeout(() => spNews('1210', (window.SPPushCtx || {}).pid || D.name || '', "Sınıf Pusulası'nda yenilikler", "Çocuğunuz artık Oyunlar sekmesinde haftalık zekâ oyunu liginde yarışabilir (haftada 3 hak). Pusula Kütüphanesi'ne dikkat dağıtmayan Odak modu eklendi. Kütüphanede 25 dakika ve üzeri çalışan öğrenci +1 lig puanı kazanır. Siz de oyunlarda antrenman yapabilirsiniz.", 'icons/icon-192.png'), 900);
   /* Oyun Ligi (oyun.js): beyin sekmesi + Özet'te haftanın şampiyonları */
   if (window.SPOyun) { const pc = window.SPPushCtx || {}, oc = { pid: pc.pid || '', own: pc.owner || '', role: veli ? 'v' : 'o', name: D.name || '', cls: D.cls || '', kid: veli ? (D.name || '') : '', theme: 'sp', layer: el, go: () => { PTAB = 'oy'; try { sessionStorage.setItem('sp-ptab', 'oy'); } catch (e) {} again(); el.scrollTop = 0; } };
