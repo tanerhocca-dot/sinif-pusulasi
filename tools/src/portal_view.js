@@ -113,6 +113,15 @@ body.spport,html.spport{background:#FFF7D9;overflow:hidden!important}
 #spP .pp-cpw8.lk{background:#F1EEE7;color:#7D786E}
 #spP .pp-rqzl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#spP .pp-rqf .pp-rqzl button.on,#spP .pp-rqf .pp-rqzl button.on b{color:#1E1D1A}#spP .pp-rqf .pp-rqzl{display:grid}#spP .pp-rqf .pp-rqzl button{width:100%;margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1.5px solid #E8E2D6;background:#fff;border-radius:14px;padding:9px 10px;font:inherit;color:inherit;cursor:pointer;min-width:0}#spP .pp-rqzl button b{font-size:14px;font-weight:900}#spP .pp-rqzl button em{font-style:normal;font-size:11.5px;font-weight:800;color:#7D786E}#spP .pp-rqzl button small{font-size:11.5px;line-height:1.3;color:#7D786E}#spP .pp-rqzl button.on.zl-g{background:#E7F6EC;border-color:#2E8B6A}#spP .pp-rqzl button.on.zl-r{background:#FFF3CC;border-color:#E9B949}#spP .pp-rqzl button.on.zl-y{background:#FBE2DE;border-color:#C4503F}@media (max-width:420px){#spP .pp-rqzl{grid-template-columns:1fr}}
 #spP .pp-cpzl{margin:10px 0 0;font-size:13px;font-weight:700;border-radius:12px;padding:7px 11px}#spP .pp-cpzl.zl-g{background:#E7F6EC;color:#1F6B4A}#spP .pp-cpzl.zl-r{background:#FFF3CC;color:#7A5A0B}#spP .pp-cpzl.zl-y{background:#FBE2DE;color:#9A3426}
+#spP .pp-cpedr{display:grid;grid-template-columns:1fr 1fr;gap:8px}#spP .pp-cpw8.oz{background:#EAE2FB;color:#5B3BB0}
+#spP .pp-oz{margin-top:10px;border:1.5px solid #D9CCF5;background:#FBF9FF}#spP .pp-ozh{display:flex;align-items:center;justify-content:space-between}#spP .pp-ozh b{font-size:16px;font-weight:900}#spP .pp-ozh button{border:0;background:none;font-size:18px;cursor:pointer;color:#7D786E}#spP .pp-ozp{margin:4px 0 8px;font-size:13px;color:#62789B;line-height:1.45}
+#spP .pp-ozs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}#spP .pp-ozs span{background:#fff;border:1px solid #E8E2D6;border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:700;color:#62789B}#spP .pp-ozs b{color:#25406B}
+#spP .pp-ozd{border-left:4px solid var(--dc);background:#fff;border-radius:12px;padding:8px 10px;margin:8px 0}#spP .pp-ozdh{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}#spP .pp-ozdh b{color:var(--dc);font-weight:900;font-size:14px}#spP .pp-ozdh span{display:flex;align-items:center;gap:4px}#spP .pp-ozdh button{border:1.5px solid #E8E2D6;background:#fff;border-radius:99px;padding:3px 9px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;color:#25406B}#spP .pp-ozdh em{font-style:normal;font-size:11.5px;color:#7D786E;font-weight:700}
+#spP .pp-ozr{display:grid;grid-template-columns:1fr auto 66px;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed #EEE8DC}#spP .pp-ozr>span{min-width:0;display:flex;flex-direction:column}#spP .pp-ozr>span b{font-size:13px;font-weight:800}#spP .pp-ozr>span small{font-size:11.5px;color:#7D786E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spP .pp-ozr label{display:flex;align-items:center;gap:4px}#spP .pp-ozr input{width:62px;border:1.5px solid #D5E5F8;border-radius:10px;padding:6px 6px;font:inherit;font-weight:800;text-align:center}#spP .pp-ozr.ch input{border-color:#7A4FD0;background:#F3EEFF}#spP .pp-ozr label em{font-style:normal;font-size:11.5px;color:#7D786E}#spP .pp-ozm{font-size:12px;font-weight:800;color:#25406B;text-align:right}#spP .pp-ozm s{color:#A59F94;font-weight:600}
+#spP .pp-dm{border:1.5px solid #F2D27A;background:linear-gradient(135deg,#FFFBEF,#FFF3CC)!important}#spP .pp-dmh{display:flex;align-items:center;gap:8px;margin-bottom:6px}#spP .pp-dmh b{font-size:15.5px;font-weight:900}#spP .pp-dmh .pp-bdg{position:static}
+#spP .pp-dm1{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;background:#fff;border-radius:14px;margin:6px 0;border:1px solid #F1E6C4}#spP .pp-dm1.new{border-color:#E9B949;box-shadow:0 0 0 2px #FFE08A inset}#spP .pp-dm1 em{font-style:normal;font-size:22px;line-height:1.1}#spP .pp-dm1 span{display:flex;flex-direction:column;min-width:0}#spP .pp-dm1 b{font-size:14px;font-weight:700;white-space:pre-wrap;word-wrap:break-word;line-height:1.4}#spP .pp-dm1 small{font-size:11.5px;color:#7D786E;font-weight:700;margin-top:2px}
+#spP .pp-dm details summary{cursor:pointer;font-size:12.5px;font-weight:800;color:#7A5A0B;margin:4px 0}#spP .pp-dmf{margin:6px 0 0;font-size:11.5px;color:#7D786E}
 #spP .pp-rqkeep{margin:10px 0 0;padding:9px 11px;border-radius:12px;background:#EAF6EE;color:#1F6B4A;font-size:13px;font-weight:700;line-height:1.4}
 #spP .pp-gp{display:flex;align-items:center;gap:12px}#spP .pp-gp>span{font-size:30px}#spP .pp-gp b{display:block;font-size:15px;font-weight:900}#spP .pp-gp small{font-size:12.5px;color:#7D786E;font-weight:700}
 #spP .ex-an{margin:12px 0;background:#FBF8F1;border:1.5px solid #E8E2D6;border-radius:16px;padding:12px 14px}#spP .ex-an>b{display:block;font-size:15px;font-weight:900;margin-bottom:6px}
@@ -513,7 +522,7 @@ body.spport,html.spport{background:#F5F2EC!important}
 let PTAB = 'oz'; try { PTAB = sessionStorage.getItem('sp-ptab') || 'oz'; } catch (e) {}
 
 /* ---- bildirim kutusu: sayfa verisinden kalemler, okunmamış sayacı (cihazda saklanır) ---- */
-const NBE = { puan: '⭐', yaptirim: '⚠️', rozet: '🏅', kontrol: '📋', yoklama: '🗓️', not: '📝' };
+const NBE = { dmesaj: '✉️', puan: '⭐', yaptirim: '⚠️', rozet: '🏅', kontrol: '📋', yoklama: '🗓️', not: '📝' };
 const NBAY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 function nbKey(D) { const c = window.SPPushCtx || {}; return 'sp-nbox-' + (c.pid || String(D.name || 'x')).slice(0, 40); }
 function nbItems(D) {
@@ -562,6 +571,11 @@ function cpStat(cp, S) { let tot = 0, dn = 0; (cp.gunler || []).forEach((g, gi) 
 /* Geriye dönük giriş: öğrenci en fazla CP_BACK gün önceki günün görevini işaretleyebilir; daha eski günler kilitlenir */
 const CP_BACK = 2;
 function cpOld(cp, gi) { try { const d = cpWeek(cp.date)[+String(gi).split('-')[0]]; if (!d) return false; const a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), t = new Date(), b = new Date(t.getFullYear(), t.getMonth(), t.getDate()); return Math.round((b - a) / 864e5) > CP_BACK; } catch (e) { return false; } }
+/* Öğrencinin soru sayısı özelleştirmesi: qx = {"gün-görev": soru}; ilk değerler q0/s0/is0 olarak saklanır, süre orantıyla değişir */
+/* alt sınır: zorunlu paragraf programdakinin yarısı (en az 5), diğer görevler 5 soru */
+function cpQmin(t, q0) { return t && t.zr ? Math.max(5, Math.round(q0 / 2)) : Math.min(5, q0); }
+function cpQx(cp, qx) { if (!cp || !cp.gunler) return; qx = qx && typeof qx === 'object' ? qx : {}; cp.gunler.forEach((g, gi) => (g.gorevler || []).forEach((t, ti) => { if (t.q0 == null && !(+t.q)) return; if (t.q0 == null) { t.q0 = +t.q; t.s0 = +t.sure || 0; t.is0 = t.is || ''; }
+  const v = parseInt(qx[gi + '-' + ti], 10), nq = v >= 1 && !t.kp ? Math.max(cpQmin(t, +t.q0), Math.min(200, v)) : +t.q0; t.q = nq; t.sure = t.s0 && t.q0 ? Math.max(5, Math.round(t.s0 * nq / t.q0 / 5) * 5) : (+t.sure || 0); t.is = String(t.is0 || '').replace(/\d+(\s*soru)/, nq + '$1'); })); }
 function cpTodayIdx(cp) { const wk = cpWeek(cp.date), t = new Date(); for (let i = 0; i < 7; i++) if (wk[i].toDateString() === t.toDateString()) return i; return (t.getDay() + 6) % 7; }
 export function cpHomeCard(cp, veli) {
   if (!cp || !cp.gunler) return '';
@@ -632,12 +646,13 @@ export function cpInit(box, cp, veli, io, meta) {
     io.load().then(r => { if (r && R0.fromServer(r.rq) && !R0.open()) box.innerHTML = R0.emptyH(); }).catch(() => {});
     return;
   }
-  let S = veli ? { id: cp.id, m: cp.m || {}, at: 0 } : cpLoad(cp), day = cpTodayIdx(cp), tm = 0, ED = null, addOpen = false, KS = null, RQC = null;
+  let S = veli ? { id: cp.id, m: cp.m || {}, at: 0 } : cpLoad(cp), day = cpTodayIdx(cp), tm = 0, ED = null, addOpen = false, KS = null, RQC = null, OZ = null;
+  if (!veli) cpQx(cp, S.qx);
   const wk = cpWeek(cp.date), es = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let sv = { st: S.sent && S.sent >= (S.at || 0) ? 'ok' : (S.at ? 'wait' : ''), t: S.sent || 0, er: '' }, rt = 0;
   const svTx = () => veli ? '👀 Veli görünümü · görevleri öğrenci kendi girişiyle işaretler' : !io ? '' : sv.st === 'ok' ? '✓ Kaydedildi · öğretmenine gönderildi ' + new Date(sv.t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : sv.st === 'wait' ? '⏳ Kaydediliyor…' : sv.st === 'err' ? (sv.er === 'perm' ? '⚠️ Bu telefona kaydedildi ama öğretmenine gönderilemedi (izin). Öğretmenine haber ver.' : '⚠️ Bu telefona kaydedildi; internet gelince öğretmenine gönderilecek.') : 'Girdiğin sayılar otomatik kaydedilir.';
   const svUpd = () => { const e = box.querySelector('.pp-cpsv'); if (e) { e.textContent = svTx(); e.className = 'pp-cpsv ' + (veli ? 'v' : sv.st); } };
-  const send = async () => { clearTimeout(rt); if (!io) return; try { const v0 = S.ed ? { id: S.id, m: S.m, ed: S.ed } : { id: S.id, m: S.m }, rq0 = RQC ? RQC.rq() : rqLoad(); if (rq0) v0.rq = rq0; await io.save(v0); S.sent = Date.now(); sv = { st: 'ok', t: S.sent, er: '' };
+  const send = async () => { clearTimeout(rt); if (!io) return; try { const v0 = S.ed ? { id: S.id, m: S.m, ed: S.ed } : { id: S.id, m: S.m }, rq0 = RQC ? RQC.rq() : rqLoad(); if (rq0) v0.rq = rq0; if (S.qx && Object.keys(S.qx).length) v0.qx = S.qx; await io.save(v0); S.sent = Date.now(); sv = { st: 'ok', t: S.sent, er: '' };
       try { const cur = JSON.parse(localStorage.getItem(cpKey(cp)) || 'null'); if (!cur || !(cur.at > S.at)) localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} }
     catch (e) { console.warn('plan kaydı', e); sv = { st: 'err', t: 0, er: e && /permission|izin/i.test(String(e.code || e.message)) ? 'perm' : 'net' }; rt = setTimeout(send, 30000); }
     svUpd(); };
@@ -684,12 +699,13 @@ export function cpInit(box, cp, veli, io, meta) {
     if (MG.length) h += `<div class="pp-cpms">${MG.slice(-4).reverse().map((x, i) => `<div class="pp-cpm1" style="--i:${i}"><em>${es(x.e || '💌')}</em><span><b>${x.t ? es(x.t) : (veli ? 'Öğretmenden bir motivasyon' : 'Öğretmeninden sana')}</b><small>💌 ${es(cp.teacher || 'Öğretmen')}</small></span></div>`).join('')}</div>`;
     if ((cp.hedefler || []).length) h += `<div class="pp-cphd2">${cp.hedefler.map(x => `<span>🎯 ${es(x)}</span>`).join('')}</div>`;
     h += `<div class="pp-cpdays">${cp.gunler.map((d, i) => { const R = rows(i), n = R.length, k = R.filter(r => cpDone(S.m[r.k])).length; const me = MS.filter(x => +x.g === i).slice(-1)[0]; return `<button data-cp="d" data-i="${i}" class="${i === day ? 'on' : ''}${n && k === n ? ' ok' : ''}">${me ? `<span class="pp-cpde">${es(me.e || '💌')}</span>` : ''}<b>${CPG[i]}</b><small>${wk[i].getDate()}</small><i>${n ? k + '/' + n : '—'}</i></button>`; }).join('')}</div>`;
-    if (!veli && io && !ED && !S.ed) h += `<button class="pp-cpedb" data-cp="ed">✎ Programımı düzenle</button>`;
-    if (ED) h += editH();
+    if (!veli && io && !ED && !S.ed && !OZ) h += `<div class="pp-cpedr"><button class="pp-cpedb" data-cp="oz">🎛 Özelleştir${S.qx && Object.keys(S.qx).length ? ' · ' + Object.keys(S.qx).length + ' değişiklik' : ''}</button><button class="pp-cpedb" data-cp="ed">✎ Düzenleme öner</button></div>`;
+    if (OZ) h += ozH();
+    else if (ED) h += editH();
     else { const R = rows(day);
       if (MD.length) h += MD.slice(-2).map(x => `<div class="pp-cpm1 dy"><em>${es(x.e || '💌')}</em><span><b>${x.t ? es(x.t) : 'Bugün için bir motivasyon!'}</b><small>💌 ${es(CPG[day])} · ${es(cp.teacher || 'Öğretmen')}</small></span></div>`).join('');
       h += `<div class="pp-cptl">${R.length ? R.map(r => { const t = r.t, c = cpDc(t.ders), m = S.m[r.k] || {}, dn = cpDone(m);
-        return `<div class="pp-cpt1${dn ? ' dn' : ''}${r.pend ? ' pd' : ''}" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span><small>${r.ns != null ? `${+t.sure || 0} → ${+r.ns} dk ⏳` : (+t.sure || 0) + ' dk'}</small></div>${r.pend ? '<em class="pp-cpw8">⏳ Onay bekliyor</em>' : t.ek ? '<em class="pp-cpw8 ok">✎ Senin eklediğin</em>' : t.kp ? '<em class="pp-cpw8 ok">🔒 Tamamlandı · önceki programından</em>' : (!veli && cpOld(cp, r.k)) ? `<em class="pp-cpw8 lk">🔒 Giriş süresi doldu · en fazla ${CP_BACK} gün geriye girilebilir</em>` : t.zr ? '<em class="pp-cpw8 zr">⭐ Her gün</em>' : ''}<p>${es(t.is)}</p>${t.kp || (!veli && cpOld(cp, r.k)) ? '' : knH(t, r.k, m)}${ctlH(t, r.k, m, t.kp || (!veli && cpOld(cp, r.k)) ? ' disabled' : ro)}</div>`; }).join('') : `<p class="pp-none">Bugün dinlenme günü. Kitabını unutma! 📖</p>`}</div>`; }
+        return `<div class="pp-cpt1${dn ? ' dn' : ''}${r.pend ? ' pd' : ''}" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span><small>${r.ns != null ? `${+t.sure || 0} → ${+r.ns} dk ⏳` : (+t.sure || 0) + ' dk'}</small></div>${r.pend ? '<em class="pp-cpw8">⏳ Onay bekliyor</em>' : (t.q0 != null && +t.q !== +t.q0) ? `<em class="pp-cpw8 oz">🎛 ${veli ? 'Öğrencinin seçimi' : 'Senin seçimin'} · programda ${t.q0} soru</em>` : t.ek ? '<em class="pp-cpw8 ok">✎ Senin eklediğin</em>' : t.kp ? '<em class="pp-cpw8 ok">🔒 Tamamlandı · önceki programından</em>' : (!veli && cpOld(cp, r.k)) ? `<em class="pp-cpw8 lk">🔒 Giriş süresi doldu · en fazla ${CP_BACK} gün geriye girilebilir</em>` : t.zr ? '<em class="pp-cpw8 zr">⭐ Her gün</em>' : ''}<p>${es(t.is)}</p>${t.kp || (!veli && cpOld(cp, r.k)) ? '' : knH(t, r.k, m)}${ctlH(t, r.k, m, t.kp || (!veli && cpOld(cp, r.k)) ? ' disabled' : ro)}</div>`; }).join('') : `<p class="pp-none">Bugün dinlenme günü. Kitabını unutma! 📖</p>`}</div>`; }
     h += `</div>`;
     if (KS && !ED) h += sheetH();
     if (RQC && !ED) h += `<div class="pp-c pp-span">${RQC.prefH()}</div>`;
@@ -699,6 +715,16 @@ export function cpInit(box, cp, veli, io, meta) {
     box.innerHTML = h;
     const tsel = box.querySelector('#cpaT'), dsel = box.querySelector('#cpaD'); if (tsel && dsel) { const sync = () => { const ql = box.querySelector('#cpaQl'); if (ql) ql.style.display = tsel.value === 'soru' ? '' : 'none'; }; dsel.onchange = () => { if (/kitap/i.test(dsel.value)) tsel.value = 'kitap'; sync(); }; tsel.onchange = sync; sync(); }
   };
+  /* Özelleştir: bugün ve sonraki günlerin soru görevlerinde soru sayısını öğrenci belirler */
+  const ozList = () => { const out = []; cp.gunler.forEach((g, gi) => { if (gi < cpTodayIdx(cp) && cpOld(cp, gi + '-0')) return; (g.gorevler || []).forEach((t, ti) => { const k = gi + '-' + ti, q0 = t.q0 != null ? +t.q0 : +t.q; if (!q0 || t.kp || cpOld(cp, k) || cpDone(S.m[k])) return; out.push({ gi, ti, k, t, q0 }); }); }); return out; };
+  const ozH = () => { const L = ozList(), byD = {}; L.forEach(x => { (byD[x.t.ders] = byD[x.t.ders] || []).push(x); });
+    const val = x => OZ.q[x.k] != null ? +OZ.q[x.k] : x.q0, dk = x => { const s0 = x.t.s0 != null ? +x.t.s0 : +x.t.sure || 0; return s0 && x.q0 ? Math.max(5, Math.round(s0 * val(x) / x.q0 / 5) * 5) : (+x.t.sure || 0); };
+    const T0 = L.reduce((a, x) => a + x.q0, 0), T1 = L.reduce((a, x) => a + val(x), 0), M0 = L.reduce((a, x) => a + (x.t.s0 != null ? +x.t.s0 : +x.t.sure || 0), 0), M1 = L.reduce((a, x) => a + dk(x), 0);
+    let h = `<div class="pp-c pp-span pp-oz"><div class="pp-ozh"><b>🎛 Programını özelleştir</b><button data-cp="ozx" aria-label="Kapat">✕</button></div><p class="pp-ozp">Çözmek istediğin soru sayısını yaz; görevin süresi ona göre değişir. Zorunlu paragraf, programdakinin yarısından aza inmez. Değişiklik programına ve PDF'ine yansır, öğretmenin de görür.</p>`;
+    if (!L.length) return h + '<p class="pp-empty">Bu hafta değiştirilebilecek soru görevi kalmadı.</p></div>';
+    h += `<div class="pp-ozs"><span>Haftalık soru <b>${T0}${T1 !== T0 ? ' → ' + T1 : ''}</b></span><span>Süre <b>${M0}${M1 !== M0 ? ' → ' + M1 : ''} dk</b></span></div>`;
+    h += Object.keys(byD).map(d => { const X = byD[d], c = cpDc(d); return `<div class="pp-ozd" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-ozdh"><b>${es(d)}</b><span><button data-cp="ozall" data-d="${es(d)}" data-v="-5">−5</button><em>hepsi</em><button data-cp="ozall" data-d="${es(d)}" data-v="5">+5</button></span></div>${X.map(x => `<div class="pp-ozr${val(x) !== x.q0 ? ' ch' : ''}"><span><b>${CPG[x.gi]}</b><small>${es(String(x.t.is0 || x.t.is || '').replace(/\s*·\s*\d+\s*soru.*$/, '').slice(0, 40))}</small></span><label><input type="number" inputmode="numeric" min="${cpQmin(x.t, x.q0)}" max="200" data-cp="ozq" data-k="${x.k}" value="${val(x)}"><em>soru</em></label><small class="pp-ozm">${dk(x)} dk${val(x) !== x.q0 ? ` <s>${x.q0}</s>` : ''}</small></div>`).join('')}</div>`; }).join('');
+    return h + `<div class="pp-cpadb"><button data-cp="ozok">💾 Kaydet</button><button data-cp="ozrst">Varsayılana dön</button></div></div>`; };
   const keepNote = () => { const n = box.querySelector('#cpaN'); if (n && ED) ED.n = n.value.slice(0, 140); };
   box.onclick = async ev => {
     const b = ev.target.closest('[data-cp]'); if (!b || b.disabled) return; const a = b.dataset.cp;
@@ -710,7 +736,12 @@ export function cpInit(box, cp, veli, io, meta) {
     if (a === 'knp' && KS && !veli) { const k = KS.k, p = k.split('-'), r = rows(+p[0]).find(x => x.k === k), v = b.dataset.v, m = S.m[k] = S.m[k] || {};
       if (!r || v === r.t.kn) delete m.kn; else m.kn = String(v).slice(0, 80); if (!Object.keys(m).length) delete S.m[k]; KS = null; persist(); draw(); return; }
     if (a === 'resx') { S.edSeen = cp.edr && cp.edr.at; try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} draw(); return; }
-    if (a === 'ed') { ED = { s: {}, a: [], n: '' }; addOpen = false; draw(); return; }
+    if (a === 'ed') { ED = { s: {}, a: [], n: '' }; addOpen = false; OZ = null; draw(); return; }
+    if (a === 'oz' && !veli) { OZ = { q: Object.assign({}, S.qx || {}) }; ED = null; draw(); const e = box.querySelector('.pp-oz'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (a === 'ozx') { OZ = null; draw(); return; }
+    if (OZ && a === 'ozall') { const d = b.dataset.d, st = +b.dataset.v; ozList().filter(x => x.t.ders === d).forEach(x => { const v = Math.max(cpQmin(x.t, x.q0), Math.min(200, (OZ.q[x.k] != null ? +OZ.q[x.k] : x.q0) + st)); if (v === x.q0) delete OZ.q[x.k]; else OZ.q[x.k] = v; }); draw(); return; }
+    if (OZ && a === 'ozrst') { OZ.q = {}; draw(); return; }
+    if (OZ && a === 'ozok') { const Q = {}; Object.keys(OZ.q).forEach(k => { const v = parseInt(OZ.q[k], 10); if (v >= 1) Q[k] = Math.min(200, v); }); S.qx = Q; cpQx(cp, Q); OZ = null; persist(); draw(); return; }
     if (a === 'edx') { ED = null; addOpen = false; draw(); return; }
     if (a === 'geri') { delete S.ed; persist(); draw(); return; }
     if (ED && a === 'st') { keepNote(); const k = b.dataset.k, p = k.split('-'), t = ((cp.gunler[+p[0]] || {}).gorevler || [])[+p[1]]; if (!t) return; const v = Math.max(t.zr ? (+t.sure || 5) : 5, Math.min(180, (ED.s[k] != null ? +ED.s[k] : (+t.sure || 0)) + (+b.dataset.v))); if (v === (+t.sure || 0)) delete ED.s[k]; else ED.s[k] = v; draw(); return; }
@@ -726,9 +757,11 @@ export function cpInit(box, cp, veli, io, meta) {
       b.disabled = false; b.textContent = '⬇ PDF'; }
   };
   if (rqOn) RQC = cpReq(cpq, io, () => ({ id: S.id, m: S.m, ed: S.ed, has: true }), () => draw());
+  box.addEventListener('change', ev => { const i = ev.target.closest('[data-cp="ozq"]'); if (!i || !OZ) return; const k = i.dataset.k, p = k.split('-'), t = ((cp.gunler[+p[0]] || {}).gorevler || [])[+p[1]]; if (!t) return; const q0 = t.q0 != null ? +t.q0 : +t.q, v = Math.max(cpQmin(t, q0), Math.min(200, parseInt(i.value, 10) || q0)); if (v === q0) delete OZ.q[k]; else OZ.q[k] = v; draw(); const n = box.querySelector('[data-cp="ozq"][data-k="' + k + '"]'); if (n) n.focus(); });
   box.oninput = ev => { const i = ev.target.closest('[data-cp="n"]'); if (!i || veli || cpKp(cp, i.dataset.k) || cpOld(cp, i.dataset.k)) return; const k = i.dataset.k, z = i.dataset.z, m = S.m[k] = S.m[k] || {}, v = i.value.trim(); if (v === '') delete m[z]; else m[z] = Math.max(0, Math.min(999, parseInt(v, 10) || 0)); if (!Object.keys(m).length) delete S.m[k]; persist(); upd(k); };
   draw();
-  if (io && !veli) io.load().then(r => { if (r && r.m && r.id === S.id && cp.m0) Object.keys(cp.m0).forEach(k => { if (r.m[k] === undefined || cpKp(cp, k)) r.m[k] = cp.m0[k]; }); if (r && RQC && RQC.fromServer(r.rq) && !RQC.open() && !ED) draw(); const typing = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches('input,textarea'); if (r && r.id === S.id && r.m && !typing && (!S.at || (r.at || 0) > (S.sent || S.at) + 5000)) { S.m = r.m; if (r.ed && r.ed.at && !(cp.edr && cp.edr.at >= r.ed.at)) S.ed = r.ed; else delete S.ed; try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} if (!ED) draw(); } }).catch(() => {});
+  if (io && !veli) io.load().then(r => { if (r && r.id === S.id && r.qx && typeof r.qx === 'object' && !(S.qx && Object.keys(S.qx).length) && !OZ) { S.qx = r.qx; cpQx(cp, S.qx); try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} draw(); }
+    if (r && r.m && r.id === S.id && cp.m0) Object.keys(cp.m0).forEach(k => { if (r.m[k] === undefined || cpKp(cp, k)) r.m[k] = cp.m0[k]; }); if (r && RQC && RQC.fromServer(r.rq) && !RQC.open() && !ED) draw(); const typing = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches('input,textarea'); if (r && r.id === S.id && r.m && !typing && (!S.at || (r.at || 0) > (S.sent || S.at) + 5000)) { S.m = r.m; if (r.ed && r.ed.at && !(cp.edr && cp.edr.at >= r.ed.at)) S.ed = r.ed; else delete S.ed; try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} if (!ED) draw(); } }).catch(() => {});
 }
 const CPCSS = `#spP .pp-cph{display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;border:0;font:inherit;color:inherit;background:linear-gradient(135deg,#F3ECFF,#FFF6D6)!important}#spP .pp-cpt{flex:1;min-width:0}#spP .pp-cpt b{display:block;font-weight:900;font-size:15.5px}#spP .pp-cpt small{display:block;font-weight:700;color:#62789B;font-size:12.5px;margin-top:2px}#spP .pp-cpgo{font-size:24px;color:#7A4FD0;font-weight:900}
 #spP .pp-cpr{--p:0;flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#7A4FD0 calc(var(--p)*1%),#E7E0F5 0)}#spP .pp-cpr b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;font-size:12px;font-weight:900;color:#25406B}#spP .pp-cpr.big{width:64px;height:64px}#spP .pp-cpr.big b{width:50px;height:50px;font-size:14px}
@@ -792,8 +825,17 @@ function cpKeep(D) {
 }
 /* Öğretmen duyurusu: öğrenci sayfası açılınca üstte 5 sn yüzen balon (sayfa her açılışta bir kez) */
 let ANN_DONE = false;
-function annShow(L, veli) {
-  if (ANN_DONE) return; ANN_DONE = true;
+/* Öğretmenden gelen mesajlar (tek yönlü): Özet'te kart, okunmamış olan açılışta balon olarak gelir */
+function dmKey() { const c = window.SPPushCtx || {}; return 'sp-dmr-' + (c.pid || 'x'); }
+function dmSeen() { try { return +localStorage.getItem(dmKey()) || 0; } catch (e) { return 0; } }
+function dmCard(D, veli) { const L = (D.dm || []).filter(x => x && x.t); if (veli || !L.length) return ''; const R = L.slice().sort((a, b) => b.at - a.at), sn = dmSeen(), nw = R.filter(x => x.at > sn).length;
+  const one = x => `<div class="pp-dm1${x.at > sn ? ' new' : ''}"><em>${esc(x.e || '💬')}</em><span><b>${esc(x.t)}</b><small>${esc(x.by || 'Öğretmenin')} · ${new Date(x.at).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></span></div>`;
+  return `<div class="pp-c pp-span pp-dm"><div class="pp-dmh"><b>✉️ Öğretmeninden mesajlar</b>${nw ? `<span class="pp-bdg">${nw} yeni</span>` : ''}</div>${R.slice(0, 3).map(one).join('')}${R.length > 3 ? `<details><summary>Bütün mesajlar (${R.length})</summary>${R.slice(3).map(one).join('')}</details>` : ''}<p class="pp-dmf">Bu mesajlara yanıt verilemez; sorun olursa öğretmenine okulda söyle.</p></div>`; }
+let DM_DONE = false;
+function dmShow(D, veli) { if (DM_DONE || veli) return; DM_DONE = true; const sn = dmSeen(), Q = (D.dm || []).filter(x => x && x.t && x.at > sn).sort((a, b) => a.at - b.at); if (!Q.length) return;
+  const mx = Math.max(...Q.map(x => x.at)); setTimeout(() => { annShow(Q.map(x => ({ e: x.e, t: x.t, by: x.by, u: Date.now() + 864e5, to: 'o', at: x.at, lab: '✉️ Mesaj' })), false, true); try { localStorage.setItem(dmKey(), String(mx)); } catch (e) {} }, 400); }
+function annShow(L, veli, dm) {
+  if (!dm) { if (ANN_DONE) return; ANN_DONE = true; } else if (document.getElementById('spAnn')) { setTimeout(() => annShow(L, veli, dm), 5600); return; }
   const now = Date.now(), Q = (L || []).filter(x => x && x.t && (x.u || 0) > now && String(x.to || 'o').indexOf(veli ? 'v' : 'o') >= 0).sort((a, b) => (b.at || 0) - (a.at || 0));
   if (!Q.length) return;
   if (!document.getElementById('spAnnCss')) { const c = document.createElement('style'); c.id = 'spAnnCss'; c.textContent = `#spAnn{display:block!important;position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:2147483000;width:min(440px,calc(100vw - 24px));transform:translate(-50%,-140%);transition:transform .55s cubic-bezier(.2,1.25,.4,1),opacity .4s;opacity:0;cursor:pointer;font-family:BBUI,Nunito,system-ui,sans-serif}
@@ -805,11 +847,11 @@ function annShow(L, veli) {
   const es = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let i = 0, tm = 0;
   const show = () => { const x = Q[i]; if (!x) return; let w = document.getElementById('spAnn'); if (w) w.remove(); w = document.createElement('div'); w.id = 'spAnn'; w.setAttribute('role', 'status'); w.setAttribute('aria-live', 'polite');
-    w.innerHTML = `<div class="b"><em>${es(x.e || '📣')}</em><span><small>📣 Duyuru${x.by ? ' · ' + es(x.by) : ''}</small><b>${es(x.t)}</b></span>${Q.length > 1 ? `<i>${i + 1}/${Q.length}</i>` : ''}</div>`;
+    w.innerHTML = `<div class="b"><em>${es(x.e || '📣')}</em><span><small>${x.lab ? es(x.lab) : '📣 Duyuru'}${x.by ? ' · ' + es(x.by) : ''}</small><b>${es(x.t)}</b></span>${Q.length > 1 ? `<i>${i + 1}/${Q.length}</i>` : ''}</div>`;
     (document.getElementById('spP') || document.body).appendChild(w); requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('on')));
     try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
     const next = () => { clearTimeout(tm); w.classList.remove('on'); setTimeout(() => { w.remove(); i++; if (i < Q.length) show(); }, 450); };
-    w.onclick = next; tm = setTimeout(next, 5000); };
+    w.onclick = next; tm = setTimeout(next, x.lab ? 7000 : 5000); };
   setTimeout(show, 700);
 }
 export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
@@ -886,7 +928,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   const pkHref = pkLi ? 'kutuphane.html#r=' + encodeURIComponent(D.pk.r) + '&i=' + encodeURIComponent(pkLi) + '&rl=' + (veli ? 'v' : 'o') + '&n=' + encodeURIComponent(veli ? first + ' (veli)' : (D.name || first)) : '';
   const pkSt = pkHref ? pkOpenSt(D.pk.op) : null;
   const pkCard = () => pkHref ? (!pkSt.o ? `<div class="pp-c pp-span pp-pk pp-pkoff"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>🔒 Şu an kapalı · ${esc(pkSt.t)}</small></span></div>` : `<a class="pp-c pp-span pp-pk" href="${pkHref}"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>${veli ? 'Sessiz etüt salonu · çocuğunla birlikte çalış' : 'Sessiz etüt salonu · arkadaşlarınla birlikte çalış'}</small></span><span class="pp-pkg">Gir ›</span></a>`) : '';
-  const body = { cp: () => '<div class="pp-span" id="ppCp"></div>', oz: () => pkCard() + (cpHomeCard(D.cp, veli) || (!veli && D.cpq && D.cpq.on ? `<button class="pp-c pp-span pp-cph" data-go="cp"><span class="pp-cpr" style="--p:0"><b>✨</b></span><span class="pp-cpt"><b>Sana özel çalışma programı</b><small>Süreni söyle, programın hazırlansın · %85’ini bitirene +5 lig puanı</small></span><span class="pp-cpgo">›</span></button>` : '')) + secOz(), od: secOd, nt: secNt, dn: () => (D.gp ? `<div class="pp-c t-yl pp-span pp-gp"><span>${D.gp.ld ? '👑' : '👥'}</span><div><b>${D.gp.ld ? (veli ? 'Çocuğunuz ' + D.gp.n + '. grubun başkanı!' : D.gp.n + '. grubun başkanısın!') : (veli ? 'Çocuğunuzun grubu: ' + D.gp.n + '. grup' : 'Grubun: ' + D.gp.n + '. grup')}</b><small>${esc(D.gp.ex)} sonrası sınıf eş seviyeli 4 gruba ayrıldı · grupta ${D.gp.sz} kişi</small></div></div>` : '') + '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, oy: () => '<div class="pp-span" id="ppOy"></div>', kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
+  const body = { cp: () => '<div class="pp-span" id="ppCp"></div>', oz: () => dmCard(D, veli) + pkCard() + (cpHomeCard(D.cp, veli) || (!veli && D.cpq && D.cpq.on ? `<button class="pp-c pp-span pp-cph" data-go="cp"><span class="pp-cpr" style="--p:0"><b>✨</b></span><span class="pp-cpt"><b>Sana özel çalışma programı</b><small>Süreni söyle, programın hazırlansın · %85’ini bitirene +5 lig puanı</small></span><span class="pp-cpgo">›</span></button>` : '')) + secOz(), od: secOd, nt: secNt, dn: () => (D.gp ? `<div class="pp-c t-yl pp-span pp-gp"><span>${D.gp.ld ? '👑' : '👥'}</span><div><b>${D.gp.ld ? (veli ? 'Çocuğunuz ' + D.gp.n + '. grubun başkanı!' : D.gp.n + '. grubun başkanısın!') : (veli ? 'Çocuğunuzun grubu: ' + D.gp.n + '. grup' : 'Grubun: ' + D.gp.n + '. grup')}</b><small>${esc(D.gp.ex)} sonrası sınıf eş seviyeli 4 gruba ayrıldı · grupta ${D.gp.sz} kişi</small></div></div>` : '') + '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, oy: () => '<div class="pp-span" id="ppOy"></div>', kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
   const g2 = PTAB === 'oz' || PTAB === 'nt' || PTAB === 'rz';
   const NBN = nbState(D).n;
   const tb = tabs.map(t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}" aria-current="${t[0] === PTAB ? 'page' : 'false'}">${I(t[1])}<em>${t[2]}</em></button>`).join('');
@@ -907,6 +949,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   if (PTAB === 'cp') cpInit(el.querySelector('#ppCp'), D.cp, veli, veli ? null : window.SPPlanIO, { name: D.name || '', cls: D.cls || '', teacher: (D.cp && D.cp.teacher) || '', logo: (D.cp && D.cp.lg) || '', cpq: D.cpq || null });
   const again = () => renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib);
   annShow(D.an, veli);
+  dmShow(D, veli);
   if (veli) setTimeout(() => spNews('1210', (window.SPPushCtx || {}).pid || D.name || '', "Sınıf Pusulası'nda yenilikler", "Çocuğunuz artık Oyunlar sekmesinde haftalık zekâ oyunu liginde yarışabilir (haftada 3 hak). Pusula Kütüphanesi'ne dikkat dağıtmayan Odak modu eklendi. Kütüphanede 25 dakika ve üzeri çalışan öğrenci +1 lig puanı kazanır. Siz de oyunlarda antrenman yapabilirsiniz.", 'icons/icon-192.png'), 900);
   /* Oyun Ligi (oyun.js): beyin sekmesi + Özet'te haftanın şampiyonları */
   if (window.SPOyun) { const pc = window.SPPushCtx || {}, oc = { pid: pc.pid || '', own: pc.owner || '', role: veli ? 'v' : 'o', name: D.name || '', cls: D.cls || '', kid: veli ? (D.name || '') : '', theme: 'sp', layer: el, go: () => { PTAB = 'oy'; try { sessionStorage.setItem('sp-ptab', 'oy'); } catch (e) {} again(); el.scrollTop = 0; } };

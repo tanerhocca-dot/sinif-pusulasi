@@ -8,7 +8,8 @@ const sgn = v => (v > 0 ? '+' : '') + v;
 
 // ---- değişiklikleri anahtarlara çevir: {modül: [{k, title, body}]} ----
 function classItems(d) {
-  const o = { puan: [], yaptirim: [], rozet: [], kontrol: [], yoklama: [], not: [] };
+  const o = { puan: [], yaptirim: [], rozet: [], kontrol: [], yoklama: [], not: [], dmesaj: [] };
+  for (const m of d.dm || []) if (m && m.id && m.t) o.dmesaj.push({ k: 'dm|' + m.id, title: (m.e || '💬') + ' Öğretmeninden mesaj', body: cut(m.t, 160) });
   // aynı gün aynı ödül birden çok kez verilebilir: eskiden yeniye sayıp tekrarlara #2, #3 ekle
   const HL = ((d.lg && d.lg.h) || []).slice().reverse(), seenK = {};
   for (const p of HL) {

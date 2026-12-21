@@ -13,6 +13,7 @@
     rozet: ['🏅', 'Rozetler', 'Yeni rozet kazanıldığında'],
     not: ['📝', 'Notlar ve denemeler', 'Not ya da deneme sonucu girildiğinde'],
     mesaj: ['💬', 'Koç mesajları', 'Koç mesaj yazdığında'],
+    dmesaj: ['✉️', 'Öğretmen mesajları', 'Öğretmenin sana mesaj gönderdiğinde'],
     program: ['🎯', 'Program ve görevler', 'Programa görev eklendiğinde'],
     hatirlatma: ['📌', 'Hatırlatmalar', 'Göreve hatırlatma iğnelendiğinde'],
     omesaj: ['💬', 'Öğrenci mesajları', 'Birebir öğrencin yazdığında'],
@@ -27,8 +28,8 @@
     zozet: ['🌙', 'Günün özeti', '19:45’te görevi kalan BireBir öğrencileri ve program durumu'],
     zpasif: ['😴', 'Giriş yapmayan öğrenciler', '2 gündür uygulamayı açmayanlar (21:00 özetinde)']
   };
-  var ROLE = { v: ['kontrol', 'yoklama', 'puan', 'yaptirim', 'rozet', 'not', 'cpozet'], o: ['kontrol', 'yoklama', 'puan', 'yaptirim', 'rozet', 'not', 'cphat'], b: ['mesaj', 'program', 'hatirlatma', 'zsabah', 'zprogram', 'zkitap'], t: ['omesaj', 'okayit', 'okitap', 'oplan', 'zozet', 'zpasif'] };
-  var SEND = ['kontrol', 'yoklama', 'puan', 'yaptirim', 'rozet', 'not', 'cphat', 'cpozet', 'mesaj', 'program', 'hatirlatma', 'zsabah', 'zprogram', 'zkitap'];
+  var ROLE = { v: ['kontrol', 'yoklama', 'puan', 'yaptirim', 'rozet', 'not', 'cpozet'], o: ['dmesaj', 'kontrol', 'yoklama', 'puan', 'yaptirim', 'rozet', 'not', 'cphat'], b: ['mesaj', 'program', 'hatirlatma', 'zsabah', 'zprogram', 'zkitap'], t: ['omesaj', 'okayit', 'okitap', 'oplan', 'zozet', 'zpasif'] };
+  var SEND = ['dmesaj', 'kontrol', 'yoklama', 'puan', 'yaptirim', 'rozet', 'not', 'cphat', 'cpozet', 'mesaj', 'program', 'hatirlatma', 'zsabah', 'zprogram', 'zkitap'];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function plat() {
