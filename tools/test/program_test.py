@@ -35,6 +35,15 @@ CHECKS = r'''(async function(){var R=[],ok=function(n,c,info){R.push([n,!!c,info
  ok('LGS Türkiye ort. işlevi',typeof lgsTrAvg==='function'&&lgsTrAvg('Türkçe')>0);ok('Türkçe not ort. işlevi',trAvg(null)===null);
  ok('sürüm koruması',typeof APPV==='number'&&typeof spOld==='function');
  var pdf=null;try{await planLib();var cv=await SPPlan.repCanvas(arsRepItem('t0'),false,1,1);pdf=cv.width}catch(e){pdf=String(e)}ok('gelişim raporu çizilir',pdf===2480,pdf);
+
+ /* Pusula Yıldızı */
+ PY_START='2026-01-05';S.py=null;S.pts=[];var cw=pyWk(0),ww=pyAdd(cw,-7),hw=S.types.find(function(t){return t.mode==='status'}).id;S.pk={room:'r'};S.pkm={t0:{o:'L0'}};S.pkg={};S.pkg[ww]={q:['L0']};S.pkg[pyAdd(ww,1)]={q:['L0']};
+ S.lists=[{id:'h1',cid:'tc',tid:hw,title:'h',date:ww,cr:1,m:{t0:{s:'y'},t1:{s:'n'}}},{id:'k1',cid:'tc',tid:'kitappm',title:'k',date:ww,cr:1,m:{t0:{s:'y'},t1:{s:'y'}}}];S.pts.push({id:'x1',cid:'tc',sid:'t0',k:'katil',v:2,date:ww,t:termOfD(ww)});
+ var r0=pyWeek(pyCtx(c,ww),st);ok('4 yön yetmez (6 açıkken 5 gerekir)',r0.y===4&&r0.need===5&&!r0.ok,JSON.stringify(r0));pyS().oy[ww]={t0:1};pyEval();ok('5 yön → Tam Pusula',pyStar('t0').n===1);ok('eksik ödevli öğrenci almaz',pyStar('t1').n===0);ok('ikinci denetim değiştirmez',!pyEval());
+ ok('Tam Pusula +5',autoPts('t0').filter(function(x){return x.k==='pyt'}).reduce(function(a,x){return a+x.v},0)===5);
+ S.set.perfBase=50;var g1=perfGrade('t0');['2026-01-12','2026-01-19','2026-01-26'].forEach(function(w){S.py.w[w]={t0:1}});ok('4 Tam Pusula = 1 yıldız',pyStar('t0').st===1);ok('yıldız performans notunu değiştirmez',perfGrade('t0')===g1);
+ S.py.w[ww].t0=-1;pyEval();ok('öğretmenin geri aldığı yeniden verilmez',S.py.w[ww].t0===-1);
+ ok('portalda gizli rozetin adı yok',JSON.stringify(portalData('t1').py).indexOf('Küllerinden')<0);
 }catch(e){ok('beklenmeyen hata',false,e.stack)}return JSON.stringify(R)})()'''
 
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -44,7 +53,7 @@ async def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         async with async_playwright() as p:
-            b = await p.chromium.launch(); pg = await b.new_page(); errs = []
+            b = await p.chromium.launch(**({'executable_path':'/usr/bin/google-chrome'} if os.path.exists('/usr/bin/google-chrome') else {})); pg = await b.new_page(); errs = []
             pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
             await pg.goto('http://127.0.0.1:%d/_test_index.html?nointro' % port); await pg.wait_for_timeout(3500)
             import json; R = json.loads(await pg.evaluate('(c)=>__ev(c)', CHECKS)); await b.close()

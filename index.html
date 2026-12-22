@@ -1408,7 +1408,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261221a"></script>
 <script src="oyun.js?v=20261210b"></script>
-<script src="cloud.js?v=20261222a"></script>
+<script src="cloud.js?v=20261223a"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -4379,7 +4379,7 @@ function negToday(sid){var d=today();return ptsS().filter(function(p){return p.s
 function awDef(k){return AUTOAW[k]||awAll().find(function(a){return a[0]===k})||['?','❔','?',0]}
 function ptsS(){if(!Array.isArray(S.pts))S.pts=[];return S.pts}
 function curTerm(){return termDef()}
-var AUTOAW={prg:['prg','🗓','Çalışma programının %85’ini tamamladı',5],lhy:['lhy','📝','Ödev yapıldı',1],lhn:['lhn','📝','Ödev yapılmadı',-1],lry:['lry','📚','Kitap okundu',1],lrn:['lrn','📚','Kitap okunmadı',-1],bhw:['bhw','🏅','Ödev rozeti',5],brd:['brd','🏅','Kitap rozeti',5],syazar:['syazar','✍️','Süper etiket · Haftanın Yazarı',10],sekstra:['sekstra','📚','Süper etiket · Ekstra Ödev',10],skral:['skral','👑','Süper etiket · Çok Kral Hareket',10],trn:['trn','📝','Türkçe notu',0],okt:['okt','📚','Kitaplığına kitap ekledi',1],pkt:['pkt','🧭','Pusula Kütüphanesi · 25+ dk çalıştı',1]};
+var AUTOAW={prg:['prg','🗓','Çalışma programının %85’ini tamamladı',5],lhy:['lhy','📝','Ödev yapıldı',1],lhn:['lhn','📝','Ödev yapılmadı',-1],lry:['lry','📚','Kitap okundu',1],lrn:['lrn','📚','Kitap okunmadı',-1],bhw:['bhw','🏅','Ödev rozeti',5],brd:['brd','🏅','Kitap rozeti',5],syazar:['syazar','✍️','Süper etiket · Haftanın Yazarı',10],sekstra:['sekstra','📚','Süper etiket · Ekstra Ödev',10],skral:['skral','👑','Süper etiket · Çok Kral Hareket',10],trn:['trn','📝','Türkçe notu',0],okt:['okt','📚','Kitaplığına kitap ekledi',1],pkt:['pkt','🧭','Pusula Kütüphanesi · 25+ dk çalıştı',1],pyt:['pyt','🧭','Tam Pusula haftası',5],pys:['pys','⭐','Pusula Yıldızı',10]};
 function termOfD(ds){var d=new Date((ds||today())+'T12:00'),y=d.getFullYear(),m=d.getMonth()+1,sy=m>=9?y:y-1,t=(m>=9||m===1)?1:2;return sy+'-'+(sy+1)+'/'+t}
 /* Süper etiketler +10. Ödev/kitap listelerindeki her ✓ +1, her ✗ −1; her ödev rozeti +5, kitap rozetleri +5/+10/+15 (otomatik, listeden hesaplanır) */
 function autoPts(sid,raw){var out=[];if(!sid||!Array.isArray(S.lists))return out;['hw','rd'].forEach(function(cat){var cur=0,best=0,rt=bResT(sid,cat),T=BDG[cat].t;
@@ -4388,11 +4388,11 @@ function autoPts(sid,raw){var out=[];if(!sid||!Array.isArray(S.lists))return out
     if(rt&&itT(l)<=rt)return;
     if(s==='y'){cur++;if(cur>best){best=cur;T.forEach(function(b,i){if(b.n===best)out.push({id:'b_'+cat+i+'_'+sid,cid:l.cid,sid:sid,k:'b'+cat,v:cat==='rd'?5*(i+1):5,date:l.date,t:termOfD(l.date),note:b.e+' '+b.t,auto:1})})}}
     else if(s==='e'||s==='n')cur=0})});
-  (Array.isArray(S.sup)?S.sup:[]).forEach(function(r){if(r.sid===sid&&r.date)out.push({id:'s_'+r.id,cid:r.cid,sid:sid,k:'s'+r.k,v:10,date:r.date,t:termOfD(r.date),auto:1})});trnPts(sid,out);bkPts(sid,out);pkPts(sid,out);prgPts(sid,out);return raw?out:out.filter(function(p){return !(S.ptX&&S.ptX[p.id])})}
+  (Array.isArray(S.sup)?S.sup:[]).forEach(function(r){if(r.sid===sid&&r.date)out.push({id:'s_'+r.id,cid:r.cid,sid:sid,k:'s'+r.k,v:10,date:r.date,t:termOfD(r.date),auto:1})});trnPts(sid,out);bkPts(sid,out);pkPts(sid,out);prgPts(sid,out);pyPts(sid,out);return raw?out:out.filter(function(p){return !(S.ptX&&S.ptX[p.id])})}
 function ptsOf(sid,o){o=o||{};var tk=o.term||curTerm();return ptsS().concat(autoPts(sid)).filter(function(p){return p.sid===sid&&p.t===tk&&(!o.from||p.date>=o.from)&&(!o.to||p.date<=o.to)})}
 function netPts(sid,o){return ptsOf(sid,o).reduce(function(a,p){return a+(+p.v||0)},0)}
 function shieldN(sid){var L=ptsOf(sid);return L.filter(function(p){return p.k==='kalkan'}).length-L.filter(function(p){return p.k==='kalkanK'}).length}
-function perfGrade(sid){if(S.set&&!S.set.pbMig){S.set.perfBase=100;S.set.pbMig=1}var b=+S.set.perfBase||100;return Math.max(30,Math.min(100,Math.round(b+netPts(sid))))}
+function perfGrade(sid){if(S.set&&!S.set.pbMig){S.set.perfBase=100;S.set.pbMig=1}var b=+S.set.perfBase||100;return Math.max(30,Math.min(100,Math.round(b+ptsOf(sid).reduce(function(a,p){return a+(p.k==='pyt'||p.k==='pys'?0:+p.v||0)},0))))}
 function league(c,o){return c.students.map(function(st){var L=ptsOf(st.id,o);return {st:st,net:L.reduce(function(a,p){return a+(+p.v||0)},0),plus:L.filter(function(p){return p.v>0}).length,minus:L.filter(function(p){return p.v<0}).length,sh:shieldN(st.id),pg:perfGrade(st.id)}}).sort(function(a,b){return b.net-a.net||b.plus-a.plus||a.minus-b.minus||a.st.name.localeCompare(b.st.name,'tr')})}
 function rankIn(c,sid){var L=league(c);var i=L.findIndex(function(x){return x.st.id===sid});return i<0?null:{r:i+1,n:L.length,net:L[i].net}}
 /* --- yüzen menü --- */
@@ -5098,7 +5098,7 @@ function portalData(sid){var o=stuById(sid);if(!o)return null;var st=o.st,c=o.c,
   var GP=null;try{if(EXON&&rgCid()===c.id){var gl=gpLast(c);if(gl){gl.o.g.forEach(function(gr,i){var k=gr.indexOf(sid);if(k>=0)GP={n:i+1,ld:k===0&&gl.o.ld.indexOf(sid)>=0?1:0,ex:gl.e.name,sz:gr.length}})}}}catch(er){}
   var ab=absCount(sid);
   return {v:1,gp:GP,av:(S.av&&S.av[sid]&&window.SPAvatar)?SPAvatar.norm(S.av[sid]):null,name:st.name,no:st.no||'',cls:c.name,teacher:S.set.teacherFull||S.set.teacher||'',school:S.set.school||'',term:termLab(tk),at:Date.now(),
-    badges:B,lg:{net:netPts(sid),r:rk&&rankShare()?rk.r:null,n:rk&&rankShare()?rk.n:null,pg:S.set.ptPerf?perfGrade(sid):null,sh:shieldN(sid),h:hist},trk:trk,books:books(sid),bookNames:bookNames(sid).slice(-30),abs:ab,grades:G,ex:EX,exoff:EXON?0:1,trn:trPortal(c,sid),np:npOff(),club:c.club?1:0,ck:c.club?(c.ck||'Kulüp/DYK'):'',pk:pkPortal(sid),an:duyFor(c),cp:planPortal(sid),cpq:prqPortal(sid),dm:dmPortal(sid),cpx:(function(){var h=(rgS().prq||{})[sid];return h&&h.st==='del'&&!rgS().plans[sid]?{at:h.at}:null})(),sk:String(sid).slice(0,24)}}
+    badges:B,lg:{net:netPts(sid),r:rk&&rankShare()?rk.r:null,n:rk&&rankShare()?rk.n:null,pg:S.set.ptPerf?perfGrade(sid):null,sh:shieldN(sid),h:hist},trk:trk,books:books(sid),bookNames:bookNames(sid).slice(-30),abs:ab,grades:G,ex:EX,exoff:EXON?0:1,trn:trPortal(c,sid),np:npOff(),club:c.club?1:0,ck:c.club?(c.ck||'Kulüp/DYK'):'',pk:pkPortal(sid),an:duyFor(c),py:pyPortal(sid),cp:planPortal(sid),cpq:prqPortal(sid),dm:dmPortal(sid),cpx:(function(){var h=(rgS().prq||{})[sid];return h&&h.st==='del'&&!rgS().plans[sid]?{at:h.at}:null})(),sk:String(sid).slice(0,24)}}
 function pkPortal(sid){var k=S.pk,m=S.pkm&&S.pkm[sid];if(!k||!k.room||!m)return null;var o=m.om===k.room?m.o:'',v=m.vm===k.room?m.v:'';return o||v?{r:k.room,o:o,v:v,op:k.op&&k.op.m&&k.op.m!=='on'?k.op:null}:null}
 function ptHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h>>>0)}
 var ptTm=null,ptBusy=false,ptAgain=false;
@@ -8789,7 +8789,7 @@ function spClsBar(){var hd=document.querySelector('header.hd .in');if(!hd)return
   var id=UI.hc,K=UI.grp==='k',L=grpL();e.hidden=false;e.innerHTML=(K?'<span class="spck">🎯</span>':'')+L.map(function(x,i){return '<button type="button" class="'+(x.id===id?'on':'')+'" data-a="hubC" data-id="'+x.id+'"><i class="c'+(i%6)+'"></i>'+esc(x.name)+(!K&&rgS().cid===x.id?'<span title="Rehberlik sınıfı"> 🫶</span>':'')+'</button>'}).join('')+'<button type="button" class="spcadd" data-a="ncOpen" title="'+(K?'Yeni kulüp / kurs':'Yeni sınıf')+'" aria-label="'+(K?'Yeni kulüp / kurs':'Yeni sınıf')+'">＋</button>';
   var on=e.querySelector('button.on');if(on)try{on.scrollIntoView({block:'nearest',inline:'nearest'})}catch(er){}}
 function hubSub(act){var c=cls(UI.hc),chips=null,cur=null;
-  if(act==='lig'){chips=[['lig','Lig tablosu'],['bdg','Rozetler']];cur=UI.hl||'lig'}
+  if(act==='lig'){chips=[['lig','Lig tablosu'],['pys','⭐ Pusula Yıldızı'],['bdg','Rozetler']];cur=UI.hl||'lig'}
   if(act==='not'){chips=[['tr','Türkçe'],['all','Tüm dersler (e-Okul)']];cur=UI.hn||'tr'}
   if(act==='rep'){chips=[['vr','Veli toplantısı raporu'],['od','Ödev ve devam raporu']];cur=UI.tab==='report'?'od':'vr'}
   if(!chips)return '';return '<div class="chips hubs">'+chips.map(function(q){return '<button class="chip'+(cur===q[0]?' on':'')+'" data-a="hubS" data-t="'+act+'" data-v="'+q[0]+'">'+q[1]+'</button>'}).join('')+'</div>'}
@@ -8824,7 +8824,7 @@ function vHub(v){hubSync();var c=cls(UI.hc),ht=UI.ht||'stu';if(ht==='ex'||ht==='
   if(!c){var K=UI.grp==='k';v.className='c1';v.innerHTML=hubH('stu')+'<div class="card exempty"><div class="exe-i">'+(K?'🎯':'👥')+'</div><b>'+(K?'Henüz kulüp ya da DYK kursu yok':'Henüz sınıf yok')+'</b><p class="mut">'+(K?'Okuldaki kulüplerinizi ve destekleme-yetiştirme kurslarınızı burada ayrı yönetin: öğrenciler, yoklama, lig, notlar, denemeler, rapor ve kendi veli/öğrenci girişleri.':'Yeni bir sınıf oluşturun.')+'</p><button class="btn y" data-a="ncOpen">＋ '+(K?'Kulüp / kurs oluştur':'Sınıf oluştur')+'</button></div>';return}
   if(ht==='yok'){v.className='c1';v.innerHTML=yokH(c);return hubWrap(v,'yok')}
   if(ht==='ai'){v.className='rgv rgsub';rgPlan(v,c);return hubWrap(v,'ai')}
-  if(ht==='lig'){if(UI.hl==='bdg'){v.className='rgv rgsub';rgBdg(v,c);return hubWrap(v,'lig')}v.className='c1';v.innerHTML='<div class="card lgpage">'+ligH(c)+'</div>';return hubWrap(v,'lig')}
+  if(ht==='lig'){if(UI.hl==='bdg'){v.className='rgv rgsub';rgBdg(v,c);return hubWrap(v,'lig')}if(UI.hl==='pys'){pyV(v,c);return hubWrap(v,'lig')}v.className='c1';v.innerHTML='<div class="card lgpage">'+ligH(c)+'</div>';return hubWrap(v,'lig')}
   if(ht==='not'){if(UI.hn==='all'){v.className='rgv rgsub';rgNot(v,c);return hubWrap(v,'not')}v.className='c1';v.innerHTML=trnH();return hubWrap(v,'not')}
   if(ht==='rep'){v.className='c1';v.innerHTML=rprH();return hubWrap(v,'rep')}
   vClass(v);hubWrap(v,'stu');bkFeedMount(v,c);duyMount(v,c)}
@@ -10869,7 +10869,7 @@ setTimeout(oyFab,600);setTimeout(function(){oyTSync()},25000);setInterval(functi
 /* ================= 🔔 Bildirim merkezi (öğretmen): üst barda zil, bütün öğrenci/veli hareketleri tek listede =================
    Kaynaklar: kitaplık (bkreq), avatar (avreq), çalışma programı (planreq: talep, değişiklik önerisi, işaretlemeler),
    program otomatik hazırlama / %85 bonusu, Pusula Kütüphanesi 25+ dk puanı. S.ntf = [{id,k,t,sid,at,go,r}] (son 200, 45 gün). */
-var NTK={kitap:['📚','Kitap'],prog:['🗓','Program'],talep:['📥','Program'],oneri:['✏️','Program'],isaret:['✅','Program'],bonus:['🏆','Lig'],kut:['🧭','Kütüphane'],avatar:['🎨','Diğer'],diger:['🔔','Diğer']};
+var NTK={kitap:['📚','Kitap'],prog:['🗓','Program'],talep:['📥','Program'],oneri:['✏️','Program'],isaret:['✅','Program'],bonus:['🏆','Lig'],kut:['🧭','Kütüphane'],avatar:['🎨','Diğer'],yildiz:['⭐','Lig'],diger:['🔔','Diğer']};
 function ntfL(){if(!Array.isArray(S.ntf))S.ntf=[];return S.ntf}
 function ntfFirst(sid){var o=stuById(sid);return o?o.st.name.split(' ')[0]:'Bir öğrenci'}
 function ntfCls(sid){var o=stuById(sid);return o?o.c.name:''}
@@ -10913,7 +10913,7 @@ function ntfOpen(){var p=document.getElementById('ntfP');if(!p){p=document.creat
 function ntfOut(ev){var p=document.getElementById('ntfP');if(p&&(p.contains(ev.target)||ev.target.closest('#ntfB')))return;ntfClose()}
 function ntfClose(){var p=document.getElementById('ntfP');if(p)p.className='';NTF.open=0;var bb=document.getElementById('ntfB');if(bb)bb.classList.remove('op');document.removeEventListener('click',ntfOut,true)}
 function ntfGo(x){var o=x.sid?stuById(x.sid):null;
-  if(x.go==='kut'){goTab('pkut');return}
+  if(x.go==='kut'){goTab('pkut');return}if(x.go==='yildiz'){UI.tab='classes';UI.ht='lig';UI.hl='pys';if(o)UI.hc=o.c.id;goTab('classes');UI.ht='lig';UI.hl='pys';renderView();return}
   if((x.go==='prog'||x.go==='prq')&&o){UI.tab='classes';UI.ht='ai';UI.hc=o.c.id;UI.rgs=x.sid;goTab('classes');return}
   if(o){UI.tab='classes';UI.ht='stu';UI.hc=o.c.id;goTab('classes');setTimeout(function(){try{stuCard(o.c,o.st)}catch(e){}},250);return}
   goTab('home')}
@@ -10931,6 +10931,89 @@ function ntfGo(x){var o=x.sid?stuById(x.sid):null;
   if(typeof prqBonus==='function'){var pb0=prqBonus;prqBonus=function(sid){var r=pb0(sid);if(r)ntfAdd('bonus',ntfFirst(sid)+' çalışma programının %85’ini tamamladı · +5 lig puanı',{sid:sid,go:'prog'});return r}}
   if(typeof pkGFetch==='function'){var pk0=pkGFetch;pkGFetch=async function(){var pre=JSON.stringify(S.pkg||{});var r=await pk0();var now=S.pkg||{};if(JSON.stringify(now)!==pre){var P=JSON.parse(pre);Object.keys(now).forEach(function(ds){var a=(P[ds]||{}).q||[];(now[ds].q||[]).forEach(function(li){if(a.indexOf(li)>=0)return;var sid=Object.keys(S.pkm||{}).find(function(k){return S.pkm[k]&&S.pkm[k].o===li});if(!sid||ds<pkYmd(2))return;ntfAdd('kut',ntfFirst(sid)+' Pusula Kütüphanesi’nde 25 dakikadan fazla çalıştı · +1 lig puanı',{sid:sid,go:'kut',key:'kut'+sid+ds})})});save()}return r}}
 })();
+/* ================= PUSULA YILDIZI ve NADİR ROZETLER =================
+   Haftalık 6 yön: görev, kitap, program, kütüphane, oyun, sınıf. En çok 1 yön eksik kalabilir (en az 4 yön tamam) → "Tam Pusula" (+5).
+   Biriken her 4 Tam Pusula = 1 Pusula Yıldızı (+10). Üst üste olması gerekmez. O hafta sınıfta yapılmayan ya da öğrenciye açık olmayan yön "muaf"tır.
+   Hafta pazar biter, sonuç pazartesiden itibaren yazılır. Bu puanlar lige girer, performans notu önerisine (perfGrade) GİRMEZ.
+   S.py = {v, i, w:{pazartesi:{sid:1|2(elle)}}, n:{sid:{rozet:tarih}}, oy:{pazartesi:{sid:1}}, og:{sid:{oyun:1}}} */
+var PY_START='2026-12-21',PY_NEED=4;
+var PY_R={n:['Nadir','#3D7CC9'],e:['Epik','#7A5BC4'],f:['Efsane','#C98410']};
+function pyS(){if(!S.py||typeof S.py!=='object')S.py={v:1};['w','n','oy','og'].forEach(function(k){if(!S.py[k]||typeof S.py[k]!=='object')S.py[k]={}});return S.py}
+function pyAdd(d,n){var x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function pyWk(off){return pyAdd(bkWk(today()),-7*(off||0))}
+function pyHasO(sid){var e=(S.portal||{})[sid];return !!(e&&e.o&&e.o.id)}
+/* sınıfın o haftası: yön bütün sınıfta hiç kullanılmadıysa kimseden beklenmez */
+function pyCtx(c,wk){var to=pyAdd(wk,6),ids={};c.students.forEach(function(s){ids[s.id]=1});var inW=function(d){return d&&d>=wk&&d<=to},L=S.lists.filter(function(l){return l.cid===c.id&&l.m&&inW(l.date)});
+  var aw={};ptsS().forEach(function(p){if(!ids[p.sid]||!inW(p.date))return;var a=aw[p.sid]=aw[p.sid]||[0,0];if(p.v>0)a[0]++;else if(p.v<0)a[1]++});
+  (Array.isArray(S.sup)?S.sup:[]).forEach(function(r){if(ids[r.sid]&&inW(r.date)){(aw[r.sid]=aw[r.sid]||[0,0])[0]++}});
+  ((S.rg&&S.rg.kind)||[]).forEach(function(r){if(ids[r.sid]&&inW(r.date)){(aw[r.sid]=aw[r.sid]||[0,0])[0]++}});
+  return {c:c,wk:wk,to:to,inW:inW,hw:L.filter(function(l){return bcat(l)==='hw'}),rd:L.filter(function(l){return bcat(l)==='rd'}),aw:aw,awAny:Object.keys(aw).some(function(k){return aw[k][0]>0})}}
+/* s: y tamam · b bekliyor · n bu hafta kaçtı · m muaf */
+function pyWeek(X,st){var sid=st.id,o=[],past=today()>X.to,add=function(k,i,t,s,x){o.push({k:k,i:i,t:t,s:s==='b'&&past?'n':s,x:x})},pr=pyHasO(sid);
+  var hs=X.hw.map(function(l){return X.hw&&l.m[sid]?stat(l,sid):''}).filter(function(z){return z==='y'||z==='n'||z==='e'}),hn=hs.filter(function(z){return z==='n'}).length,hy=hs.filter(function(z){return z==='y'}).length;
+  add('gorev','📝','Görev',!hs.length?'m':hn?'n':hy?'y':'b',!hs.length?'Bu hafta ödev kontrolü yok':hn?hn+' ödev eksik kaldı':hy?hy+' ödevin tamam':'Yarım kalan ödevini tamamla');
+  var rs=X.rd.some(function(l){return l.m[sid]&&stat(l,sid)==='y'}),bk=bkList(sid).some(function(b){return X.inW(bkDate(sid,b))});
+  add('kitap','📚','Kitap',rs||bk?'y':(X.rd.length||pr)?'b':'m',rs||bk?'Bu hafta kitap okudun':(X.rd.length||pr)?'Bir kitap bitir':'Bu hafta kitap kontrolü yok');
+  var P=(rgS().plans||{})[sid],A=arsWeeks(sid).find(function(a){return a.w===X.wk}),t=0,n=0;if(P&&P.gunler&&arsKey(P.date)===X.wk){var g=planProg(sid,P);P.gunler.forEach(function(d){t+=(d.gorevler||[]).length});n=g?g.dn:0}if(A&&A.t&&(!t||A.n/A.t>n/t)){t=A.t;n=A.n||0}
+  var pc=t?Math.floor(n/t*100):0;add('program','🗓️','Program',t?(n/t>=.85?'y':'b'):(pr&&prqOn()?'b':'m'),t?'%'+pc+' tamam · hedef %85':(pr&&prqOn()?'Kendine bir çalışma programı iste':'Program açık değil'));
+  var li=S.pkm&&S.pkm[sid]&&S.pkm[sid].o,off=!S.pk||!S.pk.room||(S.pk.op&&S.pk.op.m==='off'),kd=0;if(li)Object.keys(S.pkg||{}).forEach(function(d){if(X.inW(d)&&S.pkg[d]&&Array.isArray(S.pkg[d].q)&&S.pkg[d].q.indexOf(li)>=0)kd++});
+  add('kut','🧭','Kütüphane',kd>=2?'y':(!li||off)?'m':'b',(!li||off)&&kd<2?'Kütüphane açık değil':kd+' / 2 gün · en az 25 dk');
+  var oy=!!((pyS().oy[X.wk]||{})[sid]);add('oyun','🧠','Oyun',oy?'y':(pr&&window.SPOyun)?'b':'m',oy?'Haftanın oyununu oynadın':(pr&&window.SPOyun)?'Haftanın oyununu bir kez oyna':'Oyun ligi açık değil');
+  var a=X.aw[sid]||[0,0];add('sinif','🙋','Sınıf',!X.awAny&&!a[1]?'m':a[0]>0&&a[0]>=a[1]?'y':'b',!X.awAny&&!a[1]?'Bu hafta sınıfta ödül verilmedi':a[0]>0&&a[0]>=a[1]?'Sınıfta ödül aldın':a[0]?'Olumlu davranışlarını artır':'Derste bir ödül kazan');
+  var v=o.filter(function(z){return z.s!=='m'}).length,y=o.filter(function(z){return z.s==='y'}).length,need=Math.max(PY_NEED,v-1);
+  return {d:o,v:v,y:y,need:need,ok:y>=need,can:v>=PY_NEED}}
+function pyWeeks(sid){var W=pyS().w;return Object.keys(W).filter(function(w){return W[w]&&W[w][sid]>0}).sort()}
+function pyStar(sid){var n=pyWeeks(sid).length;return {n:n,st:Math.floor(n/4),r:n%4}}
+function pyPts(sid,out){var L=pyWeeks(sid);if(!L.length)return;var o=stuById(sid);L.forEach(function(w,i){var d=pyAdd(w,6);if(d>today())d=today();out.push({id:'py_'+sid+'_'+w,cid:o?o.c.id:'',sid:sid,k:'pyt',v:5,date:d,t:termOfD(d),note:fd(w,{day:'numeric',month:'short'})+' haftası',auto:1});
+  if((i+1)%4===0)out.push({id:'pys_'+sid+'_'+w,cid:o?o.c.id:'',sid:sid,k:'pys',v:10,date:d,t:termOfD(d),note:((i+1)/4)+'. yıldız',auto:1})})}
+/* --- nadir rozetler: f(sid,c) → [ilerleme, hedef] · g:1 gizli (kazanılana kadar yalnız ipucu görünür) --- */
+var PYB=[
+ {k:'kas',e:'🗺️',t:'Kitap Kâşifi',r:'n',d:'20 farklı kitap oku',f:function(sid){var o={};bookNames(sid).forEach(function(b){o[String(b).toLocaleLowerCase('tr-TR').trim()]=1});bkList(sid).forEach(function(b){o[String(b.t).toLocaleLowerCase('tr-TR').trim()]=1});return [Object.keys(o).length,20]}},
+ {k:'zek',e:'🧠',t:'Zekâ Gezgini',r:'n',d:'Oyun Ligi’ndeki 4 farklı oyunu oyna',f:function(sid){return [Object.keys(pyS().og[sid]||{}).length,4]}},
+ {k:'kus',e:'💎',t:'Kusursuz Ay',r:'n',d:'Bir ay boyunca bütün ödev ve kitap kontrollerini tamamla (en az 6 kontrol)',f:function(sid){var M={},now=today().slice(0,7),b=0;S.lists.forEach(function(l){if(!bcat(l)||!l.m||!l.m[sid])return;var s=stat(l,sid);if(s!=='y'&&s!=='n'&&s!=='e')return;var m=M[l.date.slice(0,7)]=M[l.date.slice(0,7)]||[0,0];m[s==='y'?0:1]++});Object.keys(M).forEach(function(k){if(M[k][1])return;b=Math.max(b,k<now?(M[k][0]>=6?6:0):Math.min(5,M[k][0]))});return [b,6]}},
+ {k:'kah',e:'🦸',t:'Görünmez Kahraman',r:'n',g:1,ip:'Kimse istemeden yapılan iyilikler bir gün fark edilir…',d:'Arkadaşına yardım ya da iyilik ödülünü 5 kez al',f:function(sid){var K={},n=0;ptsS().forEach(function(p){if(p.sid===sid&&(p.k==='yardim'||p.k==='iyilik')){n++;if(p.kid)K[p.kid]=1}});((S.rg&&S.rg.kind)||[]).forEach(function(r){if(r.sid===sid&&!K[r.id])n++});return [n,5]}},
+ {k:'fen',e:'🕯️',t:'Fener Bekçisi',r:'e',d:'Kütüphanede 20 ayrı gün en az 25 dakika çalış',f:function(sid){var li=S.pkm&&S.pkm[sid]&&S.pkm[sid].o,n=0;if(li)Object.keys(S.pkg||{}).forEach(function(d){if(S.pkg[d]&&Array.isArray(S.pkg[d].q)&&S.pkg[d].q.indexOf(li)>=0)n++});return [n,20]}},
+ {k:'zir',e:'🏔️',t:'Zirve Tırmanışı',r:'e',ex:1,d:'Denemelerde üst üste 3 kez kendi netini yükselt',f:function(sid,c){var L=stuExams(c.id,sid).slice().sort(function(a,b){return a.date.localeCompare(b.date)}),p=null,cur=0,b=0;L.forEach(function(e){var q=e.subs.reduce(function(t,s){return t+(+s.q||0)},0);if(!q)return;var v=totNet(e,sid)/q;if(p!=null){if(v>p+1e-9){cur++;if(cur>b)b=cur}else cur=0}p=v});return [b,3]}},
+ {k:'don',e:'🔥',t:'Küllerinden Doğan',r:'e',g:1,ip:'Düşmek değil, kalkmak sayılır…',d:'Üst üste ödev kaçırdıktan sonra toparlan ve 8 ödevi eksik bırakmadan yap',f:function(sid){var miss=0,on=0,n=0,b=0;S.lists.filter(function(l){return bcat(l)==='hw'&&l.m&&l.m[sid]}).sort(function(a,x){return a.date.localeCompare(x.date)||(a.cr||0)-(x.cr||0)}).forEach(function(l){var s=stat(l,sid);if(s==='n'){miss++;if(miss>=2)on=1;n=0}else if(s==='y'){miss=0;if(on){n++;if(n>b)b=n}}});return [b,8]}},
+ {k:'cok',e:'🧩',t:'Çok Yönlü',r:'e',d:'Üç ayrı dalda ikinci seviye rozete ulaş',f:function(sid){return [badgesOf(sid).filter(function(b){return b.got.length>=2}).length,3]}},
+ {k:'mar',e:'🏛️',t:'Program Maratoncusu',r:'f',d:'Toplam 20 haftada çalışma programının %85’ini tamamla',f:function(sid){return [arsWeeks(sid).filter(function(w){return w.t&&w.n/w.t>=.85}).length,20]}},
+ {k:'kut',e:'🌌',t:'Kutup Yıldızı',r:'f',d:'3 Pusula Yıldızı topla (toplam 12 Tam Pusula)',f:function(sid){return [pyStar(sid).st,3]}}];
+function pyBdg(sid,c){var N=pyS().n[sid]||{};return PYB.map(function(b){var v=[0,1];try{v=b.f(sid,c)}catch(e){}return {b:b,at:N[b.k]||'',c:Math.min(v[0],v[1]),g:v[1],ok:!!N[b.k]||v[0]>=v[1]}})}
+/* --- denetim: biten haftaların sonucu + yeni nadir rozetler. Bir kez kazanılan geri alınmaz. --- */
+var PYT={busy:0,at:0,oy:0,h:{}};
+async function pyOyun(){if(!window.SPOyun||!ptOn()||Date.now()-PYT.oy<30*60000)return 0;var L=oyStu();if(!L.length)return 0;var uid=await ntUid();if(!uid)return 0;PYT.oy=Date.now();var tok=await kutTok(),r=null;try{r=await kuReq('GET','oyunlig/'+uid,null,tok)}catch(e){return 0}
+  var j=null;try{j=JSON.parse(kuVal(r&&r.fields&&r.fields.j)||'null')}catch(e){}if(!j||!j.w)return 0;var ch=0,P=S.portal||{},K=Object.keys(P),Y=pyS();
+  for(var i=0;i<K.length;i++){var sid=K[i],e=P[sid];if(!e||!e.o||!e.o.id)continue;var h=PYT.h[e.o.id]||(PYT.h[e.o.id]=await pyHid(e.o.id));Object.keys(j.w).forEach(function(k){var W=j.w[k],x=W&&W.e&&W.e[h];if(!x||!x.at)return;var d=new Date(+x.at),ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),w=bkWk(ds),o=Y.oy[w]=Y.oy[w]||{};if(!o[sid]){o[sid]=1;ch=1}var g=Y.og[sid]=Y.og[sid]||{};if(W.g&&!g[W.g]){g[W.g]=1;ch=1}})}return ch}
+async function pyHid(pid){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('oy|'+pid));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('').slice(0,12)}
+function pyEval(){var Y=pyS(),ch=0,first=!Y.i,nb=0,cw=pyWk(0),W=[];for(var i=3;i>=1;i--){var w=pyAdd(cw,-7*i);if(w>=PY_START)W.push(w)}
+  S.classes.forEach(function(c){if(c.demo)return;W.forEach(function(w){var X=pyCtx(c,w);c.students.forEach(function(st){if((Y.w[w]||{})[st.id]!=null)return;var r=pyWeek(X,st);if(!r.ok||!r.can)return;(Y.w[w]=Y.w[w]||{})[st.id]=1;ch=1;var s=pyStar(st.id);
+      ntfAdd('yildiz',s.r===0?ntfFirst(st.id)+' '+s.st+'. Pusula Yıldızı’nı kazandı! ⭐ +15 lig puanı':ntfFirst(st.id)+' haftayı Tam Pusula ile bitirdi · yıldıza '+(4-s.r)+' hafta',{sid:st.id,go:'yildiz',key:'py'+st.id+w})})});
+    c.students.forEach(function(st){pyBdg(st.id,c).forEach(function(x){if(!x.ok||x.at)return;(Y.n[st.id]=Y.n[st.id]||{})[x.b.k]=today();ch=1;nb++;if(!first)ntfAdd('yildiz',ntfFirst(st.id)+' nadir rozet kazandı: '+x.b.e+' '+x.b.t+' ('+PY_R[x.b.r][0]+')',{sid:st.id,go:'yildiz',key:'pn'+st.id+x.b.k})})})});
+  if(first&&S.classes.some(function(c){return !c.demo&&c.students.length})){Y.i=today();ch=1;ntfAdd('yildiz','Pusula Yıldızı ve nadir rozetler başladı'+(nb?' · geçmiş kayıtlardan '+nb+' nadir rozet verildi':''),{go:'yildiz',key:'pyi'})}return ch}
+async function pyTick(){if(PYT.busy||document.visibilityState!=='visible'||document.body.classList.contains('spport')||window.SP_OLD||window.SP_STALE)return;if((typeof ref!=='undefined'&&ref)&&(!CLOUDOK||!ARS.ld))return;PYT.busy=1;try{var a=0;try{a=await pyOyun()}catch(e){}var b=pyEval();if(a||b){save();if(UI.hl==='pys'&&UI.ht==='lig'&&$('md').hidden)renderView()}}catch(e){console.warn('pusula yıldızı',e)}PYT.busy=0;PYT.at=Date.now()}
+setTimeout(pyTick,15000);setInterval(function(){if(Date.now()-PYT.at>600000||!PYT.at)pyTick()},30000);
+/* --- veli/öğrenci sayfasına giden özet (başka öğrencinin bilgisi yoktur) --- */
+function pyPortal(sid){var o=stuById(sid);if(!o||o.c.club)return null;var wk=pyWk(0),r=pyWeek(pyCtx(o.c,wk),o.st),s=pyStar(sid),ex=exShr(o.c.id);
+  return {wk:wk,d:r.d.map(function(z){return {k:z.k,i:z.i,t:z.t,s:z.s,x:z.x}}),y:r.y,need:r.need,can:r.can?1:0,n:s.n,st:s.st,r:s.r,h:pyWeeks(sid).slice(-12),
+   b:pyBdg(sid,o.c).filter(function(x){return !x.b.ex||ex}).map(function(x){var a=x.at||(x.ok?today():'');return a?{k:x.b.k,e:x.b.e,t:x.b.t,r:x.b.r,d:x.b.d,at:a}:x.b.g?{k:x.b.k,g:1,r:x.b.r,d:x.b.ip}:{k:x.b.k,e:x.b.e,t:x.b.t,r:x.b.r,d:x.b.d,c:x.c,n:x.g}})}}
+/* --- öğretmen: Lig › Pusula Yıldızı --- */
+function pyStars(n){return n?(n>4?'⭐×'+n:'⭐'.repeat(n)):''}
+function pyV(v,c){var off=UI.pyo?1:0,wk=pyWk(off),X=pyCtx(c,wk),early=wk<PY_START,R=c.students.map(function(st){return {st:st,r:pyWeek(X,st),s:pyStar(st.id),b:pyBdg(st.id,c).filter(function(x){return x.ok}),m:(pyS().w[wk]||{})[st.id]>0}}).sort(function(a,b){return b.s.n-a.s.n||b.r.y-a.r.y||byNo(a.st,b.st)});
+  var ok=R.filter(function(x){return x.m||(!early&&x.r.ok&&x.r.can)}).length,ts=R.reduce(function(a,x){return a+x.s.st},0),tb=R.reduce(function(a,x){return a+x.b.length},0),off6=R[0]?R[0].r.d.filter(function(z){return R.every(function(x){return (x.r.d.find(function(q){return q.k===z.k})||{}).s==='m'})}):[];
+  v.className='c1';v.innerHTML='<div class="card pyc"><div class="pyh"><span class="pyhs noico">⭐</span><div><h3>Pusula Yıldızı</h3><p class="mut">Haftada altı yön var; en çok bir yönü eksik bırakan öğrenci <b>Tam Pusula</b> (+5) alır. Dört Tam Pusula bir <b>Pusula Yıldızı</b> (+10) eder.</p></div></div>'+
+   '<div class="pyk"><span><b>'+ok+'</b>'+(off?'geçen hafta Tam Pusula':'şu an Tam Pusula’da')+'</span><span><b>'+ts+'</b>toplam yıldız</span><span><b>'+tb+'</b>nadir rozet</span></div>'+
+   '<div class="chips"><button class="chip'+(!off?' on':'')+'" data-py="o" data-v="0">Bu hafta</button><button class="chip'+(off?' on':'')+'" data-py="o" data-v="1">Geçen hafta</button></div>'+
+   (early?'<p class="mut">Pusula Yıldızı 21 Aralık haftasında başladı; bu hafta için sonuç yazılmaz.</p>':'')+(off6.length?'<p class="mut pyw">Bu hafta sınıfta kullanılmayan yönler kimseden beklenmiyor: '+off6.map(function(z){return z.i+' '+z.t}).join(', ')+'.</p>':'')+
+   '<div class="pyt">'+R.map(function(x){return '<button class="pyr" data-py="s" data-sid="'+x.st.id+'">'+avH(x.st,38)+'<span class="pyn"><b>'+esc(x.st.name)+'</b><small>'+(x.s.st?pyStars(x.s.st)+' · ':'')+(x.s.r?x.s.r+' / 4 Tam Pusula':x.s.n?'yeni yıldıza başlıyor':'henüz Tam Pusula yok')+(x.b.length?' · <span class="noico">'+x.b.map(function(z){return z.b.e}).join('')+'</span>':'')+'</small></span><span class="pyd noico">'+x.r.d.map(function(z){return '<i class="'+z.s+'" title="'+esc(z.t+': '+z.x)+'">'+z.i+'</i>'}).join('')+'</span><em class="'+(x.m||x.r.ok&&x.r.can?'ok':'')+'">'+(x.m?'✓':x.r.y+'/'+x.r.need)+'</em></button>'}).join('')+'</div>'+
+   '<p class="mut" style="font-size:12px;margin-top:8px">Soluk simge: o hafta kullanılmayan yön. Sonuçlar pazartesi yazılır. Bu puanlar lige girer, performans notu önerisini değiştirmez.</p></div>'+
+   '<div class="card pyc"><span class="ft">🏅 Nadir rozetler</span><div class="pybs">'+PYB.map(function(b){var W=R.filter(function(x){return x.b.some(function(z){return z.b.k===b.k})});return '<div class="pyb" style="--rc:'+PY_R[b.r][1]+'"><i class="noico">'+b.e+'</i><span><b>'+b.t+'</b><small>'+PY_R[b.r][0]+(b.g?' · gizli':'')+' · '+esc(b.d)+'</small>'+(W.length?'<small class="pybw">'+W.map(function(x){return esc(x.st.name.split(' ')[0])}).join(', ')+'</small>':'')+'</span></div>'}).join('')+'</div></div>'}
+function pyStuM(sid){var o=stuById(sid);if(!o)return;var off=UI.pyo?1:0,wk=pyWk(off),r=pyWeek(pyCtx(o.c,wk),o.st),s=pyStar(sid),m=(pyS().w[wk]||{})[sid]>0,B=pyBdg(sid,o.c);
+  openM('<div class="row" style="justify-content:flex-start;gap:12px">'+avH(o.st,50)+'<div><h3 style="margin:0">'+esc(o.st.name)+'</h3><div class="mut">'+(s.st?pyStars(s.st)+' '+s.st+' yıldız · ':'')+s.n+' Tam Pusula</div></div></div><div class="sec">'+(off?'Geçen hafta':'Bu hafta')+' · '+r.y+' / '+r.need+' yön</div>'+
+   r.d.map(function(z){return '<div class="rgcd"><span class="kdot awd'+(z.s==='y'?' p':z.s==='n'?' n':'')+'">'+z.i+'</span><div class="lm"><b>'+z.t+'</b><small class="mut">'+esc(z.x)+'</small></div><span class="pill '+(z.s==='y'?'y':z.s==='n'?'n':'p')+'">'+({y:'Tamam',n:'Kaçtı',b:'Bekliyor',m:'Muaf'})[z.s]+'</span></div>'}).join('')+
+   '<div class="sec">Nadir rozetler</div>'+B.map(function(x){return '<div class="rgcd"'+(x.ok?'':' style="opacity:.62"')+'><span class="kdot awd">'+x.b.e+'</span><div class="lm"><b>'+x.b.t+'</b><small class="mut">'+esc(x.b.d)+'</small></div><span class="pill '+(x.ok?'y':'p')+'">'+(x.ok?'Kazandı':x.c+' / '+x.g)+'</span></div>'}).join('')+
+   (off&&wk>=PY_START?'<div class="acts"><button class="btn '+(m?'g':'y')+'" data-py="m" data-sid="'+sid+'" data-w="'+wk+'">'+(m?'Bu haftanın Tam Pusula’sını geri al':'⭐ Bu haftayı Tam Pusula say')+'</button></div><p class="mut" style="font-size:12px">Evinde internet ya da cihazı olmayan öğrencinin emeğini kendiniz sayabilirsiniz.</p>':'')+'<div class="acts"><button class="btn g" data-a="close" style="flex:1">Kapat</button></div>')}
+document.addEventListener('click',function(ev){var b=ev.target.closest('[data-py]');if(!b)return;var a=b.dataset.py;if(a==='o'){UI.pyo=+b.dataset.v;renderView()}else if(a==='s')pyStuM(b.dataset.sid);else if(a==='m'){var W=pyS().w,w=b.dataset.w,s=b.dataset.sid;W[w]=W[w]||{};W[w][s]=W[w][s]>0?-1:2;save();pyStuM(s);renderView();toast(W[w][s]>0?'⭐ Tam Pusula verildi':'Tam Pusula geri alındı')}});
+(function(){var e=document.createElement('style');e.textContent='.pyh{display:flex;gap:12px;align-items:center}.pyh h3{margin:0}.pyh p{margin:2px 0 0}.pyhs{flex:none;width:52px;height:52px;border-radius:18px;display:grid;place-items:center;font-size:28px;background:linear-gradient(145deg,#FFE88A,#F5A524)}.pyk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.pyk span{background:var(--bg2,#F7F3EA);border-radius:16px;padding:10px;text-align:center;font-size:12px;font-weight:600;color:var(--mut)}.pyk b{display:block;font-size:22px;color:var(--tx)}.pyt{display:flex;flex-direction:column;gap:6px;margin-top:10px}.pyr{display:grid;grid-template-columns:38px minmax(0,1fr) auto 44px;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:7px 10px;cursor:pointer}.pyn{min-width:0}.pyn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}.pyn small{display:block;font-size:11.5px;color:var(--mut);line-height:1.4}.pyd{display:flex;gap:4px}.pyd i{font-style:normal;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:14px;background:var(--bg2,#F4EFE5);filter:grayscale(1);opacity:.55}.pyd i.y{background:linear-gradient(145deg,#FFE88A,#F5B82E);filter:none;opacity:1}.pyd i.n{background:#F9DED9}.pyd i.m{opacity:.22}.pyr em{font-style:normal;font-weight:800;text-align:right;color:var(--mut)}.pyr em.ok{color:#2E8B6A}.pybs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:8px}.pyb{display:flex;gap:10px;align-items:center;border:1px solid var(--bd);border-radius:16px;padding:9px 11px}.pyb>i{font-style:normal;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:23px;background:var(--card);box-shadow:inset 0 0 0 3px var(--rc)}.pyb b{display:block}.pyb small{display:block;font-size:11.5px;color:var(--mut);line-height:1.4}.pyb .pybw{color:var(--rc);font-weight:700}@media(max-width:620px){.pyr{grid-template-columns:38px minmax(0,1fr) 40px}.pyd{grid-column:1/-1;grid-row:2;justify-content:space-between}.pyd i{flex:1;max-width:46px}}';document.head.appendChild(e)})();
 /* zil: açılışta ve 3 dakikada bir (uygulama açıkken) kaynakları tara; sayfa gezmeye gerek kalmasın */
 var NTFT={at:0,busy:0};
 async function ntfTick(){if(NTFT.busy||!window.SPCloud||!SPCloud.portal||document.visibilityState!=='visible')return;NTFT.busy=1;try{if(Date.now()-(NTFT.ab||0)>15*60000){NTFT.ab=Date.now();try{await bkPull()}catch(e){}try{await avPull()}catch(e){}}
