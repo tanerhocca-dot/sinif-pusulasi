@@ -15,7 +15,11 @@ a = src.index('/* ===== BireBir Kütüphanesi · ortak çekirdek')
 b = src.index("\n(function(){\n'use strict';", a)
 c = src.index('/* ===== BireBir Kütüphanesi · öğrenci sayfası ===== */')
 d = src.index('/* açılış örtüsü ve titremesiz yenileme */', c)
-core = src[a:b] + '\n' + src[c:d]
+ogr = src[c:d]
+# BireBir'in görev kartı kutlaması (addE/stThumb) salonla ilgili değil: buraya alınmaz, yoksa sayfada hata verir
+k = ogr.find('/* görev "Yaptım" olunca')
+if k >= 0: ogr = ogr[:k]
+core = src[a:b] + '\n' + ogr
 REP = [
   ("BireBir Kütüphanesi: kitap rafları", "Pusula Kütüphanesi: kitap rafları"),
   ('BireBir Kütüphanesi', 'Pusula Kütüphanesi'),

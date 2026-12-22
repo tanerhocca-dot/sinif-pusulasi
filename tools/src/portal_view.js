@@ -791,7 +791,8 @@ export function cpInit(box, cp, veli, io, meta) {
   if (io && !veli) io.load().then(r => { if (r && r.id === S.id && r.qx && typeof r.qx === 'object' && !(S.qx && Object.keys(S.qx).length) && !OZ) { S.qx = r.qx; cpQx(cp, S.qx); try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} draw(); }
     if (r && r.m && r.id === S.id && cp.m0) Object.keys(cp.m0).forEach(k => { if (r.m[k] === undefined || cpKp(cp, k)) r.m[k] = cp.m0[k]; }); if (r && RQC && RQC.fromServer(r.rq) && !RQC.open() && !ED) draw(); const typing = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches('input,textarea'); if (r && r.id === S.id && r.m && !typing && (!S.at || (r.at || 0) > (S.sent || S.at) + 5000)) { S.m = r.m; if (r.ed && r.ed.at && !(cp.edr && cp.edr.at >= r.ed.at)) S.ed = r.ed; else delete S.ed; try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} if (!ED) draw(); } }).catch(() => {});
 }
-const CPCSS = `#spP .pp-cph{display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;border:0;font:inherit;color:inherit;background:linear-gradient(135deg,#F3ECFF,#FFF6D6)!important}#spP .pp-cpt{flex:1;min-width:0}#spP .pp-cpt b{display:block;font-weight:900;font-size:15.5px}#spP .pp-cpt small{display:block;font-weight:700;color:#62789B;font-size:12.5px;margin-top:2px}#spP .pp-cpgo{font-size:24px;color:#7A4FD0;font-weight:900}
+const CPCSS = `#spP .pp-pkw .pkwh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}#spP .pp-pkw .pkwh b{font-size:15.5px;font-weight:800}#spP .pp-pkw .pkwh span{font-size:13.5px;font-weight:700;color:#8A5A00}#spP .pp-pkw .pkwb{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:86px;align-items:end;margin-top:6px}#spP .pp-pkw .pkwb>div{display:flex;flex-direction:column;align-items:center;gap:3px}#spP .pp-pkw .pkwb em{font-style:normal;font-size:11px;font-weight:700;color:#6B6455;line-height:1}#spP .pp-pkw .pkwb i{width:100%;max-width:28px;border-radius:7px;background:#F3DFA8}#spP .pp-pkw .pkwb small{font-size:12px;font-weight:700;color:#7D786E}#spP .pp-pkw .pkwb .td i{background:linear-gradient(180deg,#FFD84D,#F5A524)}#spP .pp-pkw .pkws{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:10px}#spP .pp-pkw .pkws span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600}#spP .pp-pkw .pkws i{width:9px;height:9px;border-radius:50%}#spP .pp-pkw p{margin:9px 0 0;font-size:12.5px;font-weight:600;color:#7D786E}
+#spP .pp-cph{display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;border:0;font:inherit;color:inherit;background:linear-gradient(135deg,#F3ECFF,#FFF6D6)!important}#spP .pp-cpt{flex:1;min-width:0}#spP .pp-cpt b{display:block;font-weight:900;font-size:15.5px}#spP .pp-cpt small{display:block;font-weight:700;color:#62789B;font-size:12.5px;margin-top:2px}#spP .pp-cpgo{font-size:24px;color:#7A4FD0;font-weight:900}
 #spP .pp-cpr{--p:0;flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#7A4FD0 calc(var(--p)*1%),#E7E0F5 0)}#spP .pp-cpr b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;font-size:12px;font-weight:900;color:#25406B}#spP .pp-cpr.big{width:64px;height:64px}#spP .pp-cpr.big b{width:50px;height:50px;font-size:14px}
 #spP .pp-cphd{display:flex;align-items:center;gap:12px}#spP .pp-cphd>div{flex:1;min-width:0}#spP .pp-cphd>div b{display:block;font-size:17px;font-weight:900}#spP .pp-cphd small{display:block;color:#62789B;font-weight:700;font-size:12.5px}#spP .pp-cppdf{border:0;border-radius:12px;background:linear-gradient(135deg,#7A4FD0,#C9A227);color:#fff;font:inherit;font-weight:900;font-size:13px;padding:9px 12px;cursor:pointer;white-space:nowrap}
 #spP .pp-cpoz{margin:12px 0 0;background:#F7FAFF;border:1.5px solid #D5E5F8;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.45;font-weight:600}#spP .pp-cpoz b{display:block;font-size:12.5px;font-weight:900;color:#4F6A95;margin-bottom:2px}
@@ -837,6 +838,34 @@ const CPCSS = `#spP .pp-cph{display:flex;align-items:center;gap:12px;text-align:
 
 /* Programın kararlılığı: son görülen program bu cihazda saklanır. Gelen sayfada program yoksa ya da daha eskiyse
    (eski bir cihazın yazdığı sayfa, yarım kalan yükleme) program kaybolmaz; hafta geçince saklanan kopya kullanılmaz. */
+/* ---- Pusula Kütüphanesi köprüsü: kütüphane sayfası (aynı tarayıcı) bugünkü görevleri buradan okur ve sonucu programa işler ---- */
+function pkBridge(D, li, veli) {
+  try {
+    const pid = (window.SPPushCtx && window.SPPushCtx.pid) || ''; if (!pid) return; localStorage.setItem('pk-me-' + li, JSON.stringify({ pid }));
+    const K = 'pk-prog-' + li; if (veli) return; if (!D.cp || !D.cp.gunler) { localStorage.removeItem(K); return; }
+    const cp = JSON.parse(JSON.stringify(D.cp)), S = cpLoad(cp); cpQx(cp, S.qx); const wk = cpWeek(cp.date), z = n => String(n).padStart(2, '0');
+    if (cp.m0 && !localStorage.getItem(cpKey(cp))) localStorage.setItem(cpKey(cp), JSON.stringify(S));
+    localStorage.setItem(K, JSON.stringify({ pid, cid: cp.id || cp.date || '', at: Date.now(), g: cp.gunler.map((g, gi) => ({ d: wk[gi].getFullYear() + '-' + z(wk[gi].getMonth() + 1) + '-' + z(wk[gi].getDate()), t: (g.gorevler || []).map((t, ti) => ({ k: gi + '-' + ti, ders: t.ders || '', is: t.is || '', tp: cpTp(t), s: +t.sure || 0, kn: t.kn || '', kp: t.kp ? 1 : 0 })) })) }));
+  } catch (e) { console.warn('kütüphane köprüsü', e); }
+}
+/* Haftalık kütüphane özeti: sunucunun yazdığı kroom/{oda}/h/{giriş kimliği}; öğrencide henüz yoksa bu cihazın kaydı */
+const PKC = { t: 0, k: '', d: null };
+async function pkWeek(el, room, li, veli) {
+  const pid = (window.SPPushCtx && window.SPPushCtx.pid) || '', C = window.SP_FIREBASE || {}, key = room + pid; if (!pid) return;
+  if (PKC.k !== key || Date.now() - PKC.t > 6e5) { PKC.k = key; PKC.t = Date.now(); PKC.d = null;
+    try { const r = await fetch('https://firestore.googleapis.com/v1/projects/' + (C.projectId || 'sinif-pusulasi') + '/databases/(default)/documents/kroom/' + encodeURIComponent(room) + '/h/' + pid + '?key=' + (C.apiKey || ''), { cache: 'no-store' });
+      if (r.ok) { const j = await r.json(), M = (((j.fields || {}).d || {}).mapValue || {}).fields, n = v => v ? +(v.integerValue || v.doubleValue || 0) : 0; if (M) { PKC.d = {}; Object.keys(M).forEach(d => { const f = (M[d].mapValue || {}).fields || {}, s = {}; Object.entries(((f.s || {}).mapValue || {}).fields || {}).forEach(x => { s[x[0]] = n(x[1]); }); PKC.d[d] = { m: n(f.m), s }; }); } } } catch (e) {} }
+  let L = {}; if (!veli) try { L = JSON.parse(localStorage.getItem('ku-dy-' + li) || '{}') || {}; } catch (e) {}
+  const t = ymdL(), X = PKC.d ? Object.assign({}, PKC.d) : L; if (PKC.d && !X[t] && L[t]) X[t] = L[t];
+  const box = el.querySelector('#ppPkw'); if (!box) return;
+  const wk = off => { const a = new Date(); a.setHours(12, 0, 0, 0); a.setDate(a.getDate() - (a.getDay() + 6) % 7 + 7 * off); const R = { d: [], m: 0, n: 0, s: {} }; for (let i = 0; i < 7; i++) { const k = ymdL(a.getTime() + i * 864e5), g = X[k], m = g ? Math.round(g.m || 0) : 0; R.d.push([k, m]); if (m) { R.m += m; R.n++; Object.keys(g.s || {}).forEach(z => { R.s[z] = (R.s[z] || 0) + g.s[z]; }); } } return R; };
+  const W = wk(0), B = wk(-1); if (!W.m && !B.m) return;
+  const dk = m => { m = Math.round(m); const s = Math.floor(m / 60), d = m % 60; return s ? s + ' sa' + (d ? ' ' + d + ' dk' : '') : d + ' dk'; }, mx = Math.max(30, ...W.d.map(x => x[1]));
+  const N = { tr: ['Türkçe', '#E0574F'], mat: ['Matematik', '#3D7CC9'], fen: ['Fen Bilimleri', '#2E8B6A'], sos: ['Sosyal Bilgiler', '#B9741F'], ing: ['İngilizce', '#C2509A'], din: ['Din Kültürü', '#7A5BC7'], kit: ['Kitap okuma', '#8A5CC9'], odv: ['Ödev', '#C98A1B'], dig: ['Diğer', '#8A97AD'] };
+  box.className = 'pp-c pp-span pp-pkw'; box.hidden = false;
+  box.innerHTML = `<div class="pkwh"><b>Kütüphanede bu hafta</b><span>${W.m ? dk(W.m) + ' · ' + W.n + ' gün' : 'Henüz çalışma yok'}</span></div><div class="pkwb">${W.d.map((x, i) => `<div class="${x[0] === t ? 'td' : ''}"><em>${x[1] || ''}</em><i style="height:${x[1] ? Math.max(6, Math.round(x[1] / mx * 48)) : 3}px"></i><small>${CPG[i]}</small></div>`).join('')}</div>` +
+    (W.m ? `<div class="pkws">${Object.keys(W.s).filter(k => W.s[k] >= 1).sort((a, b) => W.s[b] - W.s[a]).slice(0, 5).map(k => { const n = N[k] || N.dig; return `<span><i style="background:${n[1]}"></i>${n[0]} ${dk(W.s[k])}</span>`; }).join('')}</div>` : '') + (B.m ? `<p>Geçen hafta ${dk(B.m)} · ${B.n} gün</p>` : '');
+}
 function cpKeep(D) {
   try {
     const pid = (window.SPPushCtx && window.SPPushCtx.pid) || '', key = 'sp-cpc-' + pid; if (!pid || !D) return D;
@@ -986,7 +1015,8 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   const pkLi = D.pk && D.pk.r ? (veli ? D.pk.v : D.pk.o) : '';
   const pkHref = pkLi ? 'kutuphane.html#r=' + encodeURIComponent(D.pk.r) + '&i=' + encodeURIComponent(pkLi) + '&rl=' + (veli ? 'v' : 'o') + '&n=' + encodeURIComponent(veli ? first + ' (veli)' : (D.name || first)) : '';
   const pkSt = pkHref ? pkOpenSt(D.pk.op) : null;
-  const pkCard = () => pkHref ? (!pkSt.o ? `<div class="pp-c pp-span pp-pk pp-pkoff"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>🔒 Şu an kapalı · ${esc(pkSt.t)}</small></span></div>` : `<a class="pp-c pp-span pp-pk" href="${pkHref}"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>${veli ? 'Sessiz etüt salonu · çocuğunla birlikte çalış' : 'Sessiz etüt salonu · arkadaşlarınla birlikte çalış'}</small></span><span class="pp-pkg">Gir ›</span></a>`) : '';
+  if (pkLi) pkBridge(D, pkLi, veli);
+  const pkCard = () => pkHref ? (!pkSt.o ? `<div class="pp-c pp-span pp-pk pp-pkoff"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>🔒 Şu an kapalı · ${esc(pkSt.t)}</small></span></div>` : `<a class="pp-c pp-span pp-pk" href="${pkHref}"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>${veli ? 'Sessiz etüt salonu · çocuğunla birlikte çalış' : 'Sessiz etüt salonu · arkadaşlarınla birlikte çalış'}</small></span><span class="pp-pkg">Gir ›</span></a>`) + '<div class="pp-span" id="ppPkw" hidden></div>' : '';
   const body = { cp: () => '<div class="pp-span" id="ppCp"></div>', oz: () => dmCard(D, veli) + pyCard(D, veli) + pkCard() + (cpHomeCard(D.cp, veli) || (!veli && D.cpq && D.cpq.on ? `<button class="pp-c pp-span pp-cph" data-go="cp"><span class="pp-cpr" style="--p:0"><b>✨</b></span><span class="pp-cpt"><b>Sana özel çalışma programı</b><small>Süreni söyle, programın hazırlansın · %85’ini bitirene +5 lig puanı</small></span><span class="pp-cpgo">›</span></button>` : '')) + secOz(), od: secOd, nt: secNt, dn: () => (D.gp ? `<div class="pp-c t-yl pp-span pp-gp"><span>${D.gp.ld ? '👑' : '👥'}</span><div><b>${D.gp.ld ? (veli ? 'Çocuğunuz ' + D.gp.n + '. grubun başkanı!' : D.gp.n + '. grubun başkanısın!') : (veli ? 'Çocuğunuzun grubu: ' + D.gp.n + '. grup' : 'Grubun: ' + D.gp.n + '. grup')}</b><small>${esc(D.gp.ex)} sonrası sınıf eş seviyeli 4 gruba ayrıldı · grupta ${D.gp.sz} kişi</small></div></div>` : '') + '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, oy: () => '<div class="pp-span" id="ppOy"></div>', kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
   const g2 = PTAB === 'oz' || PTAB === 'nt' || PTAB === 'rz';
   const NBN = nbState(D).n;
@@ -1006,6 +1036,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   drawEx();
   if (PTAB === 'kt' && !veli && lib) libInit(el.querySelector('#ppLib'), lib);
   if (PTAB === 'cp') cpInit(el.querySelector('#ppCp'), D.cp, veli, veli ? null : window.SPPlanIO, { name: D.name || '', cls: D.cls || '', teacher: (D.cp && D.cp.teacher) || '', logo: (D.cp && D.cp.lg) || '', cpq: D.cpq || null });
+  if (pkLi) pkWeek(el, D.pk.r, pkLi, veli);
   const again = () => renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib);
   annShow(D.an, veli);
   dmShow(D, veli);

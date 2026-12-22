@@ -1408,7 +1408,8 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="config.js?v=20261129a"></script>
 <script src="push.js?v=20261221a"></script>
 <script src="oyun.js?v=20261210b"></script>
-<script src="cloud.js?v=20261223a"></script>
+<script src="kutup/tema.js?v=20261223a"></script>
+<script src="cloud.js?v=20261223b"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -10687,7 +10688,9 @@ async function pkMembers(force){var k=pkS();if(!k.room)return 0;var tok=await ku
   for(var x of pkStus()){var m=S.pkm[x.st.id]||(S.pkm[x.st.id]={});
     for(var r of ['o','v']){if(!x.e[r])continue;var key=r+'m';if(!m[r])m[r]=kuRid(12);if(!force&&m[key]===k.room)continue;
       try{await kuReq('PATCH','kroom/'+k.room+'/m/'+m[r],kuFields({n:r==='o'?kuFirst(x.st.name):kuFirst(x.st.name)+' (veli)',at:Date.now()}),tok);m[key]=k.room;n++}catch(e){if(e&&e.status===403)throw e}}}
-  if(n){save();portalSoon()}PKT.ms=Date.now();return n}
+  if(n){save();portalSoon()}PKT.ms=Date.now();try{await pkMapPut(tok)}catch(e){}return n}
+/* üye → öğrenci/veli giriş kimliği: sunucu günlük süre özetini öğrencinin ve velisinin kendi sayfasına yazar (kroom/{oda}/x/map, yalnız öğretmen okur) */
+async function pkMapPut(tok){var k=pkS(),M={};pkStus().forEach(function(x){var m=S.pkm[x.st.id];if(!m||!m.o)return;var L=[x.e.o&&x.e.o.id,x.e.v&&x.e.v.id].filter(Boolean);if(L.length)M[m.o]=L});var j=JSON.stringify(M),h=k.room+'|'+ptHash(j);if(k.mph===h)return;await kuReq('PATCH','kroom/'+k.room+'/x/map',kuFields({j:j,at:Date.now()}),tok);k.mph=h;save()}
 async function pkRoomPut(patch,pub){var k=pkS();if(!k.room)return;var j=Object.assign({n:'Pusula Kütüphanesi'},k.op?{op:k.op}:{},PKT.room||{},patch||{}),tok=await kutTok();
   await kuReq('PATCH','kroom/'+k.room+'?updateMask.fieldPaths=j&updateMask.fieldPaths=at&updateMask.fieldPaths=pub',kuFields({j:JSON.stringify(j),at:Date.now(),pub:pub==null?!!k.pub:!!pub}),tok);PKT.room=j}
 /* kalabalık salon: sunucu özeti (s/now: toplam + en çok 60 kişilik örnek); yoksa en çok 60 kişi doğrudan okunur. Sahne 8 sn'de bir sırayla döner */
@@ -10725,7 +10728,7 @@ function vPk(v){pkCss();kuCss();var k=pkS();v.className='pkv';
    '<div class="pkSide card" data-pkt="'+(UI.pkTab||'ppl')+'"><div class="pkTb">'+[['ppl','👥','Salondakiler',N],['log','📋','Kayıt',''],['op','⏰','Saatler',''],['sh','🔗','Paylaş','']].map(function(t){return '<button data-pktab="'+t[0]+'" class="'+((UI.pkTab||'ppl')===t[0]?'on':'')+'"><span>'+t[1]+'</span><b>'+t[2]+'</b>'+(t[3]?'<i>'+(+t[3]).toLocaleString('tr-TR')+'</i>':'')+'</button>'}).join('')+'</div><div class="pkPs">'+
    '<section class="pkCard pkPn pkPpl"><h3>👥 Salondakiler'+(N>SP.length?' <small class="mut" style="font-weight:600">('+SP.length+' kişilik örnek · toplam '+N.toLocaleString('tr-TR')+')</small>':'')+'</h3>'+(N>12?'<p>Masalarda 12 kişi var; katılımcılar 8 saniyede bir sırayla görünür.</p>':'')+'<div class="pkRows">'+(rows||'<div class="pkEmp">Salon şu an boş.</div>')+'</div></section>'+
    '<section class="pkCard pkPn pkLog" id="pkLog"><h3>📋 Kütüphane kaydı <small class="mut" style="font-weight:600;font-size:12px">giriş · çıkış · süre</small></h3><div class="pkLd"></div><div class="pkLb"><p class="mut">Yükleniyor…</p></div></section>'+
-   '<section class="pkCard pkPn pkOpC"><h3>⏰ Açılış ve zamanlayıcı</h3>'+pkOpHtml()+'</section>'+
+   '<section class="pkCard pkPn pkOpC"><h3>⏰ Açılış ve zamanlayıcı</h3>'+pkOpHtml()+pkThH()+'</section>'+
    '<div class="pkPn pkShP">'+'<section class="pkCard"><h3>🔗 Açık bağlantı</h3><label class="pkSw">Üyeliği olmayanlar da girebilsin<input type="checkbox" id="pkPub"'+(k.pub?' checked':'')+'></label>'+(k.pub?'<div class="pkLk">'+esc(pkLink())+'</div><div style="display:flex;gap:8px"><button class="btn s y" data-a="pkCopy" style="flex:1">Kopyala</button><button class="btn s g" data-a="pkWa" style="flex:1">WhatsApp</button></div><p>Bağlantıyı alan herkes yalnız adını yazarak girer; salondakilerin adlarını ve avatarlarını görür. Misafirler tepki gönderemez. İşin bitince kapat.</p>':'<p>Kapalıyken yalnız öğrencilerin ve velilerin kendi sayfalarından girebilir.</p>')+'</section>'+'<section class="pkCard"><h3>🎒 Öğrenci ve veli girişleri</h3><p>'+pkStus().length+' öğrenci/veli sayfası kütüphaneye bağlı. Yeni giriş oluşturduğunda otomatik eklenir.</p><button class="btn s g" data-a="pkSync">↻ Girişleri eşitle</button></section>'+'</div>'+
    '</div></div>'+
    (PKT.err?'<div class="pkErr">'+esc(PKT.err)+'</div>':'')+'</div></div>';
@@ -10744,7 +10747,7 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-pk
 '.pkPn>h3{display:none!important}.pkShP .pkCard>h3{display:flex}.pkLog .pkLt{max-height:none}'+
 '@media(max-width:980px){.pkv .pkG{grid-template-columns:minmax(0,1fr)!important}.pkL{display:contents}.pkL>.pkSc{order:1}.pkSide.card{order:2;position:static;max-height:none;min-height:0;contain:none}.pkU{order:3}.pkPs{overflow:visible}}'+
 '@media(max-width:560px){.pkU{grid-template-columns:1fr}.pkTb b{font-size:10.5px}}';document.head.appendChild(e)})();
-function pkScene(v){var x=pkSplitT(PKT.P);kuScene(v,x.P,{});pkTeachLay(v.querySelector('.pkSc')||v,x.T);v.querySelectorAll('.pkSc img.ku2bg').forEach(function(i){if(i.getAttribute('src')!=='kutup/salon-pk.webp')i.setAttribute('src','kutup/salon-pk.webp')})}
+function pkScene(v){var x=pkSplitT(PKT.P);kuScene(v,x.P,{});pkTeachLay(v.querySelector('.pkSc')||v,x.T);if(window.KUTEMA)KUTEMA.uygula(v,(PKT.room||{}).th);v.querySelectorAll('.pkSc img.ku2bg').forEach(function(i){if(i.getAttribute('src')!=='kutup/salon-pk.webp')i.setAttribute('src','kutup/salon-pk.webp')})}
 
 /* ---- öğretmen salonda: durum bildirimi (50 sn), avatar, tepki gönderme ---- */
 /* ---- açma/kapama ve zamanlayıcı: oda j.op={m:'on'|'off'|'auto',d:[1-7],w:[['HH:MM','HH:MM']]} (İstanbul saati) ---- */
@@ -10765,6 +10768,10 @@ function pkOpHtml(){var o=pkOp(),st=pkOpenSt(o),m=o.m||'on',ed=UI.pkOpE||m==='au
      (D.w.length<4?'<button class="pkAdd" data-a="pkOpAdd">+ Saat aralığı ekle</button>':'')+
      '<button class="btn y s" data-a="pkOpSave" style="width:100%;margin-top:8px">'+(m==='auto'?'Zamanlayıcıyı güncelle':'Zamanlayıcıyı başlat')+'</button><p>Salon seçtiğin günlerde bu saatlerde kendiliğinden açılır, saat bitince kapanır. Kapanınca içeridekiler salondan çıkarılır.</p></div>':
      '<p>'+(m==='off'?'Öğrenciler ve misafirler şu an giremez. İstediğin zaman Açık’a dokun.':'Öğrenciler istedikleri zaman girebilir. Saat belirlemek için Zamanlayıcı’ya dokun.')+'</p>')}
+/* salonun görünümü: mevsim tarihe göre kendiliğinden değişir; öğretmen elle de seçebilir (oda j.th) */
+function pkThH(){var th=(PKT.room||{}).th||'oto',A=(window.KUTEMA||{}).ad||{};return '<div class="pkTh"><b>🎨 Salonun görünümü</b><div>'+[['oto','Otomatik']].concat(Object.keys(A).map(function(k){return [k,A[k]]})).map(function(x){return '<button data-pkth="'+x[0]+'" class="'+(th===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div><p>'+(th==='oto'?'Mevsime göre kendiliğinden değişir'+(A[KUTEMA.mevsim()]?' · şimdi '+A[KUTEMA.mevsim()]:'')+'.':'Otomatik’e dokununca yeniden mevsime göre değişir.')+'</p></div>'}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-pkth]');if(!b||b.disabled)return;var th=b.dataset.pkth;b.disabled=true;pkFetch().then(function(){return pkRoomPut({th:th})}).then(function(){toast('🎨 Salonun görünümü değişti');renderView()}).catch(function(er){b.disabled=false;toast(kutErr(er))})});
+(function(){var s=document.createElement('style');s.textContent='.pkTh{margin-top:16px;padding-top:14px;border-top:1px solid var(--bd)}.pkTh b{display:block;font-size:14px;margin-bottom:8px}.pkTh>div{display:flex;flex-wrap:wrap;gap:6px}.pkTh button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--bd);background:#fff;border-radius:99px;padding:8px 12px;cursor:pointer;color:inherit}.pkTh button.on{background:linear-gradient(135deg,#FFE88A,#F5B82E);border-color:#F0C341;color:#3A2A00}';document.head.appendChild(s)})();
 async function pkOpSet(op){var k=pkS();await pkRoomPut({op:op});k.op=op;save();portalSoon();UI.pkOpE=0;if(!pkOpenSt(op).o){try{await pkFetch()}catch(e){}}}
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.pkw!=null){var D=pkOpDraft(),w=D.w[+t.dataset.pkw];if(w)w[+t.dataset.f]=t.value}},true);
 var PKP={st:0};

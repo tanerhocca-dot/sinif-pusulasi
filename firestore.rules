@@ -138,6 +138,18 @@ service cloud.firestore {
         allow get, list: if own();
         allow write: if false;
       }
+      // öğrencinin kendi süre özeti (sunucu yazar). Belge adı gizli giriş kimliğidir; listelenemez, yalnız bilen okur.
+      match /h/{pid} {
+        allow get: if true;
+        allow list, write: if false;
+      }
+      // üye → giriş kimliği eşlemesi (yalnız öğretmen; sunucu özet yazarken kullanır)
+      match /x/{d} {
+        allow get: if own();
+        allow list, delete: if false;
+        allow create, update: if own() && request.resource.data.keys().hasOnly(['j', 'at'])
+          && request.resource.data.j is string && request.resource.data.j.size() < 900000 && request.resource.data.at is int;
+      }
       match /rx/{rid} {
         allow get, list: if true;
         allow create, update: if request.resource.data.keys().hasOnly(['k', 'at'])
