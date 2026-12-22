@@ -122,6 +122,9 @@ body.spport,html.spport{background:#FFF7D9;overflow:hidden!important}
 #spP .pp-dm{border:1.5px solid #F2D27A;background:linear-gradient(135deg,#FFFBEF,#FFF3CC)!important}#spP .pp-dmh{display:flex;align-items:center;gap:8px;margin-bottom:6px}#spP .pp-dmh b{font-size:15.5px;font-weight:900}#spP .pp-dmh .pp-bdg{position:static}
 #spP .pp-dm1{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;background:#fff;border-radius:14px;margin:6px 0;border:1px solid #F1E6C4}#spP .pp-dm1.new{border-color:#E9B949;box-shadow:0 0 0 2px #FFE08A inset}#spP .pp-dm1 em{font-style:normal;font-size:22px;line-height:1.1}#spP .pp-dm1 span{display:flex;flex-direction:column;min-width:0}#spP .pp-dm1 b{font-size:14px;font-weight:700;white-space:pre-wrap;word-wrap:break-word;line-height:1.4}#spP .pp-dm1 small{font-size:11.5px;color:#7D786E;font-weight:700;margin-top:2px}
 #spP .pp-dm details summary{cursor:pointer;font-size:12.5px;font-weight:800;color:#7A5A0B;margin:4px 0}#spP .pp-dmf{margin:6px 0 0;font-size:11.5px;color:#7D786E}
+#spP .pp-ozg{background:#fff;border-radius:12px;padding:8px 10px;margin:8px 0;border:1px solid #EEE8DC}#spP .pp-ozgd{display:block;font-size:13px;font-weight:900;color:#25406B;margin-bottom:4px}
+#spP .pp-oz .pp-ozr{grid-template-columns:1fr auto;border-left:4px solid var(--dc);padding:6px 0 6px 8px;border-top:1px dashed #EEE8DC}#spP .pp-ozc{display:flex;flex-wrap:wrap;gap:6px;min-width:0}#spP .pp-ozc select{border:1.5px solid #D5E5F8;border-radius:10px;padding:6px 8px;font:inherit;font-size:13px;font-weight:700;background:#fff;color:#25406B;max-width:100%}#spP .pp-ozr.ch .pp-ozc select{border-color:#C9B7F1}
+#spP .pp-ozv{display:flex;flex-direction:column;align-items:flex-end;gap:2px}#spP .pp-ozl{font-size:12.5px;font-weight:800;color:#7D786E}
 #spP .pp-rqkeep{margin:10px 0 0;padding:9px 11px;border-radius:12px;background:#EAF6EE;color:#1F6B4A;font-size:13px;font-weight:700;line-height:1.4}
 #spP .pp-gp{display:flex;align-items:center;gap:12px}#spP .pp-gp>span{font-size:30px}#spP .pp-gp b{display:block;font-size:15px;font-weight:900}#spP .pp-gp small{font-size:12.5px;color:#7D786E;font-weight:700}
 #spP .ex-an{margin:12px 0;background:#FBF8F1;border:1.5px solid #E8E2D6;border-radius:16px;padding:12px 14px}#spP .ex-an>b{display:block;font-size:15px;font-weight:900;margin-bottom:6px}
@@ -571,11 +574,27 @@ function cpStat(cp, S) { let tot = 0, dn = 0; (cp.gunler || []).forEach((g, gi) 
 /* Geriye dönük giriş: öğrenci en fazla CP_BACK gün önceki günün görevini işaretleyebilir; daha eski günler kilitlenir */
 const CP_BACK = 2;
 function cpOld(cp, gi) { try { const d = cpWeek(cp.date)[+String(gi).split('-')[0]]; if (!d) return false; const a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), t = new Date(), b = new Date(t.getFullYear(), t.getMonth(), t.getDate()); return Math.round((b - a) / 864e5) > CP_BACK; } catch (e) { return false; } }
-/* Öğrencinin soru sayısı özelleştirmesi: qx = {"gün-görev": soru}; ilk değerler q0/s0/is0 olarak saklanır, süre orantıyla değişir */
-/* alt sınır: zorunlu paragraf programdakinin yarısı (en az 5), diğer görevler 5 soru */
-function cpQmin(t, q0) { return t && t.zr ? Math.max(5, Math.round(q0 / 2)) : Math.min(5, q0); }
-function cpQx(cp, qx) { if (!cp || !cp.gunler) return; qx = qx && typeof qx === 'object' ? qx : {}; cp.gunler.forEach((g, gi) => (g.gorevler || []).forEach((t, ti) => { if (t.q0 == null && !(+t.q)) return; if (t.q0 == null) { t.q0 = +t.q; t.s0 = +t.sure || 0; t.is0 = t.is || ''; }
-  const v = parseInt(qx[gi + '-' + ti], 10), nq = v >= 1 && !t.kp ? Math.max(cpQmin(t, +t.q0), Math.min(200, v)) : +t.q0; t.q = nq; t.sure = t.s0 && t.q0 ? Math.max(5, Math.round(t.s0 * nq / t.q0 / 5) * 5) : (+t.sure || 0); t.is = String(t.is0 || '').replace(/\d+(\s*soru)/, nq + '$1'); })); }
+/* Öğrencinin özelleştirmesi: qx = {"gün-görev": {q, d, tp}} (eski kayıtta yalnız sayı = soru). İlk hâl görevde o0 = {q, s, is, d, tp, kn} olarak kalır.
+   Ders ve tür değişebilir (Test çöz / Konu tekrarı / Ders videosu izle / Konu çalışması); süre korunur, soru sayısı değişirse süre orantıyla değişir.
+   Zorunlu görevlerde (paragraf, kitap) yalnız soru sayısı değişir; paragraf programdakinin yarısının altına inmez. */
+const QTP = [['soru', '📝 Test çöz'], ['tekrar', '🔁 Konu tekrarı'], ['video', '🎬 Ders videosu izle'], ['konu', '📖 Konu çalışması']];
+function cpQN(e) { if (e == null) return null; if (typeof e !== 'object') { const n = parseInt(e, 10); return n >= 1 ? { q: n } : null; } return e; }
+function cpQtx(tp, q) { return tp === 'soru' ? 'Test çöz · ' + q + ' soru' : tp === 'deneme' ? 'Branş denemesi · ' + q + ' soru' : tp === 'tekrar' ? 'Konu tekrarı · özet çıkar, yanlışlarına dön' : tp === 'video' ? 'Ders videosu izle · not al, sonra 5 soru dene' : 'Konu çalışması · konuyu oku, örnekleri çöz'; }
+function cpQmin(t, q0) { return t && t.zr ? Math.max(5, Math.round(q0 / 2)) : Math.min(5, q0 || 5); }
+function cpQx(cp, qx) { if (!cp || !cp.gunler) return; qx = qx && typeof qx === 'object' ? qx : {}; cp.gunler.forEach((g, gi) => (g.gorevler || []).forEach((t, ti) => {
+  if (t.o0 == null && t.q0 != null) { t.o0 = { q: +t.q0, s: +t.s0 || +t.sure || 0, is: t.is0 || t.is || '', d: t.ders, tp: cpTp(t), kn: t.kn || '' }; delete t.q0; delete t.s0; delete t.is0; }
+  let e = cpQN(qx[gi + '-' + ti]); if (!e && !t.o0) return; if (t.kp) e = null;
+  const o = t.o0 || (t.o0 = { q: +t.q || 0, s: +t.sure || 0, is: t.is || '', d: t.ders, tp: cpTp(t), kn: t.kn || '' });
+  if (e && (t.zr || o.tp === 'kitap')) e = e.q ? { q: e.q } : null;
+  const d = (e && e.d) || o.d, tp = (e && e.tp) || o.tp, isQ = tp === 'soru' || tp === 'deneme', oQ = (o.tp === 'soru' || o.tp === 'deneme') && o.q;
+  const pc = oQ ? o.s / o.q : (/mat|fen/i.test(d) ? 2.5 : 2);
+  const q = isQ ? (e && e.q ? Math.max(cpQmin(t, o.q), Math.min(200, +e.q)) : (tp === o.tp && o.q ? o.q : Math.max(5, Math.round(o.s / pc / 5) * 5))) : '';
+  const sure = isQ && !(tp === o.tp && q === o.q) ? Math.max(5, Math.round(q * pc / 5) * 5) : o.s;
+  t.ders = d; t.tp = tp; t.q = q; t.sure = sure; t.kn = d === o.d ? o.kn : ''; t.is = d === o.d && tp === o.tp ? String(o.is || '').replace(/\d+(\s*soru)/, q + '$1') : cpQtx(tp, q);
+  if (d === o.d && tp === o.tp && (!isQ || q === o.q)) { t.is = o.is; t.kn = o.kn; delete t.o0; } })); }
+/* Görev o gün açılır: öğrenci gelecek günlerin görevlerini işaretleyemez (özelleştirebilir) */
+function cpFut(cp, gi) { try { const d = cpWeek(cp.date)[+String(gi).split('-')[0]]; if (!d) return false; const t = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()) > new Date(t.getFullYear(), t.getMonth(), t.getDate()); } catch (e) { return false; } }
+function cpLk(cp, k) { return cpOld(cp, k) || cpFut(cp, k); }
 function cpTodayIdx(cp) { const wk = cpWeek(cp.date), t = new Date(); for (let i = 0; i < 7; i++) if (wk[i].toDateString() === t.toDateString()) return i; return (t.getDay() + 6) % 7; }
 export function cpHomeCard(cp, veli) {
   if (!cp || !cp.gunler) return '';
@@ -705,7 +724,7 @@ export function cpInit(box, cp, veli, io, meta) {
     else { const R = rows(day);
       if (MD.length) h += MD.slice(-2).map(x => `<div class="pp-cpm1 dy"><em>${es(x.e || '💌')}</em><span><b>${x.t ? es(x.t) : 'Bugün için bir motivasyon!'}</b><small>💌 ${es(CPG[day])} · ${es(cp.teacher || 'Öğretmen')}</small></span></div>`).join('');
       h += `<div class="pp-cptl">${R.length ? R.map(r => { const t = r.t, c = cpDc(t.ders), m = S.m[r.k] || {}, dn = cpDone(m);
-        return `<div class="pp-cpt1${dn ? ' dn' : ''}${r.pend ? ' pd' : ''}" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span><small>${r.ns != null ? `${+t.sure || 0} → ${+r.ns} dk ⏳` : (+t.sure || 0) + ' dk'}</small></div>${r.pend ? '<em class="pp-cpw8">⏳ Onay bekliyor</em>' : (t.q0 != null && +t.q !== +t.q0) ? `<em class="pp-cpw8 oz">🎛 ${veli ? 'Öğrencinin seçimi' : 'Senin seçimin'} · programda ${t.q0} soru</em>` : t.ek ? '<em class="pp-cpw8 ok">✎ Senin eklediğin</em>' : t.kp ? '<em class="pp-cpw8 ok">🔒 Tamamlandı · önceki programından</em>' : (!veli && cpOld(cp, r.k)) ? `<em class="pp-cpw8 lk">🔒 Giriş süresi doldu · en fazla ${CP_BACK} gün geriye girilebilir</em>` : t.zr ? '<em class="pp-cpw8 zr">⭐ Her gün</em>' : ''}<p>${es(t.is)}</p>${t.kp || (!veli && cpOld(cp, r.k)) ? '' : knH(t, r.k, m)}${ctlH(t, r.k, m, t.kp || (!veli && cpOld(cp, r.k)) ? ' disabled' : ro)}</div>`; }).join('') : `<p class="pp-none">Bugün dinlenme günü. Kitabını unutma! 📖</p>`}</div>`; }
+        return `<div class="pp-cpt1${dn ? ' dn' : ''}${r.pend ? ' pd' : ''}" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-cpt1h"><span>${es(t.ders)}</span><small>${r.ns != null ? `${+t.sure || 0} → ${+r.ns} dk ⏳` : (+t.sure || 0) + ' dk'}</small></div>${r.pend ? '<em class="pp-cpw8">⏳ Onay bekliyor</em>' :  t.ek ? '<em class="pp-cpw8 ok">✎ Senin eklediğin</em>' : t.kp ? '<em class="pp-cpw8 ok">🔒 Tamamlandı · önceki programından</em>' : (!veli && cpOld(cp, r.k)) ? `<em class="pp-cpw8 lk">🔒 Giriş süresi doldu · en fazla ${CP_BACK} gün geriye girilebilir</em>` : (!veli && cpFut(cp, r.k)) ? `<em class="pp-cpw8 lk">🔒 ${es(cp.gunler[+r.k.split('-')[0]].gun)} günü açılır</em>` : t.zr ? '<em class="pp-cpw8 zr">⭐ Her gün</em>' : ''}${t.o0 ? `<em class="pp-cpw8 oz">🎛 ${veli ? 'Öğrencinin seçimi' : 'Senin seçimin'} · programda: ${es(t.o0.d !== t.ders ? t.o0.d + ', ' : '')}${es(t.o0.q && (t.o0.tp === 'soru' || t.o0.tp === 'deneme') ? t.o0.q + ' soru' : (QTP.find(z => z[0] === t.o0.tp) || ['', t.o0.tp])[1].replace(/^\S+\s/, ''))}</em>` : ''}<p>${es(t.is)}</p>${t.kp || (!veli && cpLk(cp, r.k)) ? '' : knH(t, r.k, m)}${ctlH(t, r.k, m, t.kp || (!veli && cpLk(cp, r.k)) ? ' disabled' : ro)}</div>`; }).join('') : `<p class="pp-none">Bugün dinlenme günü. Kitabını unutma! 📖</p>`}</div>`; }
     h += `</div>`;
     if (KS && !ED) h += sheetH();
     if (RQC && !ED) h += `<div class="pp-c pp-span">${RQC.prefH()}</div>`;
@@ -715,23 +734,33 @@ export function cpInit(box, cp, veli, io, meta) {
     box.innerHTML = h;
     const tsel = box.querySelector('#cpaT'), dsel = box.querySelector('#cpaD'); if (tsel && dsel) { const sync = () => { const ql = box.querySelector('#cpaQl'); if (ql) ql.style.display = tsel.value === 'soru' ? '' : 'none'; }; dsel.onchange = () => { if (/kitap/i.test(dsel.value)) tsel.value = 'kitap'; sync(); }; tsel.onchange = sync; sync(); }
   };
-  /* Özelleştir: bugün ve sonraki günlerin soru görevlerinde soru sayısını öğrenci belirler */
-  const ozList = () => { const out = []; cp.gunler.forEach((g, gi) => { if (gi < cpTodayIdx(cp) && cpOld(cp, gi + '-0')) return; (g.gorevler || []).forEach((t, ti) => { const k = gi + '-' + ti, q0 = t.q0 != null ? +t.q0 : +t.q; if (!q0 || t.kp || cpOld(cp, k) || cpDone(S.m[k])) return; out.push({ gi, ti, k, t, q0 }); }); }); return out; };
-  const ozH = () => { const L = ozList(), byD = {}; L.forEach(x => { (byD[x.t.ders] = byD[x.t.ders] || []).push(x); });
-    const val = x => OZ.q[x.k] != null ? +OZ.q[x.k] : x.q0, dk = x => { const s0 = x.t.s0 != null ? +x.t.s0 : +x.t.sure || 0; return s0 && x.q0 ? Math.max(5, Math.round(s0 * val(x) / x.q0 / 5) * 5) : (+x.t.sure || 0); };
-    const T0 = L.reduce((a, x) => a + x.q0, 0), T1 = L.reduce((a, x) => a + val(x), 0), M0 = L.reduce((a, x) => a + (x.t.s0 != null ? +x.t.s0 : +x.t.sure || 0), 0), M1 = L.reduce((a, x) => a + dk(x), 0);
-    let h = `<div class="pp-c pp-span pp-oz"><div class="pp-ozh"><b>🎛 Programını özelleştir</b><button data-cp="ozx" aria-label="Kapat">✕</button></div><p class="pp-ozp">Çözmek istediğin soru sayısını yaz; görevin süresi ona göre değişir. Zorunlu paragraf, programdakinin yarısından aza inmez. Değişiklik programına ve PDF'ine yansır, öğretmenin de görür.</p>`;
-    if (!L.length) return h + '<p class="pp-empty">Bu hafta değiştirilebilecek soru görevi kalmadı.</p></div>';
+  /* Özelleştir: bugün ve sonraki günlerin, yapılmamış görevlerinde ders, tür ve soru sayısı */
+  const ozDers = () => { const D = []; cp.gunler.forEach(g => (g.gorevler || []).forEach(t => { const d = (t.o0 && t.o0.d) || t.ders; if (cpTp(t) !== 'kitap' && !t.zr && d && D.indexOf(d) < 0) D.push(d); })); Object.keys(cp.kl || {}).forEach(d => { if (D.indexOf(d) < 0) D.push(d); }); return D; };
+  const ozList = () => { const out = []; cp.gunler.forEach((g, gi) => (g.gorevler || []).forEach((t, ti) => { const k = gi + '-' + ti; if (t.kp || cpOld(cp, k) || cpDone(S.m[k])) return; const o = t.o0 || { q: +t.q || 0, s: +t.sure || 0, d: t.ders, tp: cpTp(t) }; if (o.tp === 'kitap') return; if (t.zr && !o.q) return; out.push({ gi, ti, k, t, o }); })); return out; };
+  const ozPrev = () => { const c2 = JSON.parse(JSON.stringify(cp)); cpQx(c2, OZ.q); return c2; };
+  const ozSet = (k, f, v) => { const p = k.split('-'), t = ((cp.gunler[+p[0]] || {}).gorevler || [])[+p[1]]; if (!t) return; const o = t.o0 || { q: +t.q || 0, d: t.ders, tp: cpTp(t) }, e = Object.assign({}, cpQN(OZ.q[k]) || {});
+    if (f === 'q') { const n = Math.max(cpQmin(t, o.q), Math.min(200, parseInt(v, 10) || o.q || 5)); e.q = n; } else e[f] = v;
+    if (e.d === o.d) delete e.d; if (e.tp === o.tp) delete e.tp; const tp = e.tp || o.tp; if (!(tp === 'soru' || tp === 'deneme') || (e.q === o.q && tp === o.tp)) delete e.q; if (f === 'tp' && e.tp && e.tp !== o.tp) delete e.q;
+    if (Object.keys(e).length) OZ.q[k] = e; else delete OZ.q[k]; };
+  const ozH = () => { const L = ozList(), P = ozPrev(), DS = ozDers(), pt = x => P.gunler[x.gi].gorevler[x.ti], isQ = tp => tp === 'soru' || tp === 'deneme';
+    const T0 = L.reduce((a, x) => a + (isQ(x.o.tp) ? x.o.q || 0 : 0), 0), T1 = L.reduce((a, x) => a + (isQ(pt(x).tp) ? +pt(x).q || 0 : 0), 0), M0 = L.reduce((a, x) => a + (x.o.s != null ? +x.o.s : +x.t.sure || 0), 0), M1 = L.reduce((a, x) => a + (+pt(x).sure || 0), 0);
+    let h = `<div class="pp-c pp-span pp-oz"><div class="pp-ozh"><b>🎛 Programını özelleştir</b><button data-cp="ozx" aria-label="Kapat">✕</button></div><p class="pp-ozp">Bugün ve sonraki günlerin görevlerinde dersi, çalışma biçimini (test, konu tekrarı, ders videosu) ve soru sayısını değiştirebilirsin. Süre ona göre ayarlanır; değişiklik programına ve PDF'ine yansır, öğretmenin de görür. Zorunlu paragraf ve kitap okumada yalnız sayı değişir.</p>`;
+    if (!L.length) return h + '<p class="pp-empty">Bu hafta değiştirilebilecek görev kalmadı.</p></div>';
     h += `<div class="pp-ozs"><span>Haftalık soru <b>${T0}${T1 !== T0 ? ' → ' + T1 : ''}</b></span><span>Süre <b>${M0}${M1 !== M0 ? ' → ' + M1 : ''} dk</b></span></div>`;
-    h += Object.keys(byD).map(d => { const X = byD[d], c = cpDc(d); return `<div class="pp-ozd" style="--dc:${c[1]};--db:${c[2]}"><div class="pp-ozdh"><b>${es(d)}</b><span><button data-cp="ozall" data-d="${es(d)}" data-v="-5">−5</button><em>hepsi</em><button data-cp="ozall" data-d="${es(d)}" data-v="5">+5</button></span></div>${X.map(x => `<div class="pp-ozr${val(x) !== x.q0 ? ' ch' : ''}"><span><b>${CPG[x.gi]}</b><small>${es(String(x.t.is0 || x.t.is || '').replace(/\s*·\s*\d+\s*soru.*$/, '').slice(0, 40))}</small></span><label><input type="number" inputmode="numeric" min="${cpQmin(x.t, x.q0)}" max="200" data-cp="ozq" data-k="${x.k}" value="${val(x)}"><em>soru</em></label><small class="pp-ozm">${dk(x)} dk${val(x) !== x.q0 ? ` <s>${x.q0}</s>` : ''}</small></div>`).join('')}</div>`; }).join('');
-    return h + `<div class="pp-cpadb"><button data-cp="ozok">💾 Kaydet</button><button data-cp="ozrst">Varsayılana dön</button></div></div>`; };
+    let last = -1;
+    L.forEach(x => { const t2 = pt(x), c = cpDc(t2.ders), ch = !!OZ.q[x.k], lock = x.t.zr;
+      if (x.gi !== last) { h += `${last >= 0 ? '</div>' : ''}<div class="pp-ozg"><b class="pp-ozgd">${es(x.t.gun || cp.gunler[x.gi].gun)}${x.gi === cpTodayIdx(cp) ? ' · bugün' : x.gi < cpTodayIdx(cp) ? ' · yapılmadı' : ''}</b>`; last = x.gi; }
+      h += `<div class="pp-ozr${ch ? ' ch' : ''}" style="--dc:${c[1]}"><div class="pp-ozc">${lock ? `<span class="pp-ozl">${es(t2.ders)} · ${t2.zr ? 'zorunlu' : ''}</span>` : `<select data-cp="ozd" data-k="${x.k}" aria-label="Ders">${DS.map(d => `<option${d === t2.ders ? ' selected' : ''}>${es(d)}</option>`).join('')}</select><select data-cp="ozt" data-k="${x.k}" aria-label="Çalışma biçimi">${QTP.concat(x.o.tp === 'deneme' ? [['deneme', '🧪 Branş denemesi']] : []).map(z => `<option value="${z[0]}"${z[0] === t2.tp ? ' selected' : ''}>${z[1]}</option>`).join('')}</select>`}</div>
+        <div class="pp-ozv">${isQ(t2.tp) ? `<label><input type="number" inputmode="numeric" min="${cpQmin(x.t, x.o.q)}" max="200" data-cp="ozq" data-k="${x.k}" value="${+t2.q || ''}"><em>soru</em></label>` : '<span class="pp-ozl">—</span>'}<small class="pp-ozm">${+t2.sure || 0} dk${ch && +t2.sure !== +x.o.s ? ` <s>${x.o.s} dk</s>` : ''}</small></div></div>`; });
+    return h + `</div><div class="pp-cpadb"><button data-cp="ozok">💾 Kaydet</button><button data-cp="ozrst">Varsayılana dön</button></div></div>`; };
+
   const keepNote = () => { const n = box.querySelector('#cpaN'); if (n && ED) ED.n = n.value.slice(0, 140); };
   box.onclick = async ev => {
     const b = ev.target.closest('[data-cp]'); if (!b || b.disabled) return; const a = b.dataset.cp;
     if (a === 'd') { keepNote(); day = +b.dataset.i; addOpen = false; draw(); return; }
-    if (a === 'ok' && !veli) { const k = b.dataset.k; if (cpKp(cp, k) || cpOld(cp, k)) return; const m = S.m[k] = S.m[k] || {}; m.ok = m.ok ? 0 : 1; if (!m.ok) delete m.ok; if (!Object.keys(m).length) delete S.m[k]; persist(); try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} draw(); return; }
+    if (a === 'ok' && !veli) { const k = b.dataset.k; if (cpKp(cp, k) || cpLk(cp, k)) return; const m = S.m[k] = S.m[k] || {}; m.ok = m.ok ? 0 : 1; if (!m.ok) delete m.ok; if (!Object.keys(m).length) delete S.m[k]; persist(); try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} draw(); return; }
     if (RQC && /^rq/.test(a)) { await RQC.click(b, a, box); return; }
-    if (a === 'kn' && !veli) { if (cpOld(cp, b.dataset.k)) return; KS = { k: b.dataset.k }; draw(); const sh = box.querySelector('.pp-cpshl .on'); if (sh) sh.scrollIntoView({ block: 'center' }); return; }
+    if (a === 'kn' && !veli) { if (cpLk(cp, b.dataset.k)) return; KS = { k: b.dataset.k }; draw(); const sh = box.querySelector('.pp-cpshl .on'); if (sh) sh.scrollIntoView({ block: 'center' }); return; }
     if (a === 'shx') { if (ev.target.closest('.pp-cpshb') && !b.classList.contains('pp-cpshx')) return; KS = null; draw(); return; }
     if (a === 'knp' && KS && !veli) { const k = KS.k, p = k.split('-'), r = rows(+p[0]).find(x => x.k === k), v = b.dataset.v, m = S.m[k] = S.m[k] || {};
       if (!r || v === r.t.kn) delete m.kn; else m.kn = String(v).slice(0, 80); if (!Object.keys(m).length) delete S.m[k]; KS = null; persist(); draw(); return; }
@@ -739,9 +768,8 @@ export function cpInit(box, cp, veli, io, meta) {
     if (a === 'ed') { ED = { s: {}, a: [], n: '' }; addOpen = false; OZ = null; draw(); return; }
     if (a === 'oz' && !veli) { OZ = { q: Object.assign({}, S.qx || {}) }; ED = null; draw(); const e = box.querySelector('.pp-oz'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (a === 'ozx') { OZ = null; draw(); return; }
-    if (OZ && a === 'ozall') { const d = b.dataset.d, st = +b.dataset.v; ozList().filter(x => x.t.ders === d).forEach(x => { const v = Math.max(cpQmin(x.t, x.q0), Math.min(200, (OZ.q[x.k] != null ? +OZ.q[x.k] : x.q0) + st)); if (v === x.q0) delete OZ.q[x.k]; else OZ.q[x.k] = v; }); draw(); return; }
     if (OZ && a === 'ozrst') { OZ.q = {}; draw(); return; }
-    if (OZ && a === 'ozok') { const Q = {}; Object.keys(OZ.q).forEach(k => { const v = parseInt(OZ.q[k], 10); if (v >= 1) Q[k] = Math.min(200, v); }); S.qx = Q; cpQx(cp, Q); OZ = null; persist(); draw(); return; }
+    if (OZ && a === 'ozok') { const Q = {}; Object.keys(OZ.q).forEach(k => { const e = cpQN(OZ.q[k]); if (e && Object.keys(e).length) Q[k] = e; }); S.qx = Q; cpQx(cp, Q); OZ = null; persist(); draw(); return; }
     if (a === 'edx') { ED = null; addOpen = false; draw(); return; }
     if (a === 'geri') { delete S.ed; persist(); draw(); return; }
     if (ED && a === 'st') { keepNote(); const k = b.dataset.k, p = k.split('-'), t = ((cp.gunler[+p[0]] || {}).gorevler || [])[+p[1]]; if (!t) return; const v = Math.max(t.zr ? (+t.sure || 5) : 5, Math.min(180, (ED.s[k] != null ? +ED.s[k] : (+t.sure || 0)) + (+b.dataset.v))); if (v === (+t.sure || 0)) delete ED.s[k]; else ED.s[k] = v; draw(); return; }
@@ -757,8 +785,8 @@ export function cpInit(box, cp, veli, io, meta) {
       b.disabled = false; b.textContent = '⬇ PDF'; }
   };
   if (rqOn) RQC = cpReq(cpq, io, () => ({ id: S.id, m: S.m, ed: S.ed, has: true }), () => draw());
-  box.addEventListener('change', ev => { const i = ev.target.closest('[data-cp="ozq"]'); if (!i || !OZ) return; const k = i.dataset.k, p = k.split('-'), t = ((cp.gunler[+p[0]] || {}).gorevler || [])[+p[1]]; if (!t) return; const q0 = t.q0 != null ? +t.q0 : +t.q, v = Math.max(cpQmin(t, q0), Math.min(200, parseInt(i.value, 10) || q0)); if (v === q0) delete OZ.q[k]; else OZ.q[k] = v; draw(); const n = box.querySelector('[data-cp="ozq"][data-k="' + k + '"]'); if (n) n.focus(); });
-  box.oninput = ev => { const i = ev.target.closest('[data-cp="n"]'); if (!i || veli || cpKp(cp, i.dataset.k) || cpOld(cp, i.dataset.k)) return; const k = i.dataset.k, z = i.dataset.z, m = S.m[k] = S.m[k] || {}, v = i.value.trim(); if (v === '') delete m[z]; else m[z] = Math.max(0, Math.min(999, parseInt(v, 10) || 0)); if (!Object.keys(m).length) delete S.m[k]; persist(); upd(k); };
+  box.addEventListener('change', ev => { const i = ev.target.closest('[data-cp="ozq"],[data-cp="ozd"],[data-cp="ozt"]'); if (!i || !OZ) return; const k = i.dataset.k, f = { ozq: 'q', ozd: 'd', ozt: 'tp' }[i.dataset.cp]; ozSet(k, f, i.value); draw(); const n = box.querySelector('[data-cp="' + i.dataset.cp + '"][data-k="' + k + '"]'); if (n) n.focus(); });
+  box.oninput = ev => { const i = ev.target.closest('[data-cp="n"]'); if (!i || veli || cpKp(cp, i.dataset.k) || cpLk(cp, i.dataset.k)) return; const k = i.dataset.k, z = i.dataset.z, m = S.m[k] = S.m[k] || {}, v = i.value.trim(); if (v === '') delete m[z]; else m[z] = Math.max(0, Math.min(999, parseInt(v, 10) || 0)); if (!Object.keys(m).length) delete S.m[k]; persist(); upd(k); };
   draw();
   if (io && !veli) io.load().then(r => { if (r && r.id === S.id && r.qx && typeof r.qx === 'object' && !(S.qx && Object.keys(S.qx).length) && !OZ) { S.qx = r.qx; cpQx(cp, S.qx); try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} draw(); }
     if (r && r.m && r.id === S.id && cp.m0) Object.keys(cp.m0).forEach(k => { if (r.m[k] === undefined || cpKp(cp, k)) r.m[k] = cp.m0[k]; }); if (r && RQC && RQC.fromServer(r.rq) && !RQC.open() && !ED) draw(); const typing = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches('input,textarea'); if (r && r.id === S.id && r.m && !typing && (!S.at || (r.at || 0) > (S.sent || S.at) + 5000)) { S.m = r.m; if (r.ed && r.ed.at && !(cp.edr && cp.edr.at >= r.ed.at)) S.ed = r.ed; else delete S.ed; try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} if (!ED) draw(); } }).catch(() => {});
