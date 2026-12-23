@@ -554,7 +554,7 @@ function showLogin() {
     <div class="spor">ya da</div>
     <button type="button" class="spdemo" id="spSk"><b>${I('sparkle')}</b><span>Giriş yapmadan dene<small>Hazır tanıtım sınıfıyla 3 dakikada keşfedin</small></span><em>›</em></button>
     </form>
-    <div class="spfoot">sinifpusulasi.com.tr · Ücretsiz</div>
+    <div class="spfoot">sinifpusulasi.com.tr</div>
   </div></div>`;
   document.body.appendChild(d);
   const $ = id => document.getElementById(id), er = (m, ok) => { $('spEr').textContent = m; $('spEr').className = 'sper' + (ok ? ' spok' : ''); };

@@ -172,7 +172,9 @@ async function kutupOzet() {
     // günlük kayıt: dakika sayacı (25+ dk puanı) + giriş/çıkış aralıkları v[li] = "giriş-çıkış,…" (İstanbul günü, gün içi dakika)
     const IST = new Date(now + 3 * 3600e3), dk = IST.toISOString().slice(0, 10), mn = IST.getUTCHours() * 60 + IST.getUTCMinutes();
     const gref = R.collection('g').doc(dk), upd = {};
-    if (cnt.length) { const m = {}, s = {}; cnt.forEach(p => { m[p.li] = admin.firestore.FieldValue.increment(1); s[p.li] = { [/^[a-z]{2,4}$/.test(p.ds) ? p.ds : 'dig']: admin.firestore.FieldValue.increment(1) }; }); upd.m = m; upd.s = s; }
+    if (cnt.length) { const m = {}, s = {}; cnt.forEach(p => { m[p.li] = admin.firestore.FieldValue.increment(1); s[p.li] = { [/^[a-z]{2,4}$/.test(p.ds) ? p.ds : 'dig']: admin.firestore.FieldValue.increment(1) }; }); upd.m = m; upd.s = s; upd.ec = 1;
+      // lig puanı 22.00'ye kadar sayılır: e[li] = 22.00'den önceki çalışma dakikası (m ve veli özeti bütün süreyi tutar); ec = bu sayaç çalışıyor
+      if (mn < 1320) { const e = {}; cnt.forEach(p => { e[p.li] = admin.firestore.FieldValue.increment(1); }); upd.e = e; } }
     try {
       const gd = (await gref.get()).data() || {}, V0 = gd.v || {}, V = {}, NM = {};
       P.filter(p => now - p.at < 150000).forEach(p => {
