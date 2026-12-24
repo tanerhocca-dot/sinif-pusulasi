@@ -55,6 +55,7 @@ body.kug .kupop .kurxs,body.kug .kupop [data-ku="rx"]{display:none!important}
 @media(min-width:900px){.pxside{padding-left:22px;padding-right:22px;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start}#pxmy{gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 .pxs1 .kuh{display:block;font-size:15px;font-weight:800;margin-bottom:8px}.pxsn{display:flex;flex-wrap:wrap;gap:7px}.pxsn button{border:1px solid #EADFC8;background:#fff;border-radius:99px;padding:9px 13px;font:700 13px BBUI,system-ui,sans-serif;color:#1E1D1A;cursor:pointer}.pxsn button.on{background:#FFD84D;border-color:#F0D27A}
 #kufoc .pxsn{justify-content:center}#kufoc .pxsn button{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:#C9D2E4}#kufoc .pxsn button.on{background:rgba(255,216,77,.18);border-color:rgba(255,216,77,.4);color:#FFE7A3}
+.pxtb{margin-top:10px;border:1px solid #EADFC8;background:#FFF6D6;border-radius:99px;padding:10px 14px;font:700 13px BBUI,system-ui,sans-serif;color:#1E1D1A;cursor:pointer}.pxtn{margin:8px 2px 0;font-size:12.5px;font-weight:600;color:#6B6455;line-height:1.4}
 .pxv{display:flex;align-items:center;gap:10px;margin-top:11px;font-size:13px;font-weight:700}.pxv input{flex:1;-webkit-appearance:none;appearance:none;height:28px;background:linear-gradient(#EFE4CC,#EFE4CC) center/100% 6px no-repeat;border-radius:9px}.pxv input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#F5B82E;border:3px solid #fff;box-shadow:0 2px 6px rgba(90,60,10,.4)}.pxv input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#F5B82E;border:3px solid #fff}
 .pxw,.pxd{background:#fff;border:1px solid #EADFC8;border-radius:20px;overflow:hidden}.pxw{padding:13px 15px}.pxwh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.pxwh b{font-size:15px;font-weight:800}.pxwh span{font-size:13.5px;font-weight:700;color:#8A5A00}
 .pxwb{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:88px;align-items:end;margin-top:6px}.pxwb>div{display:flex;flex-direction:column;align-items:center;gap:3px}.pxwb em{font-style:normal;font-size:11px;font-weight:700;color:#6B6455;line-height:1}.pxwb i{width:100%;max-width:26px;border-radius:7px;background:#F3DFA8}.pxwb small{font-size:11.5px;font-weight:700;color:#7D786E}.pxwb .td i{background:linear-gradient(180deg,#FFD84D,#F5A524)}.pxwb .td small{color:#1E1D1A}
@@ -201,6 +202,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-ku]'
   if(k==='pxtk'){var x=pxT(b.dataset.id),s=KUS.set;s.t=x?x.id:'';if(x){s.ds=x.ds;s.kn=x.kn;s.du=Math.max(10,Math.min(90,+x.t.s||25))}else{s.kn='';if([25,40,50,60].indexOf(+s.du)<0)s.du=40}var o=document.getElementById('kuo'),y=o.scrollTop;kuDraw();o.scrollTop=y}
   else if(k==='pxres')pxSheet(b.dataset.id);
   else if(k==='join'){PX.stop=null;pxAck()}
+  else if(k==='pxtest'){pxUnlock();pxCal();kuToast('🔔 “Hâlâ burada mısın?” böyle duyulur')}
   else if(k==='pxsnd')pxSnd(b.dataset.v);
   else if((k==='leave'||k==='save')&&KUS.me){var t=pxT(KUS.me.t);if(t&&!t.ok&&(k==='save'||Date.now()-(KUS.me.st||0)>5*60000||KUS.me.mo)){e.stopImmediatePropagation();e.preventDefault();pxSheet(t.id,k==='leave')}}},true);
 /* --- gün gün süre (bu cihaz) --- */
@@ -246,7 +248,7 @@ function pxSnd(v){pxSndOff();if(v){try{var A=window.AudioContext||window.webkitA
 function pxSndH(){return '<div class="pxsn">'+[['','Kapalı'],['yag','🌧 Yağmur'],['som','🔥 Şömine'],['kut','📖 Kütüphane']].map(function(x){return '<button type="button" data-ku="pxsnd" data-v="'+x[0]+'" class="'+(PX.snd===x[0]?'on':'')+'" aria-pressed="'+(PX.snd===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>'}
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='pxvol'){var v=+e.target.value/100;try{localStorage.setItem('pk-vol',v)}catch(x){}if(PXA.g)PXA.g.gain.value=v}});
 /* --- salonun altındaki sabit bölüm --- */
-function pxSideH(){return '<section class="kucard pxs1"><b class="kuh">🎧 Ortam sesi</b>'+pxSndH()+'<label class="pxv"><span>Ses</span><input type="range" id="pxvol" min="0" max="100" value="'+Math.round(pxVol()*100)+'" aria-label="Ortam sesi düzeyi"></label></section><div id="pxmy">'+pxDeskH()+pxWeekH()+'</div>'}
+function pxSideH(){return '<section class="kucard pxs1"><b class="kuh">🎧 Ortam sesi</b>'+pxSndH()+'<label class="pxv"><span>Ses</span><input type="range" id="pxvol" min="0" max="100" value="'+Math.round(pxVol()*100)+'" aria-label="Ortam sesi düzeyi"></label><button type="button" class="pxtb" data-ku="pxtest">🔔 Uyarı sesini dene</button><p class="pxtn">20 dakika dokunmazsan “Hâlâ burada mısın?” diye sesli sorulur. Duymak için telefonunun sesini aç.</p></section><div id="pxmy">'+pxDeskH()+pxWeekH()+'</div>'}
 function pxSideUp(){var e=document.getElementById('pxmy');if(e)e.innerHTML=pxDeskH()+pxWeekH()}
 (function(){var o=kuVRoom;kuVRoom=function(){var h=o(),i=h.lastIndexOf('</aside>');return i<0?h:h.slice(0,i+8)+'<div class="pxside" id="pxside">'+pxSideH()+'</div>'+h.slice(i+8)}})();
 (function(){var o=kuScene;kuScene=function(root,P,opt){o(root,P,opt);var R=KUS.room||{};if(window.KUTEMA)KUTEMA.uygula(root,R.th)}})();
@@ -255,16 +257,29 @@ function pxSideUp(){var e=document.getElementById('pxmy');if(e)e.innerHTML=pxDes
 /* --- "Hâlâ burada mısın?": 20 dk dokunulmazsa sorar, 3 dk içinde yanıt yoksa oturum durur (o ana kadarki süre korunur) --- */
 function pxAck(){if(!PX.ask)KUS.ack=Date.now()}
 ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,pxAck,true)});
-function pxAskX(){var e=document.getElementById('pxask');if(e)e.remove();PX.ask=0}
+/* sesli uyarı: üç notalık zil + telefonun Türkçe sesiyle "Hâlâ burada mısın?"; yanıt gelene kadar 30 sn'de bir yinelenir.
+   Tarayıcılar sesi yalnız dokunuştan sonra açar: ses yolu her dokunuşta (salona girişte de) hazırlanır. Ad okunmaz (bazı sesler internetten gelir). */
+var PXB={n:[],t:0,at:0,pr:0};
+function pxUnlock(){try{var A=window.AudioContext||window.webkitAudioContext;if(A){var c=beep.c||(beep.c=new A());if(c.state!=='running')c.resume()}}catch(e){}
+  if(!PXB.pr&&window.speechSynthesis){PXB.pr=1;try{speechSynthesis.getVoices();var u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='tr-TR';speechSynthesis.speak(u)}catch(e){}}}
+document.addEventListener('click',function(){if(KUS.on||document.getElementById('kuo'))pxUnlock()},true);
+function pxSes(){var L=[];try{L=speechSynthesis.getVoices().filter(function(v){return /^tr/i.test(v.lang)})}catch(e){}return L.find(function(v){return v.localService})||L[0]||null}
+function pxCalSus(){clearTimeout(PXB.t);PXB.n.forEach(function(o){try{o.stop()}catch(e){}});PXB.n=[];try{if(PXB.k)speechSynthesis.cancel()}catch(e){}PXB.k=0;if(PXA.g)PXA.g.gain.value=pxVol()}
+function pxCal(){pxCalSus();PXB.at=Date.now();if(PXA.g)PXA.g.gain.value=pxVol()*.2;
+  try{var c=beep.c;if(c){if(c.state!=='running')c.resume();[[659.3,0],[784,.22],[1046.5,.44]].forEach(function(x){[[1,.34],[2,.09]].forEach(function(h){var o=c.createOscillator(),g=c.createGain(),t=c.currentTime+.03+x[1];o.type='sine';o.frequency.value=x[0]*h[0];g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(h[1],t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+1.15);PXB.n.push(o)})})}}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([160,90,160])}catch(e){}
+  PXB.t=setTimeout(function(){var v=pxSes();if(v)try{var u=new SpeechSynthesisUtterance('Hâlâ burada mısın?');u.voice=v;u.lang=v.lang;u.rate=.95;u.volume=1;PXB.k=1;speechSynthesis.speak(u)}catch(e){}
+    PXB.t=setTimeout(function(){if(PXA.g)PXA.g.gain.value=pxVol()},2600)},1150)}
+function pxAskX(){var e=document.getElementById('pxask');if(e){e.remove();pxCalSus()}PX.ask=0}
 /* günün soru sayacı → varlık kaydındaki hb alanı ("soruldu,yanıt,durma,son durma dakikası"); sunucu g/{gün}.hb'ye yazar, öğretmen Kayıt sekmesinde görür */
 function pxHb(k){var h=kuLs('hb');if(!h||h.d!==today())h={d:today(),q:0,a:0,n:0,s:''};if(k){h[k]=(+h[k]||0)+1;if(k==='n'){var t=new Date(PX.ask||Date.now());h.s=t.getHours()*60+t.getMinutes()}kuLs('hb',h)}return h}
 (function(){var o=kuMePub;kuMePub=function(){var j=o(),h=pxHb();if(h.q)j.hb=[h.q,h.a,h.n,h.s].join(',');return j}})();
 function pxAskOpen(){PX.ask=Date.now();pxHb('q');kuBeat().catch(function(){});var e=document.createElement('div');e.id='pxask';e.innerHTML='<div role="alertdialog" aria-modal="true" aria-label="Hâlâ burada mısın?"><img src="icons/icon-192.png" alt=""><b>Hâlâ burada mısın?</b><p>Dokun, süren kaldığı yerden devam etsin.</p><button type="button" class="kubtn y">Buradayım</button><small></small></div>';document.body.appendChild(e);
-  e.querySelector('button').onclick=function(){pxAskX();KUS.ack=Date.now();pxHb('a');kuBeat().catch(function(){})};e.querySelector('button').focus();try{beep()}catch(x){}try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(x){}}
+  e.querySelector('button').onclick=function(){pxAskX();KUS.ack=Date.now();pxHb('a');kuBeat().catch(function(){})};e.querySelector('button').focus();pxCal()}
 function pxStop(){var me=KUS.me,at=PX.ask;if(me)pxHb('n');var son=me?kuMePub():null;pxAskX();if(!me)return;var dk=Math.max(0,(at-me.st)/60000);kuAddTT(dk);PX.stop={at:at,dk:dk,t:me.t||''};pxSheetX();if(KUS.foc)kuFocClose();pxSndOff();KUS.me=null;KUS.scr='set';var k=kuKl();if(k){son.x=1; /* silmek yerine geçmiş tarihli son kayıt: salonda görünmez ve süre saymaz, sunucu durmayı kaydeder, 15 dk sonra temizler */
   kuReq('PATCH','kroom/'+k.r+'/u/'+k.i,kuFields({j:JSON.stringify(son),at:Date.now()-160000})).catch(function(){kuReq('DELETE','kroom/'+k.r+'/u/'+k.i).catch(function(){})})}kuDraw()}
 setInterval(function(){var me=KUS.me;if(!KUS.on||!me||me.mo){if(PX.ask)pxAskX();return}if(!KUS.ack)KUS.ack=Date.now();
-  if(PX.ask){var l=PX.GR-(Date.now()-PX.ask);if(l<=0){pxStop();return}var s=document.querySelector('#pxask small');if(s)s.textContent=kuMs(l)+' içinde yanıt gelmezse oturumun durur'}
+  if(PX.ask){var l=PX.GR-(Date.now()-PX.ask);if(l<=0){pxStop();return}if(Date.now()-PXB.at>=30000)pxCal();var s=document.querySelector('#pxask small');if(s)s.textContent=kuMs(l)+' içinde yanıt gelmezse oturumun durur'}
   else if(Date.now()-KUS.ack>=PX.HB)pxAskOpen()},1000);
 </script>
 <script>
