@@ -26,13 +26,27 @@ const PS = CFG ? portalSession() : null; // veli/öğrenci oturumu
 let auth = null, fs = null, curUser = null, authReady, resolveReady;
 authReady = new Promise(r => (resolveReady = r));
 
+let FSDEAD = false;
+const fsDead = e => { const m = String((e && (e.message || e)) || ''); if (!/INTERNAL ASSERTION FAILED/.test(m)) return false; if (FSDEAD) return true; FSDEAD = true; window.SP_FSDEAD = 1;
+  try { localStorage.setItem('sp-fsmem', String(Date.now())); } catch (x) {}
+  try { const d = document.createElement('div'); d.id = 'spFsD'; d.className = 'noico'; d.setAttribute('role', 'alert'); d.style.cssText = 'display:flex!important;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483200;background:#1E1D1A;color:#fff;border-radius:18px;padding:10px 10px 10px 16px;font:600 14px system-ui,sans-serif;gap:12px;align-items:center;width:max-content;max-width:92vw';
+    d.innerHTML = '<span>Bulut bağlantısı takıldı. Kayıtlarınız bu cihazda duruyor; sayfayı yenileyin.</span><button type="button" style="border:0;border-radius:99px;background:#FFE08A;color:#1E1D1A;font:800 14px system-ui,sans-serif;padding:10px 16px;cursor:pointer">Yenile</button>'; d.querySelector('button').onclick = () => location.reload();
+    (document.body.classList.contains('spport') && document.getElementById('spP') || document.body).appendChild(d); } catch (x) {}
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && !document.querySelector('#md:not([hidden])')) location.reload(); });
+  return true; };
+window.addEventListener('unhandledrejection', ev => fsDead(ev.reason)); window.addEventListener('error', ev => fsDead(ev.error || ev.message));
+const dg = async fn => { try { return await fn(); } catch (e) { fsDead(e); throw e; } };
 if (CFG) {
   try {
     const app = initializeApp(CFG);
     auth = getAuth(app);
     try { auth.languageCode = 'tr'; } catch (e) {}
+    /* iPad/iPhone Safari'de Firestore'un yerel veritabanı (IndexedDB) bazen çöker ve sayfa yenilenene kadar hiçbir kayıt gitmez.
+       Bu cihazda bir kez olduysa 30 gün bellek içi önbellekle çalışılır (veriler zaten uygulamanın kendi yerel kaydında). */
+    let mem = 0; try { mem = +localStorage.getItem('sp-fsmem') || 0; } catch (e) {}
     try {
-      fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
+      if (Date.now() - mem < 30 * 864e5) fs = initializeFirestore(app, {});
+      else fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
     } catch (e) {
       fs = initializeFirestore(app, {});
     }
@@ -310,7 +324,7 @@ const dbAdapter = {
         return {
           // Parçalar sürüm adlı (id__<v>_<i>) ve TEK atomik yazımla (writeBatch) yazılır: farklı yazımların
           // parçaları asla karışmaz. Eski uygulamalar için eski adlı parçalar (id__<i>) da aynı yazımda güncellenir.
-          get: async () => {
+          get: () => dg(async () => {
             // Önce sunucudan oku; olmazsa (çevrimdışı vb.) önbellekten dene
             const gd = async x => { try { return await getDocFromServer(x); } catch (e) { window.SPLastDbErr = (e && (e.code || e.message)) || String(e); return await getDoc(x); } };
             let last = 'parca-okunamadi';
@@ -321,12 +335,12 @@ const dbAdapter = {
                 let txt = '', miss = false;
                 for (let i = 0; i < d.parts; i++) { const p = await gd(doc(fs, path, id + '__' + (d.v ? d.v + '_' : '') + i)); if (!p.exists()) { miss = true; break; } txt += p.data().t || ''; }
                 if (!miss) { try { JSON.parse(txt); return { id: s.id, exists: true, data: () => ({ data: txt }) }; } catch (e) { last = 'parca-json'; } } else last = 'parca-eksik';
-              } catch (e) { last = (e && (e.code || e.message)) || String(e); }
+              } catch (e) { fsDead(e); last = (e && (e.code || e.message)) || String(e); }
               await new Promise(z => setTimeout(z, 700 * (tr + 1)));
             }
             const er = new Error(last); er.code = last; throw er;
-          },
-          set: async o => {
+          }),
+          set: o => dg(async () => {
             if (o && typeof o.data === 'string' && o.data.length > PART) {
               let old = null; try { const c = await getDoc(r); old = c.exists() ? c.data() : null; } catch (e) {}
               const n = Math.ceil(o.data.length / PART), v = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), b = writeBatch(fs);
@@ -337,8 +351,8 @@ const dbAdapter = {
               return;
             }
             return setDoc(r, o);
-          },
-          delete: () => deleteDoc(r)
+          }),
+          delete: () => dg(() => deleteDoc(r))
         };
       },
       get: async () => {
@@ -737,7 +751,9 @@ if (PS) {
   /* açılış ekranı: içerik (görseller) bir kez iner, cihazda 'sp-pop' önbelleğinde kalır; yalnız bu sayfanın öğretmenine ait belge gösterilir */
   let OWN = ''; const popReq = (id, at) => new Request('sp-pop/' + id + '-' + at);
   window.SPPopIO = { get: async (id, at) => { if (!/^[a-f0-9]{32}$/.test(id)) return null; let ca = null; try { ca = await caches.open('sp-pop'); const h = await ca.match(popReq(id, at)); if (h) return await h.json(); } catch (e) {}
-      const s = await getDoc(doc(fs, 'portal', id)); if (!s.exists()) return null; const x = s.data(); if (x.role !== 'im' || !OWN || x.owner !== OWN) return null; const c = JSON.parse(x.d || '{}');
+      /* büyük belge: iPad'in yerel veritabanını zorlamasın diye doğrudan ağdan okunur */
+      const rs = await fetch('https://firestore.googleapis.com/v1/projects/' + CFG.projectId + '/databases/(default)/documents/portal/' + id + '?key=' + CFG.apiKey, { cache: 'no-store' }); if (rs.status === 404) return null; if (!rs.ok) throw new Error('http ' + rs.status);
+      const fd = (await rs.json()).fields || {}, x = { role: (fd.role || {}).stringValue, owner: (fd.owner || {}).stringValue, d: (fd.d || {}).stringValue }; if (x.role !== 'im' || !OWN || x.owner !== OWN) return null; const c = JSON.parse(x.d || '{}');
       try { if (ca) { const ks = await ca.keys(); for (const k of ks.slice(0, Math.max(0, ks.length - 7))) await ca.delete(k); for (const k of ks) if (k.url.indexOf(id) >= 0) await ca.delete(k); await ca.put(popReq(id, at), new Response(x.d, { headers: { 'content-type': 'application/json' } })); } } catch (e) {} return c; },
     list: async () => { const s = await getDoc(doc(fs, 'portal', PS.id)); if (!s.exists()) return null; const D = JSON.parse(s.data().d || '{}'); return Array.isArray(D.pu) ? D.pu : []; } };
   const show = x => { try { OWN = x.owner || ''; const ro = x.role || PS.role, k = ro + '|' + x.at + '|' + (x.d || '').length; if (show.k === k && document.getElementById('spP')) return; show.k = k; window.SPPushCtx = { pid: PS.id, role: ro, owner: x.owner || '' }; window.SPPlanIO = ro === 'o' ? planIO : null; renderPortal(good(x), ro, x.at, out, refresh, ro === 'o' ? saveAv : null, ro === 'o' ? lib : null); } catch (e) { console.warn(e); } };
@@ -746,7 +762,7 @@ if (PS) {
       const s = await getDoc(doc(fs, 'portal', PS.id));
       if (!s.exists()) { try { localStorage.removeItem(PKEY); localStorage.removeItem(PCACHE); } catch (e) {} alertGone(); return; }
       const x = s.data(); try { localStorage.setItem(PCACHE, JSON.stringify(x)); } catch (e) {} show(x);
-    } catch (e) { console.warn('portal', e); }
+    } catch (e) { fsDead(e); console.warn('portal', e); }
   };
   const alertGone = () => { const el = document.getElementById('spP'); if (el) el.remove(); document.body.classList.remove('spport'); showLogin(); setTimeout(() => { const pe = document.getElementById('spPEr'), b = document.querySelector('#spL [data-tab="' + (PS.role || 'v') + '"]'); if (b) b.click(); if (pe) pe.textContent = 'Giriş bilgileriniz değişmiş. Öğretmeninizden yenisini isteyin.'; }, 50); };
   const start = () => { setTimeout(() => { try { if (window.SPPush) SPPush.refresh({ pid: PS.id, role: PS.role || 'v' }); } catch (e) {} }, 4000); try { const c = JSON.parse(localStorage.getItem(PCACHE) || 'null'); if (c) show(c); } catch (e) {} refresh(); };

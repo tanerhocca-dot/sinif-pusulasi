@@ -1409,7 +1409,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="push.js?v=20261221a"></script>
 <script src="oyun.js?v=20261210b"></script>
 <script src="kutup/tema.js?v=20261223a"></script>
-<script src="cloud.js?v=20261224b"></script>
+<script src="cloud.js?v=20261224c"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -1668,7 +1668,7 @@ async function load(){
 function applyTheme(){var t=S.set.theme;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t)}
 
 /* ---------- helpers ---------- */
-function toast(m,fn){var t=$('ts');t.textContent=m;if(fn){var u=document.createElement('button');u.className='ub';u.textContent='Geri al';u.onclick=function(){t.hidden=true;fn()};t.appendChild(u)}t.hidden=false;clearTimeout(t._t);t._t=setTimeout(function(){t.hidden=true},fn?6000:2600)}
+function toast(m,fn){var t=$('ts');m=String(m==null?'':m);if(m.length>220)m=m.slice(0,200)+'…';t.textContent=m;t.style.overflowWrap='anywhere';if(fn){var u=document.createElement('button');u.className='ub';u.textContent='Geri al';u.onclick=function(){t.hidden=true;fn()};t.appendChild(u)}t.hidden=false;clearTimeout(t._t);t._t=setTimeout(function(){t.hidden=true},fn?6000:2600)}
 function openM(h){$('mb').innerHTML=h;$('md').hidden=false;var f=$('mb').querySelector('input:not([type=checkbox]):not([data-pmt]),textarea');if(f&&!f.readOnly)setTimeout(function(){f.focus()},50)}
 function closeM(){$('md').hidden=true;Q=null}
 function phone(p){var d=(p||'').replace(/\D/g,'');if(d.charAt(0)==='0')d='9'+d;else if(d.length===10&&d.charAt(0)==='5')d='90'+d;return d.length>=11?d:''}
@@ -8815,14 +8815,16 @@ function popL(){if(!Array.isArray(S.pop))S.pop=[];return S.pop}
 function popOn(cid){var n=Date.now();return popL().filter(function(p){return p&&(p.u||0)>n&&(!cid||(p.c||[]).indexOf(cid)>=0)})}
 function popFor(c){return popOn(c.id).slice(-5).map(function(p){return {id:p.doc,at:p.at,u:p.u,to:p.to,f:p.f,w:p.w}})}
 function popN(C){var o=0,v=0,P=ptS();S.classes.forEach(function(c){if(C.indexOf(c.id)<0)return;c.students.forEach(function(s){var e=P[s.id];if(e&&e.o)o++;if(e&&e.v)v++})});return {o:o,v:v}}
-async function popDb(){var db=await claude.use('db'),user=await claude.use('user');if(!db||!user)throw new Error('Buluta bağlanılamadı');var u=await user.id();if(!u)throw new Error('Önce hesabınıza giriş yapın');return {db:db,uid:u}}
-function popWait(p,ms){return Promise.race([p,new Promise(function(a,no){setTimeout(function(){no(new Error('Bağlantı yavaş; yeniden deneyin'))},ms||30000)})])}
-async function popDel(p){try{var D=await popDb();await popWait(D.db.collection('portal').doc(p.doc).delete())}catch(e){return false}return true}
+/* fotoğraflı içerik büyük olduğu için bulut kitaplığının yerel veritabanından geçmeden (REST ile) yazılır: iPad'de o veritabanı çökebiliyor */
+async function popDb(){var user=await claude.use('user');if(!user)throw new Error('Buluta bağlanılamadı');var u=await user.id(),k=await kutTok();if(!u)throw Object.assign(new Error('oturum yok'),{status:401});return {uid:u,k:k}}
+function popErr(e){var m=String(e&&e.message||'');return e&&e.status===401?'Önce hesabınıza giriş yapın':e&&e.status===403?'Bulut izin vermedi; çıkış yapıp yeniden girin':e&&e.status===400?'Görseller çok büyük; birini çıkarın':/fetch|network|load failed/i.test(m)?'İnternet bağlantısını kontrol edin':m.length>90||!m?'Bağlantı hatası; yeniden deneyin':m}
+function popWait(p,ms){return Promise.race([p,new Promise(function(a,no){setTimeout(function(){no(new Error('Bağlantı yavaş; yeniden deneyin'))},ms||60000)})])}
+async function popDel(p){try{var D=await popDb();await popWait(kuReq('DELETE','portal/'+p.doc,null,D.k))}catch(e){return false}return true}
 async function popSweep(){var o=popL().filter(function(p){return (p.u||0)<Date.now()-864e5*3});for(var i=0;i<o.length;i++)if(await popDel(o[i]))S.pop=popL().filter(function(x){return x.id!==o[i].id});if(o.length)save()}
 function popMountH(cid){var A=popOn(cid);return '<div class="row poh"><span class="ft" style="margin:0">🖼️ Açılış ekranı</span><button class="btn s y" data-po="new" data-id="'+cid+'">＋ Yeni ekran</button></div>'+(A.length?A.map(function(p){return '<div class="duyi poi">'+(p.th?'<img src="'+p.th+'" alt="">':'<em>'+esc(p.e||'🖼️')+'</em>')+'<span><b>'+esc(p.t||'Görsel')+'</b><small>'+(p.u-Date.now()>864e5*20?'kaldırana kadar':new Date(p.u).toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+' tarihine kadar')+' · '+(POP_TO.find(function(x){return x[0]===p.to})||POP_TO[0])[1]+' · '+(POP_F.find(function(x){return x[0]===p.f})||POP_F[0])[1].toLocaleLowerCase('tr-TR')+'</small></span><button class="btn s" data-po="edit" data-id="'+p.id+'">Düzenle</button><button data-po="del" data-id="'+p.id+'" aria-label="Kaldır">✕</button></div>'}).join(''):'<p class="mut" style="margin:6px 0 0">Kazananların fotoğrafları ve tebrik kartları, öğrenci ve veli uygulamayı açınca ekranın ortasında görünür.</p>')}
 function popNew(cid){UI.po={th:'altin',e:'🏆',k:'Kazananlar',t:'Tebrikler!',m:'',im:[],st:[],c:cid?[cid]:[],to:'ov',f:'g',w:'i',d:3,tp:'kazanan',pc:cid||''};popDraw(1)}
-async function popEdit(id){var p=popL().find(function(x){return x.id===id});if(!p)return;openM('<h3>🖼️ Açılış ekranı</h3><p class="mut">Yükleniyor…</p>');try{var D=await popDb(),s=await popWait(D.db.collection('portal').doc(p.doc).get());if(!s.exists)throw new Error('İçerik bulunamadı');var c=JSON.parse(s.data().d||'{}');
-  UI.po={id:p.id,doc:p.doc,th:c.th||'altin',e:c.e||'',k:c.k||'',t:c.t||'',m:c.m||'',im:c.im||[],st:c.st||[],c:(p.c||[]).slice(),to:p.to,f:p.f,w:p.w,d:0,u:p.u,tp:'',pc:(p.c||[])[0]||''};popDraw(1)}catch(e){closeM();toast(e.message||'Açılamadı')}}
+async function popEdit(id){var p=popL().find(function(x){return x.id===id});if(!p)return;openM('<h3>🖼️ Açılış ekranı</h3><p class="mut">Yükleniyor…</p>');try{var D=await popDb(),s=await popWait(kuReq('GET','portal/'+p.doc,null,D.k));if(!s)throw new Error('İçerik bulunamadı');var c=JSON.parse(kuVal((s.fields||{}).d)||'{}');
+  UI.po={id:p.id,doc:p.doc,th:c.th||'altin',e:c.e||'',k:c.k||'',t:c.t||'',m:c.m||'',im:c.im||[],st:c.st||[],c:(p.c||[]).slice(),to:p.to,f:p.f,w:p.w,d:0,u:p.u,tp:'',pc:(p.c||[])[0]||''};popDraw(1)}catch(e){closeM();toast(popErr(e))}}
 function popChips(k,L,v){return '<div class="poc">'+L.map(function(x){return '<button data-po="set" data-k="'+k+'" data-v="'+x[0]+'" class="'+(x[0]===v?'on':'')+'" aria-pressed="'+(x[0]===v)+'">'+x[1]+'</button>'}).join('')+'</div>'}
 function popDraw(first){var F=UI.po,mb=$('mb');if(!F)return;var sc=mb.scrollTop,ps=mb.closest('.md')||mb.parentNode,sp=ps?ps.scrollTop:0,CL=S.classes.filter(function(c){return !c.demo}),pc=cls(F.pc)||CL[0],N=popN(F.c),bare=F.tp==='gorsel';
   var h='<div class="pof"><h3>🖼️ '+(F.id?'Açılış ekranını düzenle':'Yeni açılış ekranı')+'</h3><p class="mut">Öğrenci ve veli uygulamayı açınca ekranın ortasında görünür, ✕ ile kapatılır.</p>'+
@@ -8850,11 +8852,11 @@ async function popGo(){var F=UI.po;if(F.busy||!popOk())return;if(!F.c.length){to
   F.busy=1;popDraw();try{var B=popBody(),ph=JSON.stringify(Object.assign({},B,{im:[]})).length,bud=Math.floor((880000-ph)/Math.max(1,B.im.length)),im=[];for(var i=0;i<B.im.length;i++)im.push(await popEnc(B.im[i],bud));B.im=im;var js=JSON.stringify(B);if(js.length>960000)throw new Error('Görseller çok büyük; birini çıkarın');
    var src=im[0]||(B.st.find(function(x){return x.p})||{}).p||'',th='';if(src){var ti=await popImg(src);th=cropSq(ti,0,0,ti.naturalWidth,ti.naturalHeight,72)}
    var D=await popDb(),id=F.doc||Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function(b){return b.toString(16).padStart(2,'0')}).join(''),at=Date.now();
-   await popWait(D.db.collection('portal').doc(id).set({owner:D.uid,role:'im',d:js,at:at,av:APPV}));
+   await popWait(kuReq('PATCH','portal/'+id,kuFields({owner:D.uid,role:'im',d:js,at:at,av:APPV}),D.k));
    var u=F.u;if(+F.d){u=new Date();u.setHours(23,59,0,0);u=+u+864e5*(+F.d===1?1:+F.d-1)}
    var rec={id:F.id||uid(),doc:id,e:B.e,t:B.t||B.m.slice(0,60),th:th,c:F.c.slice(),to:F.to,f:F.f,w:F.w,at:at,u:u};S.pop=popL().filter(function(x){return x.id!==rec.id}).concat([rec]);
    F.busy=0;UI.po=null;save();closeM();renderView();toast('🖼️ Açılış ekranı yayınlandı · '+n+' kişi görecek');portalSoon();popSweep()}
-  catch(e){F.busy=0;if(UI.po===F)popDraw();toast('Yayınlanamadı: '+((e&&e.message)||'bağlantı hatası'))}}
+  catch(e){F.busy=0;if(UI.po===F)popDraw();console.warn('açılış ekranı',e);toast('Yayınlanamadı: '+popErr(e))}}
 document.addEventListener('input',function(ev){var t=ev.target,k=t.dataset&&t.dataset.pos;if(!k||!UI.po||k==='cls')return;if(/^\d+$/.test(k)){if(UI.po.st[+k])UI.po.st[+k].d=t.value}else UI.po[k]=t.value});
 document.addEventListener('change',function(ev){var t=ev.target;if(t.dataset&&t.dataset.pos==='cls'&&UI.po){UI.po.pc=t.value;UI.po.op=1;popDraw()}});
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-po]');if(!b)return;var a=b.dataset.po,F=UI.po;
