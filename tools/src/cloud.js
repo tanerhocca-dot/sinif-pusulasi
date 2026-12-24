@@ -9,7 +9,7 @@ import {
   initializeFirestore, persistentLocalCache, persistentSingleTabManager,
   doc, getDoc, setDoc, deleteDoc, collection, getDocs, waitForPendingWrites, writeBatch, getDocFromServer
 } from 'firebase/firestore';
-import { PKEY, PCACHE, portalId, portalSession, portalLogin, renderPortal, I } from './portal_view.js';
+import { PKEY, PCACHE, portalId, portalSession, portalLogin, renderPortal, popOpen, I } from './portal_view.js';
 
 const CFG = window.SP_FIREBASE && window.SP_FIREBASE.apiKey ? window.SP_FIREBASE : null;
 // Site yöneticisi (üyelik onaylarını veren hesap) — firestore.rules içindeki adresle aynı olmalı
@@ -717,7 +717,7 @@ function askOut() {
 }
 if (CFG && !PS) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', acctBtn); else acctBtn(); }
 
-window.SPCloud = { panel, showLogin, portal: !!(CFG && fs), portalId, renderPortal, askOut, idToken: async () => { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) { return null; } }, openMenu: () => { const b = document.getElementById("spAB"); if (b) openMenu(b); } };
+window.SPCloud = { panel, showLogin, portal: !!(CFG && fs), portalId, renderPortal, popOpen, askOut, idToken: async () => { try { return auth && auth.currentUser ? await auth.currentUser.getIdToken() : null; } catch (e) { return null; } }, openMenu: () => { const b = document.getElementById("spAB"); if (b) openMenu(b); } };
 
 // ---- veli / öğrenci sayfası ----
 if (PS) {
@@ -734,7 +734,13 @@ if (PS) {
     try { if (!G || av >= G.av) localStorage.setItem(key, JSON.stringify({ id: PS.id, av, at: Date.now(), cpq: D.cpq || null, pk: D.pk || null }));
       else if (Date.now() - G.at < 21 * 864e5) { if (!D.cpq && G.cpq) D.cpq = G.cpq; if (!D.pk && G.pk) D.pk = G.pk; console.warn('[portal] eski sürümle yazılmış sayfa; eksik alanlar korundu'); } } catch (e) {}
     return D; };
-  const show = x => { try { const ro = x.role || PS.role, k = ro + '|' + x.at + '|' + (x.d || '').length; if (show.k === k && document.getElementById('spP')) return; show.k = k; window.SPPushCtx = { pid: PS.id, role: ro, owner: x.owner || '' }; window.SPPlanIO = ro === 'o' ? planIO : null; renderPortal(good(x), ro, x.at, out, refresh, ro === 'o' ? saveAv : null, ro === 'o' ? lib : null); } catch (e) { console.warn(e); } };
+  /* açılış ekranı: içerik (görseller) bir kez iner, cihazda 'sp-pop' önbelleğinde kalır; yalnız bu sayfanın öğretmenine ait belge gösterilir */
+  let OWN = ''; const popReq = (id, at) => new Request('sp-pop/' + id + '-' + at);
+  window.SPPopIO = { get: async (id, at) => { if (!/^[a-f0-9]{32}$/.test(id)) return null; let ca = null; try { ca = await caches.open('sp-pop'); const h = await ca.match(popReq(id, at)); if (h) return await h.json(); } catch (e) {}
+      const s = await getDoc(doc(fs, 'portal', id)); if (!s.exists()) return null; const x = s.data(); if (x.role !== 'im' || !OWN || x.owner !== OWN) return null; const c = JSON.parse(x.d || '{}');
+      try { if (ca) { const ks = await ca.keys(); for (const k of ks.slice(0, Math.max(0, ks.length - 7))) await ca.delete(k); for (const k of ks) if (k.url.indexOf(id) >= 0) await ca.delete(k); await ca.put(popReq(id, at), new Response(x.d, { headers: { 'content-type': 'application/json' } })); } } catch (e) {} return c; },
+    list: async () => { const s = await getDoc(doc(fs, 'portal', PS.id)); if (!s.exists()) return null; const D = JSON.parse(s.data().d || '{}'); return Array.isArray(D.pu) ? D.pu : []; } };
+  const show = x => { try { OWN = x.owner || ''; const ro = x.role || PS.role, k = ro + '|' + x.at + '|' + (x.d || '').length; if (show.k === k && document.getElementById('spP')) return; show.k = k; window.SPPushCtx = { pid: PS.id, role: ro, owner: x.owner || '' }; window.SPPlanIO = ro === 'o' ? planIO : null; renderPortal(good(x), ro, x.at, out, refresh, ro === 'o' ? saveAv : null, ro === 'o' ? lib : null); } catch (e) { console.warn(e); } };
   const refresh = async () => {
     try {
       const s = await getDoc(doc(fs, 'portal', PS.id));

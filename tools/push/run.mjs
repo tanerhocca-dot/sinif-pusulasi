@@ -82,7 +82,7 @@ async function main() {
   const fresh = d => (+d.data().at || 0) > now - 2 * 60e3;
   for (const d of P.docs) {
     if (fresh(d)) continue;
-    const x = d.data(); let D; try { D = JSON.parse(x.d || '{}'); } catch (e) { continue; }
+    const x = d.data(); if (x.role === 'im') continue; let D; try { D = JSON.parse(x.d || '{}'); } catch (e) { continue; }
     const items = x.role === 'b' ? bbItems(D) : classItems(D);
     let ev = await diff('p_' + d.id, items);
     const np = Array.isArray(D.np) ? D.np : []; ev = ev.filter(e => !np.includes(e.mod));

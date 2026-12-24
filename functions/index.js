@@ -76,6 +76,7 @@ async function toTeacher(id, items, pref, nm) {
 const after = e => (e.data && e.data.after && e.data.after.exists) ? e.data.after.data() : null;
 
 async function onPortal(id, x) {
+  if (x.role === 'im') return; // açılış ekranı görselleri: bildirim kalemi yok
   let D; try { D = JSON.parse(x.d || '{}'); } catch (er) { return; }
   await vapid();
   const IT = x.role === 'b' ? bbItems(D) : classItems(D);

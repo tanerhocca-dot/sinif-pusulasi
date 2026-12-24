@@ -909,8 +909,55 @@ function annShow(L, veli, dm) {
     try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
     const next = () => { clearTimeout(tm); w.classList.remove('on'); setTimeout(() => { w.remove(); i++; if (i < Q.length) show(); }, 450); };
     w.onclick = next; tm = setTimeout(next, x.lab ? 7000 : 5000); };
-  setTimeout(show, 700);
+  const first = () => puBusy() ? setTimeout(first, 500) : show();
+  setTimeout(first, 700);
 }
+/* ===== Açılış ekranı: öğretmenin hazırladığı fotoğraflı pencere (veri: portalData().pu; içerik portal/{id}, role 'im') ===== */
+const POPT = { altin: ['#FFE27D', '#F6AE2D', '#8A5A00', '#FFF9E6'], mavi: ['#CFE4FB', '#7FB0EA', '#1F4F8F', '#F3F8FE'], yesil: ['#CDEFDF', '#5DB894', '#1C6248', '#F1FAF6'], pembe: ['#FDD9E5', '#EE8FB0', '#98305A', '#FEF4F8'], sade: ['#F7F3EA', '#E8E2D6', '#6B665C', '#FFFFFF'] };
+const POPCSS = `#spPu{display:grid!important;position:fixed;inset:0;z-index:2147483100;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);background:rgba(30,29,26,.58);font-family:BBUI,PJS,Nunito,system-ui,sans-serif;color:#1E1D1A;overflow:hidden;box-sizing:border-box}
+#spPu *{box-sizing:border-box}#spPu .c{position:relative;width:min(500px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--p4);border-radius:28px;overflow:hidden;animation:puIn .45s cubic-bezier(.2,1.2,.4,1) both}
+#spPu .s{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;flex:1 1 auto}#spPu .h{position:relative;padding:24px 56px 18px;text-align:center;background:linear-gradient(135deg,var(--p1),var(--p2));overflow:hidden}
+#spPu .h .e{font-size:44px;line-height:1.1}#spPu .h .t{font-size:25px;line-height:1.2;font-weight:800;margin-top:4px;overflow-wrap:anywhere}#spPu .h .e,#spPu .h .t{position:relative;z-index:1}#spPu{outline:none}#spPu .cf{position:absolute;inset:0;pointer-events:none}#spPu .cf i{position:absolute;top:-14px;width:8px;height:13px;border-radius:2px;animation:puC 3.2s linear infinite}
+#spPu .x{position:absolute;top:10px;right:10px;z-index:3;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.88);color:#1E1D1A;font:700 18px/1 system-ui;cursor:pointer}
+#spPu .w{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:16px 12px;padding:20px 18px 4px;text-align:center}#spPu .w img,#spPu .w .a{display:grid;place-items:center;width:min(var(--z),100%);aspect-ratio:1;height:auto;border-radius:50%;object-fit:cover;margin:0 auto 8px;border:4px solid #fff;box-shadow:0 0 0 3px var(--p2);background:var(--p1);font-size:26px;font-weight:800;color:var(--p3)}
+#spPu .w b{display:block;font-size:15px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}#spPu .w small{display:block;font-size:12.5px;font-weight:500;color:#6B665C;line-height:1.35;margin-top:2px}
+#spPu .g{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:center}#spPu .g::-webkit-scrollbar{display:none}#spPu .g>div{flex:0 0 100%;scroll-snap-align:center;padding:14px 14px 0;display:grid;place-items:center}#spPu .g img{display:block;max-width:100%;max-height:58vh;max-height:58dvh;border-radius:18px;object-fit:contain}
+#spPu .bare .g>div{padding:0}#spPu .bare .g img{width:100%;max-height:72vh;max-height:72dvh;border-radius:0}#spPu .d{display:flex;justify-content:center;gap:7px;padding:10px 0 0}#spPu .d i{width:8px;height:8px;border-radius:50%;background:#D9D2C3}#spPu .d i.on{background:var(--p3)}
+#spPu .m{padding:14px 22px 2px;font-size:16px;line-height:1.5;text-align:center;white-space:pre-line;overflow-wrap:anywhere}#spPu .by{text-align:center;font-size:13px;font-weight:600;color:#7D786E;padding:8px 18px 2px}
+#spPu .f{flex:none;padding:14px 18px 18px}#spPu .f button{width:100%;min-height:50px;border:0;border-radius:16px;background:linear-gradient(145deg,#FFDE6A,#F5A524);color:#2B1F00;font:inherit;font-size:16px;font-weight:800;cursor:pointer}#spPu button:focus-visible{outline:3px solid #1F4F8F;outline-offset:2px}
+@keyframes puIn{from{opacity:0;transform:translateY(24px) scale(.94)}}@keyframes puC{to{transform:translateY(260px) rotate(540deg)}}@media(prefers-reduced-motion:reduce){#spPu .c{animation:none}#spPu .cf{display:none}}@media(min-width:900px){#spPu .c{width:560px}}`;
+const popSrc = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(u || '')) ? u : '';
+export function popOpen(C, o) { o = o || {}; const T = POPT[C.th] || POPT.altin, im = (C.im || []).map(popSrc).filter(Boolean).slice(0, 4), st = (C.st || []).slice(0, 8), bare = !C.t && !C.m && !st.length && im.length, n = st.length;
+  if (!document.getElementById('spPuCss')) { const s = document.createElement('style'); s.id = 'spPuCss'; s.textContent = POPCSS; document.head.appendChild(s); }
+  const old = document.getElementById('spPu'); if (old) old.remove(); const pf = document.activeElement, w = document.createElement('div'); w.id = 'spPu'; w.className = 'noico'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', C.t || 'Öğretmeninizden');
+  T.forEach((v, i) => w.style.setProperty('--p' + (i + 1), v)); const cols = n <= 1 ? 1 : n === 2 || n === 4 ? 2 : 3, z = n <= 1 ? 170 : n === 2 ? 130 : n === 4 ? 116 : 96;
+  const cf = C.th !== 'sade' ? '<div class="cf" aria-hidden="true">' + Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 6.3 + 2).toFixed(1)}%;background:${['#fff', '#F5A524', '#3D7CC9', '#2E8B6A', '#EE8FB0'][i % 5]};animation-delay:${(-(i * 0.73) % 3.2).toFixed(2)}s"></i>`).join('') + '</div>' : '';
+  const head = C.t || (C.e && !bare) ? `<div class="h">${cf}${C.e ? `<div class="e">${esc(C.e)}</div>` : ''}${C.t ? `<div class="t">${esc(C.t)}</div>` : ''}</div>` : '';
+  const win = n ? `<div class="w" style="--n:${cols};--z:${z}px">${st.map(s => { const p = popSrc(s.p); return `<div>${p ? `<img src="${p}" alt="">` : `<span class="a">${esc(String(s.n || '?').split(/\s+/).slice(0, 2).map(x => x[0] || '').join(''))}</span>`}<b>${esc(s.n)}</b><small>${[s.c, s.d].filter(Boolean).map(esc).join(' · ')}</small></div>`; }).join('')}</div>` : '';
+  const pics = im.length ? `<div class="g">${im.map((u, i) => `<div><img src="${u}" alt="Görsel ${i + 1}"></div>`).join('')}</div>${im.length > 1 ? `<div class="d" aria-hidden="true">${im.map((u, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}` : '';
+  w.innerHTML = `<div class="c${bare ? ' bare' : ''}"><button class="x" aria-label="Kapat">✕</button><div class="s">${head}${win}${pics}${C.m ? `<div class="m">${esc(C.m)}</div>` : ''}${C.by && !bare ? `<div class="by">${esc(C.by)}</div>` : ''}</div><div class="f"><button>${o.i < o.n - 1 ? 'Sıradaki' : 'Kapat'}</button></div></div>`;
+  const g = w.querySelector('.g'), ds = w.querySelectorAll('.d i'); if (g && ds.length) g.addEventListener('scroll', () => { const k = Math.round(g.scrollLeft / g.clientWidth); ds.forEach((d, i) => d.classList.toggle('on', i === k)); }, { passive: true });
+  const key = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } else if (ev.key === 'Tab') { const B = [...w.querySelectorAll('button')], a = B.indexOf(document.activeElement); ev.preventDefault(); B[(a + (ev.shiftKey ? B.length - 1 : 1)) % B.length].focus(); } };
+  const close = () => { document.removeEventListener('keydown', key, true); w.remove(); try { pf && pf.focus && pf.focus({ preventScroll: true }); } catch (e) {} if (o.done) o.done(); };
+  w.addEventListener('click', ev => { ev.stopPropagation(); if (ev.target === w || ev.target.closest('button')) close(); }); document.addEventListener('keydown', key, true);
+  (document.body.classList.contains('spport') && document.getElementById('spP') || document.body).appendChild(w); try { w.tabIndex = -1; w.focus({ preventScroll: true }); } catch (e) {} }
+/* zamanlama: açılışta (a), dolaşırken (d) ya da ikisi (i) · sıklık: her açılış (h), günde bir (g), bir kez (b) */
+const PU = { L: [], veli: false, t0: Date.now(), s: {}, busy: false, last: 0, act: 0, tm: 0 };
+const puKey = () => { const c = window.SPPushCtx || {}; return 'sp-pop-' + (c.pid || 'x'); };
+const puSeen = () => { try { return JSON.parse(localStorage.getItem(puKey()) || '{}') || {}; } catch (e) { return {}; } };
+const puDay = () => new Date().toLocaleDateString('sv-SE');
+export function popDue(x, ph, seen, sess, day, now, veli) { if (!x || !x.id || (x.u || 0) <= now || String(x.to || 'ov').indexOf(veli ? 'v' : 'o') < 0) return false; if (x.w !== 'i' && (x.w || 'a') !== ph) return false; if (sess[ph + x.id] === x.at) return false; const r = seen[x.id], ok = r && r.at === x.at; if (!ok) return true; if (x.f === 'b') return false; if (x.f === 'h') return true; return r.a !== day && r.d !== day; }
+async function puRun(ph) { if (PU.busy || !window.SPPopIO) return; const now = Date.now(), Q = PU.L.filter(x => popDue(x, ph, puSeen(), PU.s, puDay(), now, PU.veli)).sort((a, b) => b.at - a.at).slice(0, 3); if (!Q.length) return; PU.busy = true;
+  try { const R = []; for (const x of Q) { try { const c = await window.SPPopIO.get(x.id, x.at); if (c) R.push([x, c]); else PU.s[ph + x.id] = x.at; } catch (e) { PU.s[ph + x.id] = x.at; } }
+    for (let i = 0; i < R.length; i++) { while (document.getElementById('spAnn') || document.getElementById('spPy')) await new Promise(r => setTimeout(r, 400)); const x = R[i][0]; PU.s[ph + x.id] = x.at; const S = puSeen(), r = S[x.id] && S[x.id].at === x.at ? S[x.id] : { at: x.at }; r[ph] = puDay(); S[x.id] = r; Object.keys(S).forEach(k => { if (S[k].at < now - 90 * 864e5) delete S[k]; }); try { localStorage.setItem(puKey(), JSON.stringify(S)); } catch (e) {}
+      await new Promise(ok => popOpen(R[i][1], { i, n: R.length, done: ok })); } } finally { PU.busy = false; PU.last = Date.now(); } }
+const puIdle = () => { const a = document.activeElement; return document.visibilityState === 'visible' && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && !document.fullscreenElement && Date.now() - PU.act > 1500 && !document.querySelector('#ppCm,.lbo,#spPu,#spAnn,#spPy,#spP [role="dialog"]'); };
+export function popFeed(L, veli) { PU.L = Array.isArray(L) ? L : []; PU.veli = veli;
+  if (Date.now() - PU.t0 < 20000) puRun('a');
+  if (PU.tm) return; let hid = 0, pl = Date.now(); ['pointerdown', 'keydown'].forEach(k => document.addEventListener(k, () => { PU.act = Date.now(); }, { passive: true, capture: true }));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hid = Date.now(); else if (hid && Date.now() - hid > 30 * 60000) { PU.s = {}; PU.t0 = Date.now(); puRun('a'); } });
+  PU.tm = setInterval(async () => { if (document.visibilityState !== 'visible') return; const n = Date.now(); if (n - pl > 5 * 60000 && window.SPPopIO) { pl = n; try { const N = await window.SPPopIO.list(); if (N) PU.L = N; } catch (e) {} } if (n - PU.t0 > 90000 && n - PU.last > 90000 && puIdle()) puRun('d'); }, 10000); }
+const puBusy = () => PU.busy || !!document.getElementById('spPu');
 /* ===== Pusula Yıldızı ve nadir rozetler (veri: portalData().py) ===== */
 const PYR = { n: ['Nadir', '#3D7CC9', '#E4EEFB'], e: ['Epik', '#7A5BC4', '#EEE8FB'], f: ['Efsane', '#C98410', '#FFF0C9'] };
 const PYCSS = `#spP .pp-py{background:linear-gradient(150deg,#FFFDF6,#FFF1C9 130%);border-color:#F0DDA6}
@@ -939,7 +986,7 @@ let PY_DONE = false;
 function pyShow(D, veli) { const P = D.py; if (PY_DONE || veli || !P) return; PY_DONE = true; const key = 'sp-pys-' + ((window.SPPushCtx || {}).pid || 'x'); let sn = {}; try { sn = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
   const Q = []; if (P.n > (sn.n || 0)) { const st = P.st > Math.floor((sn.n || 0) / 4); Q.push(st ? { e: '⭐', l: 'Pusula Yıldızı', t: P.st + '. yıldızını kazandın!', d: 'Dört haftayı Tam Pusula ile bitirdin. +15 lig puanı kazandın.', c: '#F5A524' } : { e: '🧭', l: 'Tam Pusula', t: 'Geçen haftayı tamamladın!', d: 'Yıldızına ' + (4 - P.r) + ' Tam Pusula kaldı. +5 lig puanı kazandın.', c: '#F5A524' }); }
   const nb = (P.b || []).filter(x => x.at && !(sn.b || {})[x.k]); if (nb.length > 3) Q.push({ e: nb[0].e, l: 'Nadir rozetler', t: nb.length + ' nadir rozetin var!', d: nb.map(x => x.t).join(', ') + '. Hepsi Başarılar sekmesinde.', c: '#7A5BC4' }); else nb.forEach(x => { const r = PYR[x.r] || PYR.n; Q.push({ e: x.e, l: r[0] + ' rozet', t: x.t, d: x.d, c: r[1] }); });
-  if (!Q.length) return; let i = 0; const show = () => { if (document.getElementById('spAnn')) { setTimeout(show, 1500); return; } const x = Q[i]; let w = document.getElementById('spPy'); if (w) w.remove(); if (!x) { const b = sn.b || {}; nb.forEach(z => { b[z.k] = 1; }); try { localStorage.setItem(key, JSON.stringify({ n: P.n, b })); } catch (e) {} return; }
+  if (!Q.length) return; let i = 0; const show = () => { if (puBusy() || document.getElementById('spAnn')) { setTimeout(show, 1500); return; } const x = Q[i]; let w = document.getElementById('spPy'); if (w) w.remove(); if (!x) { const b = sn.b || {}; nb.forEach(z => { b[z.k] = 1; }); try { localStorage.setItem(key, JSON.stringify({ n: P.n, b })); } catch (e) {} return; }
     w = document.createElement('div'); w.id = 'spPy'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', x.t); w.style.setProperty('--rc', x.c); w.innerHTML = `<div class="b"><i>${esc(x.e)}</i><small>${esc(x.l)}</small><h2>${esc(x.t)}</h2><p>${esc(x.d)}</p><button>${i < Q.length - 1 ? 'Sıradaki' : 'Devam et'}</button></div>`; (document.getElementById('spP') || document.body).appendChild(w); w.onclick = ev => { ev.stopPropagation(); if (ev.target === w || ev.target.closest('button')) { i++; show(); } }; try { navigator.vibrate && navigator.vibrate([20, 40, 30]); } catch (e) {} };
   setTimeout(show, 1600); }
 export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
@@ -1038,6 +1085,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   if (PTAB === 'cp') cpInit(el.querySelector('#ppCp'), D.cp, veli, veli ? null : window.SPPlanIO, { name: D.name || '', cls: D.cls || '', teacher: (D.cp && D.cp.teacher) || '', logo: (D.cp && D.cp.lg) || '', cpq: D.cpq || null });
   if (pkLi) pkWeek(el, D.pk.r, pkLi, veli);
   const again = () => renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib);
+  popFeed(D.pu, veli);
   annShow(D.an, veli);
   dmShow(D, veli);
   pyShow(D, veli);
