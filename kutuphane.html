@@ -622,9 +622,13 @@ function pxSideUp(){var e=document.getElementById('pxmy');if(e)e.innerHTML=pxDes
 function pxAck(){if(!PX.ask)KUS.ack=Date.now()}
 ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,pxAck,true)});
 function pxAskX(){var e=document.getElementById('pxask');if(e)e.remove();PX.ask=0}
-function pxAskOpen(){PX.ask=Date.now();var e=document.createElement('div');e.id='pxask';e.innerHTML='<div role="alertdialog" aria-modal="true" aria-label="Hâlâ burada mısın?"><img src="icons/icon-192.png" alt=""><b>Hâlâ burada mısın?</b><p>Dokun, süren kaldığı yerden devam etsin.</p><button type="button" class="kubtn y">Buradayım</button><small></small></div>';document.body.appendChild(e);
-  e.querySelector('button').onclick=function(){pxAskX();KUS.ack=Date.now()};e.querySelector('button').focus();try{beep()}catch(x){}try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(x){}}
-function pxStop(){var me=KUS.me,at=PX.ask;pxAskX();if(!me)return;var dk=Math.max(0,(at-me.st)/60000);kuAddTT(dk);PX.stop={at:at,dk:dk,t:me.t||''};pxSheetX();if(KUS.foc)kuFocClose();pxSndOff();KUS.me=null;KUS.scr='set';var k=kuKl();if(k)kuReq('DELETE','kroom/'+k.r+'/u/'+k.i).catch(function(){});kuDraw()}
+/* günün soru sayacı → varlık kaydındaki hb alanı ("soruldu,yanıt,durma,son durma dakikası"); sunucu g/{gün}.hb'ye yazar, öğretmen Kayıt sekmesinde görür */
+function pxHb(k){var h=kuLs('hb');if(!h||h.d!==today())h={d:today(),q:0,a:0,n:0,s:''};if(k){h[k]=(+h[k]||0)+1;if(k==='n'){var t=new Date(PX.ask||Date.now());h.s=t.getHours()*60+t.getMinutes()}kuLs('hb',h)}return h}
+(function(){var o=kuMePub;kuMePub=function(){var j=o(),h=pxHb();if(h.q)j.hb=[h.q,h.a,h.n,h.s].join(',');return j}})();
+function pxAskOpen(){PX.ask=Date.now();pxHb('q');kuBeat().catch(function(){});var e=document.createElement('div');e.id='pxask';e.innerHTML='<div role="alertdialog" aria-modal="true" aria-label="Hâlâ burada mısın?"><img src="icons/icon-192.png" alt=""><b>Hâlâ burada mısın?</b><p>Dokun, süren kaldığı yerden devam etsin.</p><button type="button" class="kubtn y">Buradayım</button><small></small></div>';document.body.appendChild(e);
+  e.querySelector('button').onclick=function(){pxAskX();KUS.ack=Date.now();pxHb('a');kuBeat().catch(function(){})};e.querySelector('button').focus();try{beep()}catch(x){}try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(x){}}
+function pxStop(){var me=KUS.me,at=PX.ask;if(me)pxHb('n');var son=me?kuMePub():null;pxAskX();if(!me)return;var dk=Math.max(0,(at-me.st)/60000);kuAddTT(dk);PX.stop={at:at,dk:dk,t:me.t||''};pxSheetX();if(KUS.foc)kuFocClose();pxSndOff();KUS.me=null;KUS.scr='set';var k=kuKl();if(k){son.x=1; /* silmek yerine geçmiş tarihli son kayıt: salonda görünmez ve süre saymaz, sunucu durmayı kaydeder, 15 dk sonra temizler */
+  kuReq('PATCH','kroom/'+k.r+'/u/'+k.i,kuFields({j:JSON.stringify(son),at:Date.now()-160000})).catch(function(){kuReq('DELETE','kroom/'+k.r+'/u/'+k.i).catch(function(){})})}kuDraw()}
 setInterval(function(){var me=KUS.me;if(!KUS.on||!me||me.mo){if(PX.ask)pxAskX();return}if(!KUS.ack)KUS.ack=Date.now();
   if(PX.ask){var l=PX.GR-(Date.now()-PX.ask);if(l<=0){pxStop();return}var s=document.querySelector('#pxask small');if(s)s.textContent=kuMs(l)+' içinde yanıt gelmezse oturumun durur'}
   else if(Date.now()-KUS.ack>=PX.HB)pxAskOpen()},1000);

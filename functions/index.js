@@ -147,6 +147,16 @@ async function ozetYaz(R, now) {
     for (let i = 0; i < W.length; i += 400) { const b = db.batch(); W.slice(i, i + 400).forEach(w => b.set(R.collection('h').doc(w[0]), w[1], { merge: true })); await b.commit(); }
   } catch (e) { console.warn('özet', e && e.message); }
 }
+// "Hâlâ burada mısın?" kaydı: g/{gün}.hb[li] = "soruldu,yanıt,durma,son durma dakikası" (öğrenci sayfası varlık kaydıyla bildirir)
+async function hbYaz(R, docs, now) {
+  const H = {}; docs.forEach(d => { try { const h = String(JSON.parse(d.data().j || '{}').hb || ''); if (d.id !== 'koc' && /^\d{1,3},\d{1,3},\d{1,3},\d{0,4}$/.test(h)) H[d.id] = h; } catch (e) {} });
+  if (!Object.keys(H).length) return;
+  try {
+    const gref = R.collection('g').doc(new Date(now + 3 * 3600e3).toISOString().slice(0, 10)), h0 = ((await gref.get()).data() || {}).hb || {};
+    Object.keys(H).forEach(li => { if (h0[li] === H[li]) delete H[li]; });
+    if (Object.keys(H).length) await gref.set({ hb: H }, { merge: true });
+  } catch (e) { console.warn('hb', e && e.message); }
+}
 async function kutupOzet() {
   const now = Date.now(), rooms = await db.collection('kroom').get(), out = [];
   for (const r of rooms.docs) {
@@ -154,13 +164,15 @@ async function kutupOzet() {
     const R = r.ref;
     let op = null; try { op = JSON.parse(r.data().j || '{}').op || null; } catch (e) {}
     if (!pkOpenSt(op, now).o) { // salon kapalı (elle ya da zamanlayıcı): içeridekiler çıkarılır, sayaç işlemez
-      const all = await R.collection('u').limit(450).get();
+      const all = await R.collection('u').limit(450).get(); await hbYaz(R, all.docs, now);
       if (!all.empty) { const b = db.batch(); all.docs.forEach(d => b.delete(d.ref)); await b.commit(); }
       const s0 = await R.collection('s').doc('now').get();
       if (!s0.exists || JSON.parse(s0.data().j || '{}').n || (JSON.parse(s0.data().j || '{}').p || []).length) await R.collection('s').doc('now').set({ j: JSON.stringify({ n: 0, w: 0, mo: 0, tt: 0, p: [], rx: [], at: now, cl: 1 }), at: now });
       await ozetYaz(R, now); out.push(r.id.slice(0, 4) + ':kapalı'); continue;
     }
-    const us = await R.collection('u').where('at', '>', now - 150000).get();
+    // son 6 dk: 150 sn'den yeni olanlar salonda; daha eskiler yalnız "yanıt gelmedi, durdu" kaydı için okunur
+    const us6 = await R.collection('u').where('at', '>', now - 360000).get(); await hbYaz(R, us6.docs, now);
+    const usD = us6.docs.filter(d => +d.data().at > now - 150000), us = { docs: usD, empty: !usD.length };
     const old = await R.collection('u').where('at', '<', now - 15 * 60000).limit(400).get(); // kopmuş eski kayıtlar
     if (!old.empty) { const b = db.batch(); old.docs.forEach(d => b.delete(d.ref)); await b.commit(); }
     const sref = R.collection('s').doc('now');
@@ -190,7 +202,7 @@ async function kutupOzet() {
     if (Object.keys(upd).length) await gref.set(upd, { merge: true });
     await ozetYaz(R, now);
     // 3 günden eski giriş/çıkış kayıtları silinir (dakika sayacı kalır); saatte bir
-    if (IST.getUTCMinutes() === 7) { const od = new Date(now + 3 * 3600e3 - 4 * 864e5).toISOString().slice(0, 10); await R.collection('g').doc(od).update({ v: admin.firestore.FieldValue.delete(), nm: admin.firestore.FieldValue.delete() }).catch(() => {}); }
+    if (IST.getUTCMinutes() === 7) { const od = new Date(now + 3 * 3600e3 - 4 * 864e5).toISOString().slice(0, 10); await R.collection('g').doc(od).update({ v: admin.firestore.FieldValue.delete(), nm: admin.firestore.FieldValue.delete(), hb: admin.firestore.FieldValue.delete() }).catch(() => {}); }
     const W = P.filter(p => !p.mo), M = P.filter(p => p.mo);
     const sh = a => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
     const sample = (TT ? [TT] : []).concat(sh(W.slice()).slice(0, 52), sh(M.slice()).slice(0, 8));
