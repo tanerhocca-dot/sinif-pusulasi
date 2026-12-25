@@ -44,18 +44,18 @@ if zdep || { sleep 60; zdep; }; then
     echo "✅ Zamanlı bildirimler yayında (15:00–19:55 arası 5 dakikada bir)"; else echo "❌ Zamanlayıcı kurulamadı (yukarıdaki son satırları gönderin)"; fi
 else echo "❌ bildirim-zaman kurulamadı (yukarıdaki son satırları gönderin)"; fi
 
-# Pusula Kütüphanesi özeti: her gün 17:00–23:59, cumartesi-pazar ayrıca 09:00–16:59, dakikada bir (maliyet) (kalabalık salonda her cihaz tek belge okur)
+# Pusula Kütüphanesi özeti: hafta içi 17:00–21:00, hafta sonu 12:00–21:00, dakikada bir (maliyet). 21:00'den sonraki saat yalnız kapanış ve son özet yazımı içindir (kalabalık salonda her cihaz tek belge okur)
 echo "▶ Kütüphane özet işlevi kuruluyor (2-4 dk)…"
 gcloud pubsub topics create sp-kutup --quiet >/dev/null 2>&1
 kdep() { gcloud functions deploy kutup-ozet --gen2 --runtime=nodejs22 --region=$R --source=. --entry-point=kutupOzet \
     --memory=256Mi --max-instances=1 --timeout=50s --service-account=$SA --trigger-topic=sp-kutup --quiet; }
 if kdep || { sleep 60; kdep; }; then
   gcloud scheduler jobs delete sp-kutup --location=$R --quiet >/dev/null 2>&1
-  if gcloud scheduler jobs create pubsub sp-kutup --location=$R --schedule="* 17-23 * * *" --time-zone="Europe/Istanbul" --topic=sp-kutup --message-body=x --quiet >/dev/null; then
-    echo "✅ Kütüphane özeti yayında (17:00–23:59 arası dakikada bir)"; else echo "❌ Kütüphane zamanlayıcısı kurulamadı (yukarıdaki son satırları gönderin)"; fi
+  if gcloud scheduler jobs create pubsub sp-kutup --location=$R --schedule="* 17-21 * * *" --time-zone="Europe/Istanbul" --topic=sp-kutup --message-body=x --quiet >/dev/null; then
+    echo "✅ Kütüphane sayımı yayında (her gün 17:00–21:00)"; else echo "❌ Kütüphane zamanlayıcısı kurulamadı (yukarıdaki son satırları gönderin)"; fi
   gcloud scheduler jobs delete sp-kutup-hs --location=$R --quiet >/dev/null 2>&1
-  if gcloud scheduler jobs create pubsub sp-kutup-hs --location=$R --schedule="* 9-16 * * 6,0" --time-zone="Europe/Istanbul" --topic=sp-kutup --message-body=x --quiet >/dev/null; then
-    echo "✅ Hafta sonu kütüphane sayımı yayında (cumartesi-pazar 09:00'dan itibaren)"; else echo "❌ Hafta sonu zamanlayıcısı kurulamadı (yukarıdaki son satırları gönderin)"; fi
+  if gcloud scheduler jobs create pubsub sp-kutup-hs --location=$R --schedule="* 12-16 * * 6,0" --time-zone="Europe/Istanbul" --topic=sp-kutup --message-body=x --quiet >/dev/null; then
+    echo "✅ Hafta sonu kütüphane sayımı yayında (cumartesi-pazar 12:00–21:00)"; else echo "❌ Hafta sonu zamanlayıcısı kurulamadı (yukarıdaki son satırları gönderin)"; fi
 else echo "❌ kutup-ozet kurulamadı (yukarıdaki son satırları gönderin)"; fi
 
 # Firestore kuralları (kütüphane özeti okuma izni dahil)
