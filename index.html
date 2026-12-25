@@ -1604,7 +1604,9 @@ function dirtySet(){DIRTYN++;if(DIRTY)return;DIRTY=true;try{localStorage.setItem
 function dirtyClr(n){if(n!==DIRTYN)return;DIRTY=false;try{localStorage.removeItem('sp-dirty')}catch(e){}idbOp('readwrite',function(st){return st.put(0,'dirty')})}
 function idbFlush(){clearTimeout(IDBS.tm);if(IDBS.js==null)return;if(DIRTY)idbOp('readwrite',function(st){st.put(1,'dirty');return st.put(1,'dflag')});if(window.SP_WIPED&&Date.now()-window.SP_WIPED<5000){IDBS.js=null;return}var v={t:IDBS.t,js:IDBS.js};IDBS.js=null;idbOp('readwrite',function(st){return st.put(v,'state')})}
 function idbState(js){IDBS.js=js;IDBS.t=Date.now();clearTimeout(IDBS.tm);IDBS.tm=setTimeout(idbFlush,400)}
-function lsPut(js){idbState(js);try{localStorage.setItem(LS,js);try{localStorage.setItem('sp-lst',String(IDBS.t))}catch(e2){}return true}catch(e){try{['sp-base','sp-supvid','sp-supimg'].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem(LS,js);return true}catch(x){try{localStorage.removeItem(LS)}catch(y){}return false}}}
+var LSFAIL=0;
+function lsPut(js){idbState(js);if(LSFAIL>=2)return false;/* bu cihazda localStorage dolu: her kayıtta 1,5 MB'lık boşa deneme yapılmaz, veri IndexedDB'de */
+  try{localStorage.setItem(LS,js);try{localStorage.setItem('sp-lst',String(IDBS.t))}catch(e2){}LSFAIL=0;return true}catch(e){try{['sp-base','sp-supvid','sp-supimg'].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem(LS,js);try{localStorage.setItem('sp-lst',String(IDBS.t))}catch(e2){}return true}catch(x){LSFAIL++;try{localStorage.removeItem(LS)}catch(y){}return false}}}
 var DEVID=(function(){try{var d=localStorage.getItem('sp-devid');if(!d){d=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('sp-devid',d)}return d}catch(e){return 'x'+Math.random()}})();
 var BASE=null,CUID=null,RW='',SYNCB=false,CLOUDOK=false,CWRT=null;
 /* Sürüm koruması: veri daha yeni bir sürümle yazılmışsa (APPV) bu cihaz buluta ve veli sayfalarına yazmaz; eski APK'nın yeni veriyi bozmasını önler */
@@ -5157,11 +5159,14 @@ function portalData(sid){var o=stuById(sid);if(!o)return null;var st=o.st,c=o.c,
 function pkPortal(sid){var k=S.pk,m=S.pkm&&S.pkm[sid];if(!k||!k.room||!m)return null;var o=m.om===k.room?m.o:'',v=m.vm===k.room?m.v:'';return o||v?{r:k.room,o:o,v:v,op:k.op&&k.op.m&&k.op.m!=='on'?k.op:null}:null}
 function ptHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h>>>0)}
 var ptTm=null,ptBusy=false,ptAgain=false;
-function portalSoon(){if(!ptOn())return;clearTimeout(ptTm);ptTm=setTimeout(portalSync,12000)}
+var ptPend=0;
+function portalSoon(){if(!ptOn())return;ptPend=1;clearTimeout(ptTm);ptTm=setTimeout(portalSync,12000)}
+/* uygulama arka plana geçerken bekleyen sayfa yayını beklemeden yapılır (12 sn dolmadan kapatılırsa sayfalar eski kalmasın) */
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&ptPend&&!ptBusy){clearTimeout(ptTm);try{portalSync()}catch(e){}}});
 var PTAD=0,PTPL=0;
 /* açık kalan cihaz: başka cihazdan gelen ya da tarihe bağlı değişiklikler de sayfalara yansısın (içerik aynıysa yazılmaz) */
 setInterval(function(){try{if(document.visibilityState==='visible'&&bgOk()&&ptOn())portalSync()}catch(e){}},600000);
-async function portalSync(force){if(!ptOn()||window.SP_OLD)return 0;if(window.SP_STALE){/* yeni sürüm indi ama bu sekme henüz yenilenmedi: eski kod sayfa yayınlamaz */if(force)toast('✨ Yeni sürüm hazır · önce sayfayı yenileyin');return 0}if(!CLOUDOK){/* bulut verisi birleşmeden bu cihazın eski verisi sayfalara yazılmasın */clearTimeout(ptTm);ptTm=setTimeout(portalSync,20000);if(force)toast('Bulut verisi henüz yüklenmedi; birazdan otomatik güncellenecek');return 0}if(ptBusy){ptAgain=true;return}ptBusy=true;var n=0;PTAD=0;
+async function portalSync(force){if(!ptOn()||window.SP_OLD)return 0;if(window.SP_STALE){/* yeni sürüm indi ama bu sekme henüz yenilenmedi: eski kod sayfa yayınlamaz */if(force)toast('✨ Yeni sürüm hazır · önce sayfayı yenileyin');return 0}if(!CLOUDOK){/* bulut verisi birleşmeden bu cihazın eski verisi sayfalara yazılmasın */clearTimeout(ptTm);ptTm=setTimeout(portalSync,20000);if(force)toast('Bulut verisi henüz yüklenmedi; birazdan otomatik güncellenecek');return 0}if(ptBusy){ptAgain=true;return}ptBusy=true;ptPend=0;var n=0;PTAD=0;
   try{/* avatar + kitaplık çekimi her yayında değil, en çok 10 dakikada bir (öğrenci başına 2 okuma; yayın gecikmesin) */if(force===true||Date.now()-PTPL>600000){PTPL=Date.now();try{await avPull()}catch(x){}try{await bkPull()}catch(x){}}var db=await claude.use('db'),user=await claude.use('user');if(!db||!user)throw 0;var uid=await user.id();if(!uid)throw 0;var P=ptS();
     for(var sid in P){var e=P[sid];if(!e||!(e.v||e.o))continue;var d=portalData(sid);if(!d){continue}var js=JSON.stringify(d),h=ptHashD(d);if((!force||force==='chg')&&e.h===h)continue;
       try{var rid=(e.o&&e.o.id)||(e.v&&e.v.id),ex=await db.collection('portal').doc(rid).get();if(ex.exists&&(+(ex.data()||{}).av||0)>APPV){spOld();break}if(ex.exists){var xd=JSON.parse((ex.data()||{}).d||'{}'),xc=xd.cp,lt=d.cp?+d.cp.ts||0:-1;if(xc&&xc.gunler&&(+xc.ts||0)>lt&&!(d.cpx&&(+xc.ts||0)<=d.cpx.at)){d.cp=xc;cpAdoptSrv(sid,xc);PTAD=1;if(xd.cpq&&!d.cpq)d.cpq=xd.cpq;js=JSON.stringify(d);console.warn('[portal] sunucudaki daha yeni program korundu',sid)}}}catch(x){}
