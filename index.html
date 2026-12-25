@@ -1554,7 +1554,9 @@ try{PH=JSON.parse(localStorage.getItem(LSP)||'{}')||{}}catch(e){PH={}}
 function savePh(){try{localStorage.setItem(LSP,JSON.stringify(PH))}catch(e){toast('Cihaz hafızası doldu, fotoğraf kaydedilemedi')}
   if(!phRef)return;clearTimeout(phTm);phTm=setTimeout(phPush,900)}
 var phBusy=false,phAgain=false,phN=0;
-async function phPush(){if(phBusy){phAgain=true;return}phBusy=true;
+/* Buluttaki fotoğraflar bu oturumda okunamadıysa (ağ hatası) yalnız bu cihazdakilerle üstüne yazılmaz: önce okuma yeniden denenir */
+var PHOK=false,phLoad=null,phLdT=0;
+async function phPush(){if(!PHOK){if(phLoad&&Date.now()-phLdT>20000){phLdT=Date.now();phLoad()}return}if(phBusy){phAgain=true;return}phBusy=true;
   try{var ch=[],cur={},sz=0;Object.keys(PH).sort().forEach(function(k){var l=k.length+PH[k].length+8;if(sz+l>190000&&sz){ch.push(cur);cur={};sz=0}cur[k]=PH[k];sz+=l});if(sz)ch.push(cur);
     for(var i=0;i<ch.length;i++)await phRef.doc('ph'+i).set({p:JSON.stringify(ch[i]),n:ch.length});
     for(var j=ch.length;j<phN;j++)await phRef.doc('ph'+j).delete();phN=ch.length;
@@ -1685,10 +1687,10 @@ async function load0(){
     try{supLoadCloud()}catch(x){}
     /* Fotoğraf parçaları tek tek okunur (ph0 → kaç parça olduğunu söyler). Önceden bütün koleksiyon indiriliyordu: ana veri + 7 günlük yedek
        dahil her açılışta onlarca MB; yavaş ağda ve iPad'de açılışı kilitliyordu. */
-    (async function(){var d0=await phRef.doc('ph0').get(),docs=[];if(d0.exists){docs.push(d0);var nn=Math.min(60,+(d0.data()||{}).n||0);if(nn){var R2=await Promise.all(Array.from({length:Math.max(0,nn-1)},function(_,i){return phRef.doc('ph'+(i+1)).get()}));R2.forEach(function(x){if(x.exists)docs.push(x)})}else{for(var pi=1;pi<60;pi++){var dx=await phRef.doc('ph'+pi).get();if(!dx.exists)break;docs.push(dx)}}}return {docs:docs.map(function(x,i){return {id:'ph'+i,data:function(){return x.data()}}})}})().then(function(qs){var o={},n=0;qs.docs.forEach(function(d){if(/^ph\d+$/.test(d.id)){n++;try{Object.assign(o,JSON.parse(d.data().p||'{}'))}catch(e){}}});phN=n;
+    phLoad=function(){return (async function(){var d0=await phRef.doc('ph0').get(),docs=[];if(d0.exists){docs.push(d0);var nn=Math.min(60,+(d0.data()||{}).n||0);if(nn){var R2=await Promise.all(Array.from({length:Math.max(0,nn-1)},function(_,i){return phRef.doc('ph'+(i+1)).get()}));R2.forEach(function(x){if(x.exists)docs.push(x)})}else{for(var pi=1;pi<60;pi++){var dx=await phRef.doc('ph'+pi).get();if(!dx.exists)break;docs.push(dx)}}}return {docs:docs.map(function(x,i){return {id:'ph'+i,data:function(){return x.data()}}})}})().then(function(qs){var o={},n=0;qs.docs.forEach(function(d){if(/^ph\d+$/.test(d.id)){n++;try{Object.assign(o,JSON.parse(d.data().p||'{}'))}catch(e){}}});phN=n;
       var localOnly=Object.keys(PH).some(function(k){return !o[k]});Object.keys(PH).forEach(function(k){if(!o[k])o[k]=PH[k]});
       var changed=Object.keys(o).length!==Object.keys(PH).length||Object.keys(o).some(function(k){return PH[k]!==o[k]});PH=o;
-      try{localStorage.setItem(LSP,JSON.stringify(PH))}catch(e){}if(changed)render();if(localOnly)phPush()}).catch(function(e){console.warn('foto yükle',e)});
+      try{localStorage.setItem(LSP,JSON.stringify(PH))}catch(e){}if(changed)render();PHOK=true;if(localOnly)phPush()}).catch(function(e){console.warn('foto yükle',e)})};phLoad();
     CUID=id;await baseLoad();
     var snap=null;for(var tr=0;tr<3&&!snap;tr++){try{snap=await ref.get();var d0=snap.exists?snap.data():null;if(snap.exists&&(!d0||!d0.data))throw new Error('bos');if(d0&&d0.data)JSON.parse(d0.data)}catch(e){snap=null;console.warn('bulut okuma',e);spDbg('ac'+tr,e);await new Promise(function(r){setTimeout(r,1500*(tr+1))})}}
     if(!snap){toast('☁️ Bulut verisi okunamadı; bu cihazdaki verilerle devam ediliyor, buluta yazılmayacak');return}
