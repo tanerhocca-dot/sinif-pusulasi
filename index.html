@@ -1590,7 +1590,10 @@ function safeMerge(b,L0,R0,hadLocal,legacy,clean){var nl=m3n(L0),nr=m3n(R0);
   if(nr===0&&nl>0)return {M:L0,g:'bos-bulut'};
   if(!hadLocal||nl===0)return {M:R0};
   if(clean&&!legacy&&nr>0)return {M:R0,g:''};/* bu cihazda gönderilmemiş değişiklik yok: bulut esas */
-  if(legacy||!b)return {M:merge3(undefined,L0,R0),g:legacy?'eski':''};
+  if(legacy)return {M:merge3(undefined,L0,R0),g:'eski'};
+  /* ortak taban yok (cihaz verisi temizlenmiş / taban yazılamamış): çakışan değerlerde BULUT kazanır, yalnız bu cihazda olan kayıtlar korunur.
+     Önceden bu cihaz kazanıyordu; günlerdir açılmamış bir cihaz yeni veriyi eski hâline döndürebiliyordu. */
+  if(!b)return {M:merge3(undefined,R0,L0),g:'tabansiz'};
   var M=merge3(b,L0,R0),nm=m3n(M),rc=((R0&&R0.classes)||[]).length,mc=((M&&M.classes)||[]).length;
   if((rc>0&&mc===0)||(nr>=10&&nm<nr*0.2))return {M:merge3(undefined,L0,R0),g:'toplu-silme'};
   return {M:M}}

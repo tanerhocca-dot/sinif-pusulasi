@@ -8,7 +8,7 @@ const cols = await db.collection('data').doc('users').listCollections();
 const c = cols.find(x => x.id.startsWith(PRE)); if (!c) { console.log('hesap yok'); process.exit(1); }
 const cnt = S => ({ sinif: (S.classes || []).length, ogr: (S.classes || []).reduce((a, k) => a + (k.students || []).length, 0), kayit: (S.lists || []).length, sinav: (S.exams || []).length, bbOgr: ((S.bb && S.bb.st) || []).length, sync: S._sync ? iso(S._sync.at) : '-' });
 const noSync = o => { const r = {}; Object.keys(o || {}).forEach(k => { if (k !== '_sync') r[k] = o[k]; }); return r; };
-const rd = async id => { const d = (await c.doc(id).get()).data(); if (!d) return null; if (d.data) return JSON.parse(d.data); let s = ''; for (let i = 0; i < (d.parts || 0); i++) s += ((await c.doc(id + '__' + i).get()).data() || {}).t || ''; return JSON.parse(s); };
+const rd = async id => { const d = (await c.doc(id).get()).data(); if (!d) return null; if (d.data) return JSON.parse(d.data); let s = ''; for (let i = 0; i < (d.parts || 0); i++) s += ((await c.doc(id + '__' + (d.v ? d.v + '_' : '') + i).get()).data() || {}).t || ''; return JSON.parse(s); }; /* sürüm adlı parçalar (v) okunur; uygulama artık eski adlı parçaları yazmıyor */
 let best = null, bid = '';
 for (let i = 0; i < 7; i++) { try { const x = await rd('bak' + i); if (x && (!best || (x._sync?.at || 0) > (best._sync?.at || 0))) { best = x; bid = 'bak' + i; } } catch (e) {} }
 console.log('yedek', bid, JSON.stringify(cnt(best)));

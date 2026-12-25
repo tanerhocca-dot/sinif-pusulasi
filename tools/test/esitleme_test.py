@@ -128,6 +128,15 @@ async def main():
             tb = await ev(B, "S.set.teacher+'|'+JSON.stringify(S.classes.map(function(c){return c.id}))")
             ta = (SRV.get('data/users/u1/main') or {}).get('data', '')
             ok('T9 gönderilmemiş değişiklik korunur, diğer cihazınki de', tb.startswith('YENI2|') and '"c9"' in tb and '"id":"c9"' in ta, tb)
+            # T10: taban yok + gönderilmemiş değişiklik var: çakışan değerde bulut kazanır, yalnız bu cihazdaki yeni kayıt korunur
+            CFG['down'] = True
+            await ev(B, "S.set.teacher='B-ESKI';S.classes.push({id:'c10',name:'T-10',students:[]});save();1"); await B.wait_for_timeout(1200)
+            await B.evaluate("new Promise(function(res){var q=indexedDB.open('sp-sync',1);q.onsuccess=function(){var tx=q.result.transaction('kv','readwrite');tx.objectStore('kv').delete('base');tx.oncomplete=res}})")
+            await B.goto('about:blank'); CFG['down'] = False
+            await ev(A, "S.set.teacher='A-YENI';save();1"); await A.wait_for_timeout(1500)
+            await B.goto(pB); await B.wait_for_timeout(6000)
+            tb = await ev(B, "S.set.teacher+'|'+JSON.stringify(S.classes.map(function(c){return c.id}))")
+            ok('T10 tabansız birleşmede bulut kazanır, yerel yeni kayıt kalır', tb.startswith('A-YENI|') and '"c10"' in tb, tb)
             await cA.close(); await cB.close()
             # T7: localStorage dolu (iPhone/iPad) + bulut yok: değişiklik IndexedDB'den geri gelir
             cC, C = await device(br, port, block_ls=True)
