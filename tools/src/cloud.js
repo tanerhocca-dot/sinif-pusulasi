@@ -341,7 +341,9 @@ const dbAdapter = {
                 /* aynı sürüm (v) az önce okundu/yazıldıysa parçalar yeniden indirilmez: her kayıtta ~1,5 MB okuma yerine tek küçük belge */
                 const ck = path + '/' + id; if (d.v && PCACHE_V[ck] && PCACHE_V[ck].v === d.v) { const t0 = PCACHE_V[ck].txt; return { id: s.id, exists: true, data: () => ({ data: t0 }) }; }
                 let txt = '', miss = false;
-                for (let i = 0; i < d.parts; i++) { const p = await gd(doc(fs, path, id + '__' + (d.v ? d.v + '_' : '') + i)); if (!p.exists()) { miss = true; break; } txt += p.data().t || ''; }
+                /* parçalar aynı anda indirilir (sırayla değil): açılış ve eşitleme hızlanır */
+                const PS2 = await Promise.all(Array.from({ length: d.parts }, (_, i) => gd(doc(fs, path, id + '__' + (d.v ? d.v + '_' : '') + i))));
+                for (const p of PS2) { if (!p.exists()) { miss = true; break; } txt += p.data().t || ''; }
                 if (!miss) { try { JSON.parse(txt); if (d.v) PCACHE_V[ck] = { v: d.v, txt }; return { id: s.id, exists: true, data: () => ({ data: txt }) }; } catch (e) { last = 'parca-json'; } } else last = 'parca-eksik';
               } catch (e) { fsDead(e); last = (e && (e.code || e.message)) || String(e); }
               await new Promise(z => setTimeout(z, 700 * (tr + 1)));
@@ -771,9 +773,10 @@ if (PS) {
     try {
       const s = await getDoc(doc(fs, 'portal', PS.id));
       if (!s.exists()) { try { localStorage.removeItem(PKEY); localStorage.removeItem(PCACHE); } catch (e) {} alertGone(); return; }
-      const x = s.data(); try { localStorage.setItem(PCACHE, JSON.stringify(x)); } catch (e) {} show(x);
-    } catch (e) { fsDead(e); console.warn('portal', e); }
+      const x = s.data(); try { localStorage.setItem(PCACHE, JSON.stringify(x)); } catch (e) {} rfN = 0; show(x);
+    } catch (e) { fsDead(e); console.warn('portal', e); /* ağ takıldıysa sayfa eski hâliyle kalmasın: 8, 20, 45 sn sonra yeniden dene */ if (rfN < 3) { clearTimeout(rfT); rfT = setTimeout(refresh, [8000, 20000, 45000][rfN++]); } }
   };
+  let rfN = 0, rfT = 0;
   const alertGone = () => { const el = document.getElementById('spP'); if (el) el.remove(); document.body.classList.remove('spport'); showLogin(); setTimeout(() => { const pe = document.getElementById('spPEr'), b = document.querySelector('#spL [data-tab="' + (PS.role || 'v') + '"]'); if (b) b.click(); if (pe) pe.textContent = 'Giriş bilgileriniz değişmiş. Öğretmeninizden yenisini isteyin.'; }, 50); };
   const start = () => { setTimeout(() => { try { if (window.SPPush) SPPush.refresh({ pid: PS.id, role: PS.role || 'v' }); } catch (e) {} }, 4000); try { const c = JSON.parse(localStorage.getItem(PCACHE) || 'null'); if (c) show(c); } catch (e) {} refresh(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
