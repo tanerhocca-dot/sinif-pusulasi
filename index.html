@@ -1409,7 +1409,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="push.js?v=20261221a"></script>
 <script src="oyun.js?v=20261210b"></script>
 <script src="kutup/tema.js?v=20261223a"></script>
-<script src="cloud.js?v=20261225a"></script>
+<script src="cloud.js?v=20261225b"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -1593,7 +1593,12 @@ function safeMerge(b,L0,R0,hadLocal,legacy){var nl=m3n(L0),nr=m3n(R0);
   var M=merge3(b,L0,R0),nm=m3n(M),rc=((R0&&R0.classes)||[]).length,mc=((M&&M.classes)||[]).length;
   if((rc>0&&mc===0)||(nr>=10&&nm<nr*0.2))return {M:merge3(undefined,L0,R0),g:'toplu-silme'};
   return {M:M}}
-function lsPut(js){try{localStorage.setItem(LS,js);return true}catch(e){try{['sp-base','sp-supvid','sp-supimg'].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem(LS,js);return true}catch(x){try{localStorage.removeItem(LS)}catch(y){}return false}}}
+/* Yerel kopya iki yerde durur: localStorage (hızlı açılış) ve IndexedDB (büyük veri). iPhone/iPad'de localStorage ~2,5 MB ile sınırlı;
+   veri + fotoğraflar bunu aşınca yerel kopya yazılamıyor, buluta ulaşmamış değişiklik uygulama kapanınca kayboluyordu. */
+var IDBS={tm:0,js:null,t:0};
+function idbFlush(){clearTimeout(IDBS.tm);if(IDBS.js==null)return;if(window.SP_WIPED&&Date.now()-window.SP_WIPED<5000){IDBS.js=null;return}var v={t:IDBS.t,js:IDBS.js};IDBS.js=null;idbOp('readwrite',function(st){return st.put(v,'state')})}
+function idbState(js){IDBS.js=js;IDBS.t=Date.now();clearTimeout(IDBS.tm);IDBS.tm=setTimeout(idbFlush,400)}
+function lsPut(js){idbState(js);try{localStorage.setItem(LS,js);try{localStorage.setItem('sp-lst',String(IDBS.t))}catch(e2){}return true}catch(e){try{['sp-base','sp-supvid','sp-supimg'].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem(LS,js);return true}catch(x){try{localStorage.removeItem(LS)}catch(y){}return false}}}
 var DEVID=(function(){try{var d=localStorage.getItem('sp-devid');if(!d){d=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('sp-devid',d)}return d}catch(e){return 'x'+Math.random()}})();
 var BASE=null,CUID=null,RW='',SYNCB=false,CLOUDOK=false,CWRT=null;
 /* Sürüm koruması: veri daha yeni bir sürümle yazılmışsa (APPV) bu cihaz buluta ve veli sayfalarına yazmaz; eski APK'nın yeni veriyi bozmasını önler */
@@ -1616,10 +1621,11 @@ async function cloudWrite(){if(!ref||window.SP_OLD)return;if(SYNCB){clearTimeout
       /* Bulut okunamadı: kör yazma YOK (veri kaybı koruması); veri cihazda kalır, biraz sonra yeniden denenir */
       console.warn('bulut okunamadı, yazma ertelendi',e);spDbg('yaz',e);SYNCB=false;clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,20000);if(!window._spCwT||Date.now()-window._spCwT>60000){window._spCwT=Date.now();toast('☁️ Buluta ulaşılamadı; değişiklikler cihazda, bağlantı gelince kaydedilecek')}return}
     S._sync={at:Date.now(),dev:DEVID,av:APPV,w:DEVID+'.'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};RW=S._sync.w;var js=JSON.stringify(S);lsPut(js);
-    await ref.set({data:js});baseSet(S);cbakMaybe(js)}
-  catch(e){toast('Buluta kaydedilemedi, cihazda duruyor')}SYNCB=false}
+    await ref.set({data:js});/* taban, o anda yazılan veridir: yazma sürerken yapılan yeni değişiklik taban sayılırsa diğer cihazla birleşmede kaybolur */baseSet(JSON.parse(js));cbakMaybe(js);CWF=0}
+  catch(e){console.warn('bulut yazma',e);spDbg('yaz2',e);CWF++;if(CWF===1||CWF%6===0)toast('Buluta kaydedilemedi, cihazda duruyor · yeniden denenecek');clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,Math.min(120000,15000*CWF))}SYNCB=false}
+var CWF=0,CWP=false;
 async function cloudPull(){if(!ref||SYNCB||!$('md').hidden||document.querySelector('#tb:not([hidden])')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))return;SYNCB=true;var mi=null;try{mi=await cloudMergeIn()}catch(e){}SYNCB=false;
-  if(mi){lsPut(JSON.stringify(S));render();toast(mi.g==='bos-bulut'?'☁️ Bulut boş görünüyordu, bu cihazdaki veriler geri yüklendi':'☁️ Diğer cihazdaki değişiklikler alındı');if(mi.dirty)save()}}
+  if(mi){lsPut(JSON.stringify(S));render();toast(mi.g==='bos-bulut'?'☁️ Bulut boş görünüyordu, bu cihazdaki veriler geri yüklendi':'☁️ Diğer cihazdaki değişiklikler alındı');if(mi.dirty)save();/* diğer cihaz sayfaları yayınlayamadan kapandıysa bu cihaz yayınlar */try{if(typeof portalSoon==='function')portalSoon()}catch(e){}}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(cloudPull,800)});
 setInterval(function(){if(document.visibilityState==='visible')cloudPull()},180000);/* açık bırakılan cihaz (ör. iPad) da güncel kalsın */
 /* Otomatik bulut yedeği: günde bir kez, haftanın günü adıyla (7 günlük döngü) */
@@ -1636,13 +1642,22 @@ window.SPSyncNow=async function(){if(!ref){toast('Giriş yapılmamış: veriler 
 setInterval(function(){if(document.visibilityState==='visible')cloudPull()},90000);
 function save(){
   lsPut(JSON.stringify(S));
-  if(!ref||!CLOUDOK)return;clearTimeout(tm);
-  tm=setTimeout(cloudWrite,600);
+  if(!ref||!CLOUDOK)return;clearTimeout(tm);CWP=true;
+  tm=setTimeout(function(){CWP=false;cloudWrite()},600);
 }
+/* uygulama arka plana geçerken / kapanırken: bekleyen kayıt beklemeden gönderilir, yerel kopya hemen yazılır */
+function saveFlush(){try{idbFlush()}catch(e){}if(CWP&&ref&&CLOUDOK){CWP=false;clearTimeout(tm);cloudWrite()}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')saveFlush()});window.addEventListener('pagehide',saveFlush);
 function migrateTrk(){S.lists.forEach(function(l){if(l.trk&&S.trackers.some(function(t){return t.id===l.trk}))return;var tt=typ(l.tid),t=S.trackers.find(function(z){return z.cid===l.cid&&z.tid===l.tid});if(!t){t={id:uid(),cid:l.cid,tid:l.tid,title:(tt.name&&tt.name!=='?'?tt.name:l.title),cr:Date.now()};S.trackers.push(t)}l.trk=t.id;if(l.saved==null)l.saved=true})}
 function fix(){if(S.set&&!S.set.pbMig){S.set.perfBase=100;S.set.pbMig=1}if(!Array.isArray(S.pts))S.pts=[];var strip=function(x){return typeof x==='string'?x.replace(/\s*\(\+\/[−-]\)/g,'').trim():x};(S.types||[]).forEach(function(t){t.name=strip(t.name)});(S.trackers||[]).forEach(function(t){t.title=strip(t.title)});(S.lists||[]).forEach(function(l){l.title=strip(l.title)});['classes','lists','types','exams','trackers'].forEach(function(k){if(!Array.isArray(S[k]))S[k]=DEF[k].slice()});if(!S.types.length)S.types=JSON.parse(JSON.stringify(DEF.types));if(!S.types.some(function(t){return t.id==='kitappm'}))S.types.unshift(Object.assign({},DEF.types[1]));if(!S.types.some(function(t){return t.mode==='att'}))S.types.push({id:'yoklama',name:'Yoklama',emoji:'🗓',mode:'att'});S.set=Object.assign({},DEF.set,S.set||{});migrateTrk()}
-async function load(){
+var LOADDONE=false;
+/* arka plan işleri (program yenileme, talepler, yıldız, sayfa yayını) yalnız bulut verisi birleştikten sonra ve güncel sürümde çalışır */
+function bgOk(){return LOADDONE&&!window.SP_OLD&&!window.SP_STALE&&(!ref||CLOUDOK)}
+async function load(){try{await load0()}finally{LOADDONE=true}}
+async function load0(){
   var hadLocal=false;CLOUDOK=false;try{var r=localStorage.getItem(LS);if(r){S=JSON.parse(r);fix();hadLocal=true}}catch(e){}
+  try{var ix=await withTo(idbOp('readonly',function(st){return st.get('state')}),2500).catch(function(){return null}),lt=0;try{lt=+localStorage.getItem('sp-lst')||0}catch(e){}
+    if(ix&&ix.js&&(!hadLocal||ix.t>lt)){var S2=JSON.parse(ix.js);if(S2&&typeof S2==='object'&&(!hadLocal||m3n(S2)>0)){S=S2;fix();hadLocal=true}}}catch(e){console.warn('yerel kopya',e)}
   applyTheme();render();
   try{
     var db=await claude.use('db'),user=await claude.use('user');
@@ -3426,7 +3441,7 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-a=
   var c=rgCC();if(!c)return;rgBulk(c,b.dataset.ai==='1',b.dataset.only==='1')});
 /* öğrencinin sayfasından işaretlemeleri (planreq/{giriş kimliği}) */
 var PLP={at:0,busy:0};
-async function planPull(c,force){if(PLP.busy||!window.SPCloud||!SPCloud.portal)return;if(!force&&Date.now()-PLP.at<120000)return;PLP.busy=1;var n=0;try{var db=await claude.use('db');if(!db)return;S.plp=S.plp||{};
+async function planPull(c,force){if(PLP.busy||!window.SPCloud||!SPCloud.portal||!bgOk())return;if(!force&&Date.now()-PLP.at<120000)return;PLP.busy=1;var n=0;try{var db=await claude.use('db');if(!db)return;S.plp=S.plp||{};
   for(var i=0;i<c.students.length;i++){var st=c.students[i],e=(S.portal||{})[st.id];if(!e||!e.o||!e.o.id)continue;try{var d=await db.collection('planreq').doc(e.o.id).get();if(!d.exists)continue;var x=d.data();var E00=S.plp[st.id]||{},P00=rgS().plans[st.id];if(!x||!x.at||(x.at===(E00.at||0)&&(!P00||E00.jid===(P00.id||P00.date)||Date.now()-(CPADT[st.id]||0)<1800000)))continue;var j={};try{j=JSON.parse(x.j||'{}')}catch(er){}var E0=S.plp[st.id]||{},P0=rgS().plans[st.id],pid0=P0?(P0.id||P0.date):'';
        if(P0&&j.id!==pid0&&Date.now()-(CPADT[st.id]||0)>=1800000){CPADT[st.id]=Date.now();try{var pd=await db.collection('portal').doc(e.o.id).get(),xc=pd.exists?JSON.parse((pd.data()||{}).d||'{}').cp:null;if(xc&&xc.gunler&&xc.id&&xc.id!==pid0&&(+xc.ts||0)>(+P0.ts||0)){P0=cpAdoptSrv(st.id,xc);pid0=P0.id||P0.date;E0={}}}catch(er){}}
        var rqN=j.rq&&typeof j.rq==='object'&&j.rq.at?j.rq:null;if(E0.rq&&(!rqN||E0.rq.at>rqN.at))rqN=E0.rq;/* talep başka cihazın kaydıyla silinmez */
@@ -3626,22 +3641,31 @@ document.addEventListener('click',function(ev){var b=ev.target.closest('[data-a=
   if(b.dataset.a==='cpDel'){var pc=prqPct(sid);openM('<h3>🗑 Program silinsin mi?</h3><p><b>'+esc(o.st.name)+'</b> için hazırlanan program kaldırılır (tamamlanan: %'+(pc||0)+'). Haftanın özeti gelişim arşivinde kalır; otomatik yenileme durur. Öğrenci yeni program için yeniden talep eder.</p><label>Öğrenciye not (isteğe bağlı)</label><input id="cpDelN" maxlength="160" placeholder="ör. Programına devam etmediğin için kaldırıldı; hazır olduğunda yeniden talep et."><div class="acts"><button class="btn del" data-a="cpDelOk" data-sid="'+sid+'">Programı sil</button><button class="btn g" data-a="close">Vazgeç</button></div>');return}
   var nt=($('cpDelN')||{}).value||'';if(prqDrop(sid,nt.trim()||'Öğretmenin programını kaldırdı. Hazır olduğunda yeni program talep edebilirsin.')){if(UI.rgs===sid)UI.rgs=null;save();portalSoon();closeM();renderView();toast('🗑 '+o.st.name.split(' ')[0]+' için program silindi')}else closeM()},true);
 function prqMon(){var t=today(),w=bbDow(t),n=new Date();return w>0||n.getHours()*60+n.getMinutes()>=8*60+30}
-async function prqRun(){if(PRQ.busy||!window.SPCloud||!SPCloud.portal||TI>=0)return;PRQ.busy=1;try{
+/* Cihazlar arası kilit: aynı otomatik işi (program yenileme, talep onayı) iki cihaz aynı anda yapmasın */
+async function devLease(name,ttl){try{if(!phRef)return true;var r=phRef.doc('lease_'+name),d=await r.get(),x=d.exists?d.data():null;if(x&&x.dev&&x.dev!==DEVID&&Date.now()-(+x.at||0)<ttl)return false;await r.set({dev:DEVID,at:Date.now()});await new Promise(function(z){setTimeout(z,1200+Math.random()*900)});d=await r.get();x=d.exists?d.data():null;return !!(x&&x.dev===DEVID)}catch(e){console.warn('[kilit]',e);return false}}
+function devRelease(name){try{if(phRef)phRef.doc('lease_'+name).set({dev:'',at:0}).catch(function(){})}catch(e){}}
+/* buluttaki en güncel veriyi şimdi al (uzun otomatik işlerden önce) */
+async function cloudFresh(){if(!ref)return true;for(var w=0;w<20&&SYNCB;w++)await new Promise(function(z){setTimeout(z,500)});if(SYNCB)return false;SYNCB=true;var mi=null,ok=true;try{mi=await cloudMergeIn()}catch(e){ok=false}SYNCB=false;if(mi){lsPut(JSON.stringify(S));render()}return ok}
+async function prqRun(){if(PRQ.busy||!window.SPCloud||!SPCloud.portal||TI>=0)return;if(!bgOk()){PRQ.t=Date.now()-8*60000;return}PRQ.busy=1;var LK=false;try{
   var CL=(S.classes||[]).filter(function(c){return !c.demo&&c.students.some(function(s){var e=(S.portal||{})[s.id];return e&&e.o&&e.o.id})});
   for(var i=0;i<CL.length;i++){PLP.busy=0;await planPull(CL[i],true)}
   var g=prqS(),ch=0,made=[],low=[];
   CL.forEach(function(c){c.students.forEach(function(s){if(prqBonus(s.id)){ch=1;if(c.id===UI.hc)toast('🏆 '+s.name.split(' ')[0]+' programının %85’ini tamamladı · +5 lig puanı')}})});
   if(prqOn()){var P=[];CL.forEach(function(c){c.students.forEach(function(s){if(prqPend(s.id))P.push(s)})});
-    if(g.prOto){g.pra=g.pra&&typeof g.pra==='object'?g.pra:{};for(var j=0;j<P.length;j++){if(Date.now()-(g.pra[P[j].id]||0)<12*3600e3)continue;try{if(await prqMake(P[j].id,true)){g.pra[P[j].id]=Date.now();made.push(P[j].name.split(' ')[0])}}catch(e){console.warn('[talep]',e)}}}
+    /* program hazırlanacaksa: önce kilit, sonra buluttaki en güncel veri (başka cihaz az önce hazırladıysa yeniden yapılmaz) */
+    var need=(g.prOto&&P.some(function(s){return Date.now()-((g.pra||{})[s.id]||0)>=12*3600e3}))||(prqMon()&&Object.keys(g.prq||{}).some(function(k){var h=g.prq[k];return h&&h.st==='ok'&&h.oto&&g.prw[k]!==rgWk()&&g.plans[k]}));
+    if(need){if(ch){save();ch=0}LK=await devLease('prq',30*60000);if(LK){var fr=await cloudFresh();if(!fr){devRelease('prq');LK=false}}g=prqS();P=P.filter(function(s){return prqPend(s.id)})}
+    if(need&&!LK){/* başka cihaz çalışıyor ya da buluta ulaşılamadı: bu turda program hazırlanmaz */}
+    else if(g.prOto){g.pra=g.pra&&typeof g.pra==='object'?g.pra:{};for(var j=0;j<P.length;j++){if(Date.now()-(g.pra[P[j].id]||0)<12*3600e3)continue;try{if(await prqMake(P[j].id,true)){g=prqS();g.pra=g.pra&&typeof g.pra==='object'?g.pra:{};g.pra[P[j].id]=Date.now();made.push(P[j].name.split(' ')[0]);save()}}catch(e){console.warn('[talep]',e)}}}
     else P.forEach(function(s){var rq=prqPend(s.id);if(!PRQ.seen[s.id+rq.at]){PRQ.seen[s.id+rq.at]=1;toast('📥 '+s.name.split(' ')[0]+' çalışma programı talep etti · Sınıflar › ✨ Program')}});
     /* pazartesi 08.30: otomatik yenilenen programlar */
-    if(prqMon()){var wk=rgWk();for(var k in g.prq){var h=g.prq[k];if(!h||h.st!=='ok'||!h.oto||g.prw[k]===wk||prqPend(k))continue;var rq0=(S.plp[k]||{}).rq;if(rq0&&rq0.oto===false)continue;var o=stuById(k);if(!o||o.c.demo||!g.plans[k])continue;
+    if((!need||LK)&&prqMon()){var wk=rgWk(),KS=Object.keys(g.prq||{});for(var ki=0;ki<KS.length;ki++){var k=KS[ki];g=prqS();var h=g.prq[k];if(!h||h.st!=='ok'||!h.oto||g.prw[k]===wk||prqPend(k))continue;var rq0=(S.plp[k]||{}).rq;if(rq0&&rq0.oto===false)continue;var o=stuById(k);if(!o||o.c.demo||!g.plans[k])continue;
       if(cpWkState(g.plans[k])==='old'){var pc0=prqPct(k);if(pc0!=null&&pc0<PRQ_MIN){prqDrop(k,'Geçen haftaki programının %'+pc0+'’ini tamamladın. Otomatik yenileme için en az %'+PRQ_MIN+' gerekir. Hazır olduğunda yeni program talep edebilirsin.');ch=1;low.push(o.st.name.split(' ')[0]);continue}}
-      try{var pe=(S.portal||{})[k];if(pe&&pe.o&&pe.o.id){var db1=await claude.use('db'),pd1=db1?await db1.collection('portal').doc(pe.o.id).get():null,xc1=pd1&&pd1.exists?JSON.parse((pd1.data()||{}).d||'{}').cp:null;/* başka cihaz bu haftayı zaten yeniledi: ikinci program yapılmaz, o alınır */if(xc1&&xc1.gunler&&+cpWk0(xc1.date)===+cpWk0(today())&&(+xc1.ts||0)>(+(g.plans[k]||{}).ts||0)){cpAdoptSrv(k,xc1);g.prw[k]=wk;ch=1;continue}}
-      var rq=(S.plp[k]||{}).rq;if(rq)prqApply(o.c,o.st,rq);var p=await rgBuild(o.c,o.st,true);RGB.err='';g.plans[k]=p;g.prw[k]=wk;ch=1;made.push(o.st.name.split(' ')[0])}catch(e){console.warn('[yenile]',e)}}}}
+      try{var pe=(S.portal||{})[k];if(pe&&pe.o&&pe.o.id){var db1=await claude.use('db'),pd1=db1?await db1.collection('portal').doc(pe.o.id).get():null,xc1=pd1&&pd1.exists?JSON.parse((pd1.data()||{}).d||'{}').cp:null;/* başka cihaz bu haftayı zaten yeniledi: ikinci program yapılmaz, o alınır */if(xc1&&xc1.gunler&&+cpWk0(xc1.date)===+cpWk0(today())&&(+xc1.ts||0)>(+(g.plans[k]||{}).ts||0)){g=prqS();cpAdoptSrv(k,xc1);g.prw[k]=wk;ch=1;continue}}
+      var rq=(S.plp[k]||{}).rq;if(rq)prqApply(o.c,o.st,rq);var p=await rgBuild(o.c,o.st,true);RGB.err='';g=prqS();/* uzun işlem sırasında veri bulutla birleşmiş olabilir: güncel nesneye yaz */if(g.prw[k]===wk)continue;g.plans[k]=p;g.prw[k]=wk;made.push(o.st.name.split(' ')[0]);save();portalSoon()}catch(e){console.warn('[yenile]',e)}}}}
   if(made.length){ch=1;toast('✨ '+made.length+' programı hazırlandı ve gönderildi: '+made.slice(0,4).join(', ')+(made.length>4?'…':''))}
   if(low.length)setTimeout(function(){toast('↩️ '+low.length+' öğrenci geçen haftayı %'+PRQ_MIN+'’nin altında bitirdi; programı yenilenmedi: '+low.slice(0,4).join(', ')+(low.length>4?'…':''))},made.length?3500:0);
-  if(ch){save();portalSoon()}if(UI.tab==='classes'&&(ch||made.length))renderView()}catch(e){console.warn('[talep]',e)}finally{PRQ.busy=0;PRQ.t=Date.now()}}
+  if(ch||made.length){save();portalSoon()}if(UI.tab==='classes'&&(ch||made.length))renderView()}catch(e){console.warn('[talep]',e)}finally{if(LK)setTimeout(function(){devRelease('prq')},8000);PRQ.busy=0;PRQ.t=Date.now()}}
 setTimeout(function(){prqRun()},20000);setInterval(function(){if(document.visibilityState==='visible'&&Date.now()-PRQ.t>9*60000)prqRun()},60000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&Date.now()-PRQ.t>3*60000)setTimeout(prqRun,3000)});
 function prqH(c){var g=prqS(),P=c.students.slice().sort(byNo).filter(function(s){return prqPend(s.id)}),A=c.students.filter(function(s){var h=g.prq[s.id];return h&&h.st==='ok'&&h.oto});
@@ -5122,9 +5146,11 @@ function pkPortal(sid){var k=S.pk,m=S.pkm&&S.pkm[sid];if(!k||!k.room||!m)return 
 function ptHash(s){var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return String(h>>>0)}
 var ptTm=null,ptBusy=false,ptAgain=false;
 function portalSoon(){if(!ptOn())return;clearTimeout(ptTm);ptTm=setTimeout(portalSync,12000)}
-var PTAD=0;
+var PTAD=0,PTPL=0;
+/* açık kalan cihaz: başka cihazdan gelen ya da tarihe bağlı değişiklikler de sayfalara yansısın (içerik aynıysa yazılmaz) */
+setInterval(function(){try{if(document.visibilityState==='visible'&&bgOk()&&ptOn())portalSync()}catch(e){}},600000);
 async function portalSync(force){if(!ptOn()||window.SP_OLD)return 0;if(window.SP_STALE){/* yeni sürüm indi ama bu sekme henüz yenilenmedi: eski kod sayfa yayınlamaz */if(force)toast('✨ Yeni sürüm hazır · önce sayfayı yenileyin');return 0}if(!CLOUDOK){/* bulut verisi birleşmeden bu cihazın eski verisi sayfalara yazılmasın */clearTimeout(ptTm);ptTm=setTimeout(portalSync,20000);if(force)toast('Bulut verisi henüz yüklenmedi; birazdan otomatik güncellenecek');return 0}if(ptBusy){ptAgain=true;return}ptBusy=true;var n=0;PTAD=0;
-  try{try{await avPull()}catch(x){}try{await bkPull()}catch(x){}var db=await claude.use('db'),user=await claude.use('user');if(!db||!user)throw 0;var uid=await user.id();if(!uid)throw 0;var P=ptS();
+  try{/* avatar + kitaplık çekimi her yayında değil, en çok 10 dakikada bir (öğrenci başına 2 okuma; yayın gecikmesin) */if(force===true||Date.now()-PTPL>600000){PTPL=Date.now();try{await avPull()}catch(x){}try{await bkPull()}catch(x){}}var db=await claude.use('db'),user=await claude.use('user');if(!db||!user)throw 0;var uid=await user.id();if(!uid)throw 0;var P=ptS();
     for(var sid in P){var e=P[sid];if(!e||!(e.v||e.o))continue;var d=portalData(sid);if(!d){continue}var js=JSON.stringify(d),h=ptHashD(d);if((!force||force==='chg')&&e.h===h)continue;
       try{var rid=(e.o&&e.o.id)||(e.v&&e.v.id),ex=await db.collection('portal').doc(rid).get();if(ex.exists&&(+(ex.data()||{}).av||0)>APPV){spOld();break}if(ex.exists){var xd=JSON.parse((ex.data()||{}).d||'{}'),xc=xd.cp,lt=d.cp?+d.cp.ts||0:-1;if(xc&&xc.gunler&&(+xc.ts||0)>lt&&!(d.cpx&&(+xc.ts||0)<=d.cpx.at)){d.cp=xc;cpAdoptSrv(sid,xc);PTAD=1;if(xd.cpq&&!d.cpq)d.cpq=xd.cpq;js=JSON.stringify(d);console.warn('[portal] sunucudaki daha yeni program korundu',sid)}}}catch(x){}
       for(var r of ['v','o']){if(e[r]&&e[r].id){var pdoc={owner:uid,role:r,d:r==='v'&&d.dm&&d.dm.length?JSON.stringify(Object.assign({},JSON.parse(js),{dm:[]})):js,at:Date.now(),av:APPV};/* öğretmen mesajı yalnız öğrenci sayfasına */if(d.club)pdoc.k=1;await db.collection('portal').doc(e[r].id).set(pdoc);n++}}e.h=h;e.at=Date.now()}

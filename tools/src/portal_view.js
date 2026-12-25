@@ -268,9 +268,13 @@ function libInit(box, lib) {
   let rzT = null; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (document.body.contains(box)) draw(); }, 200); });
   /* Kaydetme: yerelde hemen saklanır; bulut 20 sn'de onaylamazsa "bekliyor" işaretlenir ve sayfa her açıldığında yeniden gönderilir */
   const okMsg = t => { const m = document.createElement('div'); m.className = 'pp-lbtoast'; m.textContent = t; document.body.appendChild(m); setTimeout(() => m.remove(), 3800); };
+  let BID = null; /* bu cihazın bildiği son bulut listesi (kimlikler) */
   const save = async () => {
     try { localStorage.setItem(KL, JSON.stringify(L)); localStorage.setItem(KP, '1'); } catch (e) {}
+    /* iki cihaz (telefon + tablet): yazmadan önce buluttaki liste okunur; başka cihazda eklenen kitap korunur, başka cihazda silinen geri gelmez */
+    if (BID) { try { const C = await Promise.race([lib.load(), new Promise((_, rj) => setTimeout(() => rj(new Error('zaman')), 8000))]); if (Array.isArray(C)) { const li = new Set(L.map(x => x.id)), ci = new Set(C.map(x => x.id)), n0 = L.length; L = L.filter(x => !(BID.has(x.id) && !ci.has(x.id))); C.forEach(x => { if (!li.has(x.id) && !BID.has(x.id)) L.push(x); }); if (L.length !== n0 || C.some(x => !li.has(x.id) && !BID.has(x.id))) { try { localStorage.setItem(KL, JSON.stringify(L)); } catch (e) {} if (document.body.contains(box)) draw(); } } } catch (e) {} }
     await Promise.race([lib.save(L), new Promise((_, rj) => setTimeout(() => rj(new Error('zaman')), 20000))]);
+    BID = new Set(L.map(x => x.id));
     try { localStorage.removeItem(KP); } catch (e) {}
   };
   const form = b => {
@@ -310,10 +314,10 @@ function libInit(box, lib) {
     const C = Array.isArray(R) ? R : [];
     if (pend) { // gönderilemeyen değişiklik var: yereldeki liste buluta yazılır
       const ids = new Set(L.map(x => x.id)); C.forEach(x => { if (!ids.has(x.id)) L.push(x); });
-      draw(); save().then(() => okMsg('✅ Bekleyen kitabın öğretmenine gönderildi')).catch(() => {});
+      BID = new Set(C.map(x => x.id)); draw(); save().then(() => okMsg('✅ Bekleyen kitabın öğretmenine gönderildi')).catch(() => {});
       return;
     }
-    L = C; try { localStorage.setItem(KL, JSON.stringify(L)); } catch (e) {} draw(); // bulut esas: kayıt yoksa liste boş
+    L = C; BID = new Set(C.map(x => x.id)); try { localStorage.setItem(KL, JSON.stringify(L)); } catch (e) {} draw(); // bulut esas: kayıt yoksa liste boş
   }).catch(() => {});
 }
 
@@ -671,7 +675,14 @@ export function cpInit(box, cp, veli, io, meta) {
   let sv = { st: S.sent && S.sent >= (S.at || 0) ? 'ok' : (S.at ? 'wait' : ''), t: S.sent || 0, er: '' }, rt = 0;
   const svTx = () => veli ? '👀 Veli görünümü · görevleri öğrenci kendi girişiyle işaretler' : !io ? '' : sv.st === 'ok' ? '✓ Kaydedildi · öğretmenine gönderildi ' + new Date(sv.t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : sv.st === 'wait' ? '⏳ Kaydediliyor…' : sv.st === 'err' ? (sv.er === 'perm' ? '⚠️ Bu telefona kaydedildi ama öğretmenine gönderilemedi (izin). Öğretmenine haber ver.' : '⚠️ Bu telefona kaydedildi; internet gelince öğretmenine gönderilecek.') : 'Girdiğin sayılar otomatik kaydedilir.';
   const svUpd = () => { const e = box.querySelector('.pp-cpsv'); if (e) { e.textContent = svTx(); e.className = 'pp-cpsv ' + (veli ? 'v' : sv.st); } };
-  const send = async () => { clearTimeout(rt); if (!io) return; try { const v0 = S.ed ? { id: S.id, m: S.m, ed: S.ed } : { id: S.id, m: S.m }, rq0 = RQC ? RQC.rq() : rqLoad(); if (rq0) v0.rq = rq0; if (S.qx && Object.keys(S.qx).length) v0.qx = S.qx; v0.ts = +cp.ts || 0; await io.save(v0); S.sent = Date.now(); sv = { st: 'ok', t: S.sent, er: '' };
+  /* Aynı öğrenci iki cihaz kullanırsa (telefon + tablet) biri diğerinin işaretlerini ezmesin: gönderimden önce sunucudaki son hâl okunur ve
+     görev görev birleştirilir (S.b = bu cihazın bildiği son sunucu hâli; bu cihazda değişmeyen görevde sunucudaki geçerlidir). */
+  const cl = x => JSON.parse(JSON.stringify(x || {})), eqm = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
+  const mrg = (r, open) => { const R = cl(r.m), L = S.m || {}; if (cp.m0) Object.keys(cp.m0).forEach(k => { if (R[k] === undefined || cpKp(cp, k)) R[k] = cp.m0[k]; });
+    let o; if (S.b) { o = {}; Object.keys(Object.assign({}, L, R)).forEach(k => { const v = eqm(L[k], S.b[k]) ? R[k] : L[k]; if (v !== undefined) o[k] = v; }); }
+    else if (!S.at || (r.at || 0) > (S.sent || S.at) + 5000) o = R; else { o = L; if (!open) Object.keys(R).forEach(k => { if (o[k] === undefined) o[k] = R[k]; }); }
+    const ch = !eqm(o, L); S.m = o; S.b = R; return ch; };
+  const send = async () => { clearTimeout(rt); if (!io) return; try { let mch = false; try { const r0 = await io.load(); if (r0 && r0.id === S.id && r0.m) mch = mrg(r0, false); } catch (e) { console.warn('plan birleştirme', e); } const sentM = cl(S.m); const v0 = S.ed ? { id: S.id, m: S.m, ed: S.ed } : { id: S.id, m: S.m }, rq0 = RQC ? RQC.rq() : rqLoad(); if (rq0) v0.rq = rq0; if (S.qx && Object.keys(S.qx).length) v0.qx = S.qx; v0.ts = +cp.ts || 0; await io.save(v0); S.sent = Date.now(); S.b = sentM; sv = { st: 'ok', t: S.sent, er: '' }; if (mch) { const ae = document.activeElement; if (!ED && !OZ && !(ae && box.contains(ae) && ae.matches('input,textarea'))) draw(); }
       try { const cur = JSON.parse(localStorage.getItem(cpKey(cp)) || 'null'); if (!cur || !(cur.at > S.at)) localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} }
     catch (e) { console.warn('plan kaydı', e); sv = { st: 'err', t: 0, er: e && /permission|izin/i.test(String(e.code || e.message)) ? 'perm' : 'net' }; rt = setTimeout(send, 30000); }
     svUpd(); };
@@ -788,9 +799,15 @@ export function cpInit(box, cp, veli, io, meta) {
   box.addEventListener('change', ev => { const i = ev.target.closest('[data-cp="ozq"],[data-cp="ozd"],[data-cp="ozt"]'); if (!i || !OZ) return; const k = i.dataset.k, f = { ozq: 'q', ozd: 'd', ozt: 'tp' }[i.dataset.cp]; ozSet(k, f, i.value); draw(); const n = box.querySelector('[data-cp="' + i.dataset.cp + '"][data-k="' + k + '"]'); if (n) n.focus(); });
   box.oninput = ev => { const i = ev.target.closest('[data-cp="n"]'); if (!i || veli || cpKp(cp, i.dataset.k) || cpLk(cp, i.dataset.k)) return; const k = i.dataset.k, z = i.dataset.z, m = S.m[k] = S.m[k] || {}, v = i.value.trim(); if (v === '') delete m[z]; else m[z] = Math.max(0, Math.min(999, parseInt(v, 10) || 0)); if (!Object.keys(m).length) delete S.m[k]; persist(); upd(k); };
   draw();
-  if (io && !veli) io.load().then(r => { if (r && r.id === S.id && r.qx && typeof r.qx === 'object' && !(S.qx && Object.keys(S.qx).length) && !OZ) { S.qx = r.qx; cpQx(cp, S.qx); try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} draw(); }
-    if (r && r.m && r.id === S.id && cp.m0) Object.keys(cp.m0).forEach(k => { if (r.m[k] === undefined || cpKp(cp, k)) r.m[k] = cp.m0[k]; }); if (r && RQC && RQC.fromServer(r.rq) && !RQC.open() && !ED) draw(); const typing = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches('input,textarea'); if (r && r.id === S.id && r.m && !typing && (!S.at || (r.at || 0) > (S.sent || S.at) + 5000)) { S.m = r.m; if (r.ed && r.ed.at && !(cp.edr && cp.edr.at >= r.ed.at)) S.ed = r.ed; else delete S.ed; try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} if (!ED) draw(); } }).catch(() => {});
+  const pull = () => io.load().then(r => { if (!box.isConnected) return; if (r && r.id === S.id && r.qx && typeof r.qx === 'object' && !(S.qx && Object.keys(S.qx).length) && !OZ) { S.qx = r.qx; cpQx(cp, S.qx); try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} draw(); }
+    if (r && RQC && RQC.fromServer(r.rq) && !RQC.open() && !ED) draw(); const typing = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches('input,textarea');
+    if (r && r.id === S.id && r.m && !typing) { const srvNew = !S.at || (r.at || 0) > (S.sent || S.at) + 5000, ch = mrg(r, true); if (srvNew) { if (r.ed && r.ed.at && !(cp.edr && cp.edr.at >= r.ed.at)) S.ed = r.ed; else delete S.ed; } try { localStorage.setItem(cpKey(cp), JSON.stringify(S)); } catch (e) {} if ((ch || srvNew) && !ED && !OZ) draw(); } }).catch(() => {});
+  if (io && !veli) { pull(); CP_PULL = pull; }
 }
+/* uygulamaya geri dönünce (başka cihazda işaretlenenler gelsin) program yeniden okunur */
+let CP_PULL = null, CP_PULLT = 0;
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && CP_PULL && Date.now() - CP_PULLT > 15000) { CP_PULLT = Date.now(); try { CP_PULL(); } catch (e) {} } });
+
 const CPCSS = `#spP .pp-pkw .pkwh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}#spP .pp-pkw .pkwh b{font-size:15.5px;font-weight:800}#spP .pp-pkw .pkwh span{font-size:13.5px;font-weight:700;color:#8A5A00}#spP .pp-pkw .pkwb{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:86px;align-items:end;margin-top:6px}#spP .pp-pkw .pkwb>div{display:flex;flex-direction:column;align-items:center;gap:3px}#spP .pp-pkw .pkwb em{font-style:normal;font-size:11px;font-weight:700;color:#6B6455;line-height:1}#spP .pp-pkw .pkwb i{width:100%;max-width:28px;border-radius:7px;background:#F3DFA8}#spP .pp-pkw .pkwb small{font-size:12px;font-weight:700;color:#7D786E}#spP .pp-pkw .pkwb .td i{background:linear-gradient(180deg,#FFD84D,#F5A524)}#spP .pp-pkw .pkws{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:10px}#spP .pp-pkw .pkws span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600}#spP .pp-pkw .pkws i{width:9px;height:9px;border-radius:50%}#spP .pp-pkw p{margin:9px 0 0;font-size:12.5px;font-weight:600;color:#7D786E}
 #spP .pp-cph{display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;border:0;font:inherit;color:inherit;background:linear-gradient(135deg,#F3ECFF,#FFF6D6)!important}#spP .pp-cpt{flex:1;min-width:0}#spP .pp-cpt b{display:block;font-weight:900;font-size:15.5px}#spP .pp-cpt small{display:block;font-weight:700;color:#62789B;font-size:12.5px;margin-top:2px}#spP .pp-cpgo{font-size:24px;color:#7A4FD0;font-weight:900}
 #spP .pp-cpr{--p:0;flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#7A4FD0 calc(var(--p)*1%),#E7E0F5 0)}#spP .pp-cpr b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;font-size:12px;font-weight:900;color:#25406B}#spP .pp-cpr.big{width:64px;height:64px}#spP .pp-cpr.big b{width:50px;height:50px;font-size:14px}

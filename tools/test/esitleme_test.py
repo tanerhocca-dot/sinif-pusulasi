@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Sınıf Pusulası · çoklu cihaz eşitleme testi (sahte bulut; gerçek hesaba dokunmaz).
+İki ayrı tarayıcı bağlamı = iki cihaz. Bulut, bu betiğin belleğindeki bir sözlüktür.
+Kullanım:  python3 tools/test/esitleme_test.py   (depo kökünden)"""
+import asyncio, http.server, os, socketserver, sys, threading, json
+from playwright.async_api import async_playwright
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+TMP = os.path.join(ROOT, '_test_sync.html')
+s = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+hook = 'load().then(function(){window.SPIntroDone'
+assert hook in s
+open(TMP, 'w', encoding='utf-8').write(s.replace(hook, 'window.__ev=function(s){return eval(s)};if(window.__fake)window.claude=window.__fake;' + hook, 1))
+
+SRV = {}      # 'koleksiyon/belge' -> dict
+CFG = {'delay': 0, 'down': False}
+
+FAKE = r'''(function(){
+  window.__fake={use:async function(n){
+    if(n==='user')return {id:async function(){return 'u1'}};
+    if(n==='downloads')return {save:async function(){}};
+    if(n!=='db')return null;
+    return {collection:function(path){return {
+      doc:function(id){var k=path+'/'+id;return {
+        get:async function(){var r=JSON.parse(await window.srvGet(k));if(r&&r.__err)throw new Error('unavailable');return {id:id,exists:r!==null,data:function(){return r}}},
+        set:async function(o){var r=await window.srvSet(k,JSON.stringify(o));if(r==='err')throw new Error('unavailable')},
+        delete:async function(){await window.srvSet(k,'null')}}},
+      get:async function(){return {docs:[]}}}}}}};
+})();'''
+
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def __init__(self, *a, **k): super().__init__(*a, directory=ROOT, **k)
+
+async def srv_get(k):
+    if CFG['down']: return json.dumps({'__err': 1})
+    if CFG['delay']: await asyncio.sleep(CFG['delay'])
+    return json.dumps(SRV.get(k))
+async def srv_set(k, v):
+    if CFG['down']: return 'err'
+    if CFG['delay']: await asyncio.sleep(CFG['delay'])
+    v = json.loads(v)
+    if v is None: SRV.pop(k, None)
+    else: SRV[k] = v
+    return 'ok'
+
+async def device(br, port, block_ls=False):
+    ctx = await br.new_context(viewport={'width': 1100, 'height': 900}, service_workers='block')
+    await ctx.expose_function('srvGet', srv_get); await ctx.expose_function('srvSet', srv_set)
+    await ctx.add_init_script(FAKE)
+    if block_ls:  # iPhone/iPad: localStorage dolu → ana veri yazılamaz
+        await ctx.add_init_script("(function(){var o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='ogrenci-takip-v1'){var e=new Error('QuotaExceededError');e.name='QuotaExceededError';throw e}return o.apply(this,arguments)}})();")
+    pg = await ctx.new_page()
+    await pg.route('**/*', lambda r: r.abort() if ('googleapis' in r.request.url or 'gstatic' in r.request.url or 'firebase' in r.request.url) and 'localhost' not in r.request.url else r.continue_())
+    await pg.goto(f'http://localhost:{port}/_test_sync.html?nointro'); await pg.wait_for_timeout(3500)
+    return ctx, pg
+
+async def ev(pg, code): return await pg.evaluate('(c)=>__ev(c)', code)
+NAMES = "JSON.stringify(S.classes.map(function(c){return c.name}).sort())"
+
+async def main():
+    httpd = socketserver.TCPServer(('127.0.0.1', 0), Q); port = httpd.server_address[1]
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    R = []
+    def ok(n, c, info=''): R.append((n, bool(c), str(info)))
+    try:
+        async with async_playwright() as p:
+            br = await p.chromium.launch()
+            cA, A = await device(br, port); cB, B = await device(br, port)
+            ok('iki cihaz buluta bağlandı', await ev(A, 'CLOUDOK&&!!ref') and await ev(B, 'CLOUDOK&&!!ref'))
+            # T1: iki cihaz ayrı sınıf ekler
+            await ev(A, "S.classes.push({id:'cA',name:'T-A',students:[]});save();1"); await A.wait_for_timeout(1500)
+            await ev(B, "S.classes.push({id:'cB',name:'T-B',students:[]});save();1"); await B.wait_for_timeout(1500)
+            await ev(A, "cloudFresh()"); await A.wait_for_timeout(300)
+            a = await ev(A, NAMES); b = await ev(B, NAMES)
+            ok('T1 iki cihazın eklediği sınıflar birleşir', 'T-A' in a and 'T-B' in a and 'T-A' in b and 'T-B' in b, a + ' / ' + b)
+            # T2: yazma sürerken yapılan değişiklik kaybolmaz (taban = yazılan veri)
+            CFG['delay'] = 0.5
+            await ev(A, "S.classes.push({id:'c1',name:'T-1',students:[]});save();1"); await A.wait_for_timeout(900)   # yazma yolda
+            await ev(A, "S.classes.push({id:'c2',name:'T-2',students:[]});save();1")                                  # yazma bitmeden yeni değişiklik
+            await A.wait_for_timeout(2500)
+            await ev(B, "S.classes.push({id:'c3',name:'T-3',students:[]});save();1"); await B.wait_for_timeout(4000)
+            await ev(A, "cloudFresh()"); await A.wait_for_timeout(1500); await A.wait_for_timeout(3000)
+            await ev(B, "cloudFresh()"); await B.wait_for_timeout(1500)
+            CFG['delay'] = 0
+            a = await ev(A, NAMES); b = await ev(B, NAMES)
+            ok('T2 yazma sırasında yapılan değişiklik korunur', all(x in a and x in b for x in ['T-1', 'T-2', 'T-3']), a + ' / ' + b)
+            # T3: silme diğer cihaza yansır, geri gelmez
+            await ev(A, "S.classes=S.classes.filter(function(c){return c.id!=='c1'});save();1"); await A.wait_for_timeout(1500)
+            await ev(B, "cloudFresh()"); await B.wait_for_timeout(500)
+            await ev(B, "S.classes.push({id:'c4',name:'T-4',students:[]});save();1"); await B.wait_for_timeout(1500)
+            await ev(A, "cloudFresh()"); await A.wait_for_timeout(500)
+            a = await ev(A, NAMES); b = await ev(B, NAMES)
+            ok('T3 silinen sınıf geri gelmez', 'T-1' not in a and 'T-1' not in b and 'T-4' in a, a + ' / ' + b)
+            # T4: bulut yokken yazma ertelenir, bağlantı gelince kendiliğinden gider
+            CFG['down'] = True
+            await ev(A, "S.classes.push({id:'c5',name:'T-5',students:[]});save();1"); await A.wait_for_timeout(2500)
+            CFG['down'] = False
+            await ev(A, "clearTimeout(CWRT);cloudWrite()"); await A.wait_for_timeout(1500)
+            await ev(B, "cloudFresh()"); await B.wait_for_timeout(500)
+            ok('T4 bağlantı gelince bekleyen kayıt gider', 'T-5' in await ev(B, NAMES))
+            # T5: cihazlar arası kilit
+            la = await ev(A, "devLease('t5',600000)"); lb = await ev(B, "devLease('t5',600000)")
+            ok('T5 kilidi yalnız bir cihaz alır', la is True and lb is False, f'{la}/{lb}')
+            await ev(A, "devRelease('t5');1"); await A.wait_for_timeout(300)
+            ok('T5 bırakılan kilidi diğer cihaz alır', await ev(B, "devLease('t5',600000)") is True)
+            # T6: arka plan işleri bulut birleşmeden çalışmaz
+            ok('T6 bgOk bulut hazırken açık', await ev(A, 'bgOk()') is True)
+            await cA.close(); await cB.close()
+            # T7: localStorage dolu (iPhone/iPad) + bulut yok: değişiklik IndexedDB'den geri gelir
+            cC, C = await device(br, port, block_ls=True)
+            CFG['down'] = True
+            await ev(C, "S.classes.push({id:'c7',name:'T-7',students:[]});save();1"); await C.wait_for_timeout(1200)
+            ls = await C.evaluate("(localStorage.getItem('ogrenci-takip-v1')||'').indexOf('T-7')>=0")
+            await C.reload(); await C.wait_for_timeout(9000)
+            c = await ev(C, NAMES)
+            ok('T7 localStorage yazılamasa da yerel kopya korunur', (not ls) and 'T-7' in c, c)
+            ok('T7 bulut yokken arka plan işleri kapalı', await ev(C, 'bgOk()') is False)
+            CFG['down'] = False
+            await ev(C, "cloudPull()"); await C.wait_for_timeout(2500)
+            await ev(C, "save();1"); await C.wait_for_timeout(2000)
+            main_doc = SRV.get('data/users/u1/main') or {}
+            ok('T7 bağlantı gelince buluta yazılır', 'T-7' in (main_doc.get('data') or ''), list(main_doc.keys()))
+            await br.close()
+    finally:
+        httpd.shutdown()
+        try: os.remove(TMP)
+        except OSError: pass
+    bad = [r for r in R if not r[1]]
+    for n, c, i in R: print(('✓ ' if c else '✗ ') + n + ('' if c else '  → ' + i[:300]))
+    print(f'\n{len(R) - len(bad)}/{len(R)} geçti'); sys.exit(1 if bad else 0)
+
+asyncio.run(main())

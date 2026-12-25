@@ -19,7 +19,9 @@ const isAdmin = u => !!(u && ADMINS.length && ADMINS.includes(String(u.email || 
 const SKIP = 'sp-local-only';
 const ACCT = 'sp-acct';
 const APPKEYS = ['ogrenci-takip-v1', 'ogrenci-takip-foto', 'sp-moo', 'sp-sim', 'sp-tour-seen', 'sp-base', 'sp-supimg', 'sp-supvid', 'sp-ok', SKIP];
-function wipeLocal() { try { APPKEYS.forEach(k => localStorage.removeItem(k)); } catch (e) {} }
+function wipeLocal() { window.SP_WIPED = Date.now(); try { APPKEYS.concat(['sp-lst']).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  /* yerel kopyanın IndexedDB'deki eşi de silinir (başka hesap aynı cihazda açılırsa eski veri görünmesin) */
+  try { const q = indexedDB.open('sp-sync', 1); q.onupgradeneeded = () => { q.result.createObjectStore('kv'); }; q.onsuccess = () => { try { const tx = q.result.transaction('kv', 'readwrite'); tx.objectStore('kv').delete('state'); tx.objectStore('kv').delete('base'); } catch (e) {} }; } catch (e) {} }
 // Hesapla giriş yapılmamış (misafir/tanıtım) kullanımda her açılış sıfırdan başlar
 if (CFG) { try { if (!localStorage.getItem(ACCT)) wipeLocal(); } catch (e) {} }
 const PS = CFG ? portalSession() : null; // veli/öğrenci oturumu
@@ -313,6 +315,7 @@ async function adminShop(o, tab) {
 
 // ---- db adaptörü (claude.ai db arayüzünün kullanılan kısmı) ----
 function wrapSnap(s) { return { id: s.id, exists: s.exists(), data: () => s.data() }; }
+const PCACHE_V = {}, LEGDEL = {};
 const dbAdapter = {
   collection(path) {
     const c = collection(fs, path);
@@ -332,9 +335,11 @@ const dbAdapter = {
               try {
                 const s = wrapSnap(await gd(r)), d = s.exists ? s.data() : null;
                 if (!d || !d.parts) return s;
+                /* aynı sürüm (v) az önce okundu/yazıldıysa parçalar yeniden indirilmez: her kayıtta ~1,5 MB okuma yerine tek küçük belge */
+                const ck = path + '/' + id; if (d.v && PCACHE_V[ck] && PCACHE_V[ck].v === d.v) { const t0 = PCACHE_V[ck].txt; return { id: s.id, exists: true, data: () => ({ data: t0 }) }; }
                 let txt = '', miss = false;
                 for (let i = 0; i < d.parts; i++) { const p = await gd(doc(fs, path, id + '__' + (d.v ? d.v + '_' : '') + i)); if (!p.exists()) { miss = true; break; } txt += p.data().t || ''; }
-                if (!miss) { try { JSON.parse(txt); return { id: s.id, exists: true, data: () => ({ data: txt }) }; } catch (e) { last = 'parca-json'; } } else last = 'parca-eksik';
+                if (!miss) { try { JSON.parse(txt); if (d.v) PCACHE_V[ck] = { v: d.v, txt }; return { id: s.id, exists: true, data: () => ({ data: txt }) }; } catch (e) { last = 'parca-json'; } } else last = 'parca-eksik';
               } catch (e) { fsDead(e); last = (e && (e.code || e.message)) || String(e); }
               await new Promise(z => setTimeout(z, 700 * (tr + 1)));
             }
@@ -344,9 +349,11 @@ const dbAdapter = {
             if (o && typeof o.data === 'string' && o.data.length > PART) {
               let old = null; try { const c = await getDoc(r); old = c.exists() ? c.data() : null; } catch (e) {}
               const n = Math.ceil(o.data.length / PART), v = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), b = writeBatch(fs);
-              for (let i = 0; i < n; i++) { const t = o.data.slice(i * PART, (i + 1) * PART); b.set(doc(fs, path, id + '__' + v + '_' + i), { t }); b.set(doc(fs, path, id + '__' + i), { t }); }
+              for (let i = 0; i < n; i++) { const t = o.data.slice(i * PART, (i + 1) * PART); b.set(doc(fs, path, id + '__' + v + '_' + i), { t }); }
               b.set(r, { parts: n, v, at: Date.now() });
-              await b.commit();
+              await b.commit(); PCACHE_V[path + '/' + id] = { v, txt: o.data };
+              /* eski adlı parçalar (id__<i>) artık yazılmaz (her kayıtta yükleme yarıya iner); kalanlar bir kez silinir ki sürümsüz çok eski bir uygulama bayat veriyi okuyup üstüne yazamasın */
+              if (!LEGDEL[path + '/' + id]) { LEGDEL[path + '/' + id] = 1; setTimeout(() => { for (let i = 0; i < 12; i++) deleteDoc(doc(fs, path, id + '__' + i)).catch(() => {}); }, 5000); }
               if (old && old.v && old.v !== v) setTimeout(() => { for (let i = 0; i < (old.parts || 0); i++) deleteDoc(doc(fs, path, id + '__' + old.v + '_' + i)).catch(() => {}); }, 90000);
               return;
             }
@@ -768,6 +775,8 @@ if (PS) {
   const start = () => { setTimeout(() => { try { if (window.SPPush) SPPush.refresh({ pid: PS.id, role: PS.role || 'v' }); } catch (e) {} }, 4000); try { const c = JSON.parse(localStorage.getItem(PCACHE) || 'null'); if (c) show(c); } catch (e) {} refresh(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+  let pAct = Date.now(); ['pointerdown', 'keydown', 'touchstart', 'input'].forEach(k => document.addEventListener(k, () => { pAct = Date.now(); }, { passive: true, capture: true }));
+  setInterval(() => { const a = document.activeElement; if (document.visibilityState !== 'visible' || Date.now() - pAct < 45000 || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector('#ppCm,.lbo,#gpB') || document.fullscreenElement) return; refresh(); }, 150000);
 }
 
 // ---- çevrimdışı çalışma (service worker) ----
