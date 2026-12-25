@@ -1409,7 +1409,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="push.js?v=20261221a"></script>
 <script src="oyun.js?v=20261210b"></script>
 <script src="kutup/tema.js?v=20261223a"></script>
-<script src="cloud.js?v=20261225e"></script>
+<script src="cloud.js?v=20261225f"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -10905,27 +10905,34 @@ function pkScene(v){var x=pkSplitT(PKT.P);kuScene(v,x.P,{});pkTeachLay(v.querySe
 /* ---- açma/kapama ve zamanlayıcı: oda j.op={m:'on'|'off'|'auto',d:[1-7],w:[['HH:MM','HH:MM']]} (İstanbul saati) ---- */
 function pkOpenSt(op,now){now=now||Date.now();var L=new Date(now+3*3600e3),dw=(L.getUTCDay()+6)%7+1,mn=L.getUTCHours()*60+L.getUTCMinutes(),hm=function(s){var p=String(s||'').split(':');return (+p[0]||0)*60+(+p[1]||0)},f=function(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')},DN=['','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
   if(!op||!op.m||op.m==='on')return {o:1,t:''};if(op.m==='off')return {o:0,t:'Öğretmen salonu kapattı'};
-  var W=(op.w||[]).map(function(x){return [hm(x[0]),hm(x[1])]}).filter(function(x){return x[1]>x[0]}),D=op.d||[];
-  if(D.indexOf(dw)>=0)for(var i=0;i<W.length;i++)if(mn>=W[i][0]&&mn<W[i][1])return {o:1,t:'Kapanış '+f(W[i][1])};
-  for(var k=0;k<8;k++){var dd=(dw-1+k)%7+1;if(D.indexOf(dd)<0)continue;var st=W.map(function(x){return x[0]}).filter(function(s){return k>0||s>mn}).sort(function(a,b){return a-b})[0];if(st!=null)return {o:0,t:'Açılış: '+(k===0?'bugün':k===1?'yarın':DN[dd])+' '+f(st)}}
+  /* op.s: birbirinden bağımsız zamanlayıcılar [{d:[günler],w:[[baş,bit]]}]; eski kayıtta yalnız op.d + op.w */
+  var SS=op.s&&op.s.length?op.s:[{d:op.d,w:op.w}],G=function(dd){var a=[];SS.forEach(function(s){if((s.d||[]).indexOf(dd)>=0)(s.w||[]).forEach(function(x){var b=hm(x[0]),e=hm(x[1]);if(e>b)a.push([b,e])})});a.sort(function(x,y){return x[0]-y[0]});var r=[];a.forEach(function(x){var l=r[r.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else r.push(x)});return r},T=G(dw);
+  for(var i=0;i<T.length;i++)if(mn>=T[i][0]&&mn<T[i][1])return {o:1,t:'Kapanış '+f(T[i][1])};
+  for(var k=0;k<8;k++){var dd=(dw-1+k)%7+1,st=G(dd).map(function(x){return x[0]}).filter(function(s){return k>0||s>mn})[0];if(st!=null)return {o:0,t:'Açılış: '+(k===0?'bugün':k===1?'yarın':DN[dd])+' '+f(st)}}
   return {o:0,t:'Açılış saati belirlenmedi'}}
 var PK_DN=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 function pkOp(){return (PKT.room&&PKT.room.op)||pkS().op||{m:'on'}}
-function pkOpDraft(){if(!UI.pkOp){var o=pkOp();UI.pkOp={d:(o.d&&o.d.length?o.d:[1,2,3,4,5]).slice(),w:(o.w&&o.w.length?o.w:[['15:00','18:00']]).map(function(x){return x.slice()})}}return UI.pkOp}
+/* taslak: UI.pkOp=[{d,w}]; kaydedilmemiş değişiklik (UI.pkOpDy) yoksa her çizimde kayıtlı halinden yenilenir */
+function pkOpDraft(){if(!UI.pkOp||!UI.pkOpDy){var o=pkOp(),L=o.s&&o.s.length?o.s:o.d&&o.d.length&&o.w&&o.w.length?[{d:o.d,w:o.w}]:[{d:[1,2,3,4,5],w:[['17:00','21:00']]}];UI.pkOp=JSON.parse(JSON.stringify(L.map(function(x){return {d:x.d||[],w:x.w||[]}})))}return UI.pkOp}
+/* haftanın özeti: hangi gün hangi saatlerde açık */
+function pkOpWk(L){return '<b>Haftalık görünüm</b>'+PK_DN.map(function(n,i){var a=[];L.forEach(function(s){if(s.d.indexOf(i+1)>=0)s.w.forEach(function(w){if(w[1]>w[0])a.push(w[0]+'–'+w[1])})});a.sort();a=a.filter(function(x,j){return a.indexOf(x)===j});return '<div class="'+(a.length?'':'no')+'"><i>'+n+'</i><span>'+(a.length?a.map(esc).join(' · '):'Kapalı')+'</span></div>'}).join('')}
+function pkOpEr(L){return L.some(function(s){return s.w.some(function(w){return w[0]&&w[0]<'17:00'&&w[1]>w[0]})})?'<p class="pkOpU">⚠️ 17.00’den önceki sürede salon açılır ama giriş-çıkış kaydı ve 25 dakika puanı sayılmaz.</p>':''}
 function pkOpHtml(){var o=pkOp(),st=pkOpenSt(o),m=o.m||'on',ed=UI.pkOpE||m==='auto',D=pkOpDraft();
   return '<div class="pkSt '+(st.o?'on':'off')+'"><i></i><b>'+(st.o?'Salon açık':'Salon kapalı')+'</b>'+(st.t?'<small>'+esc(st.t)+'</small>':'')+'</div>'+
    '<div class="pkSeg">'+[['on','Açık'],['off','Kapalı'],['auto','⏱ Zamanlayıcı']].map(function(x){return '<button data-a="pkOpM" data-m="'+x[0]+'" class="'+((UI.pkOpE?'auto':m)===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'+
-   (ed?'<div class="pkOpE"><div class="pkDays">'+PK_DN.map(function(n,i){return '<button data-a="pkOpD" data-d="'+(i+1)+'" class="'+(D.d.indexOf(i+1)>=0?'on':'')+'">'+n+'</button>'}).join('')+'</div>'+
-     D.w.map(function(w,i){return '<div class="pkWin"><input type="time" data-pkw="'+i+'" data-f="0" value="'+esc(w[0])+'"><span>–</span><input type="time" data-pkw="'+i+'" data-f="1" value="'+esc(w[1])+'">'+(D.w.length>1?'<button data-a="pkOpX" data-i="'+i+'" title="Sil">✕</button>':'')+'</div>'}).join('')+
-     (D.w.length<4?'<button class="pkAdd" data-a="pkOpAdd">+ Saat aralığı ekle</button>':'')+
-     '<button class="btn y s" data-a="pkOpSave" style="width:100%;margin-top:8px">'+(m==='auto'?'Zamanlayıcıyı güncelle':'Zamanlayıcıyı başlat')+'</button><p>Salon seçtiğin günlerde bu saatlerde kendiliğinden açılır, saat bitince kapanır. Kapanınca içeridekiler salondan çıkarılır.</p></div>':
+   (ed?'<div class="pkOpE">'+D.map(function(s,z){return '<div class="pkZ"><div class="pkZh"><b>'+(D.length>1?(z+1)+'. zamanlayıcı':'Zamanlayıcı')+'</b>'+(D.length>1?'<button data-a="pkOpDel" data-z="'+z+'">Sil</button>':'')+'</div><div class="pkDays">'+PK_DN.map(function(n,i){return '<button data-a="pkOpD" data-z="'+z+'" data-d="'+(i+1)+'" class="'+(s.d.indexOf(i+1)>=0?'on':'')+'" aria-pressed="'+(s.d.indexOf(i+1)>=0)+'">'+n+'</button>'}).join('')+'</div>'+
+     s.w.map(function(w,i){return '<div class="pkWin"><input type="time" aria-label="Açılış" data-pkz="'+z+'" data-pkw="'+i+'" data-f="0" value="'+esc(w[0])+'"><span>–</span><input type="time" aria-label="Kapanış" data-pkz="'+z+'" data-pkw="'+i+'" data-f="1" value="'+esc(w[1])+'">'+(s.w.length>1?'<button data-a="pkOpX" data-z="'+z+'" data-i="'+i+'" title="Sil">✕</button>':'')+'</div>'}).join('')+
+     (s.w.length<4?'<button class="pkAdd" data-a="pkOpAdd" data-z="'+z+'">+ Bu günlere saat ekle</button>':'')+'</div>'}).join('')+
+     (D.length<7?'<button class="pkAdd pkNew" data-a="pkOpNew">+ Başka günler için yeni zamanlayıcı</button>':'')+
+     '<div class="pkWk" id="pkWk">'+pkOpWk(D)+'</div><div id="pkOpU">'+pkOpEr(D)+'</div>'+
+     '<button class="btn y s" data-a="pkOpSave" style="width:100%;margin-top:8px">'+(m==='auto'?'Kaydet':'Zamanlayıcıyı başlat')+'</button><p>Her zamanlayıcı kendi günlerinde çalışır, diğerlerini değiştirmez. Saat bitince salon kapanır, içeridekiler çıkarılır.</p></div>':
      '<p>'+(m==='off'?'Öğrenciler ve misafirler şu an giremez. İstediğin zaman Açık’a dokun.':'Öğrenciler istedikleri zaman girebilir. Saat belirlemek için Zamanlayıcı’ya dokun.')+'</p>')}
 /* salonun görünümü: mevsim tarihe göre kendiliğinden değişir; öğretmen elle de seçebilir (oda j.th) */
 function pkThH(){var th=(PKT.room||{}).th||'oto',A=(window.KUTEMA||{}).ad||{};return '<div class="pkTh"><b>🎨 Salonun görünümü</b><div>'+[['oto','Otomatik']].concat(Object.keys(A).map(function(k){return [k,A[k]]})).map(function(x){return '<button data-pkth="'+x[0]+'" class="'+(th===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div><p>'+(th==='oto'?'Mevsime göre kendiliğinden değişir'+(A[KUTEMA.mevsim()]?' · şimdi '+A[KUTEMA.mevsim()]:'')+'.':'Otomatik’e dokununca yeniden mevsime göre değişir.')+'</p></div>'}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-pkth]');if(!b||b.disabled)return;var th=b.dataset.pkth;b.disabled=true;pkFetch().then(function(){return pkRoomPut({th:th})}).then(function(){toast('🎨 Salonun görünümü değişti');renderView()}).catch(function(er){b.disabled=false;toast(kutErr(er))})});
-(function(){var s=document.createElement('style');s.textContent='.pkTh{margin-top:16px;padding-top:14px;border-top:1px solid var(--bd)}.pkTh b{display:block;font-size:14px;margin-bottom:8px}.pkTh>div{display:flex;flex-wrap:wrap;gap:6px}.pkTh button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--bd);background:#fff;border-radius:99px;padding:8px 12px;cursor:pointer;color:inherit}.pkTh button.on{background:linear-gradient(135deg,#FFE88A,#F5B82E);border-color:#F0C341;color:#3A2A00}';document.head.appendChild(s)})();
-async function pkOpSet(op){var k=pkS();await pkRoomPut({op:op});k.op=op;save();portalSoon();UI.pkOpE=0;if(!pkOpenSt(op).o){try{await pkFetch()}catch(e){}}}
-document.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.pkw!=null){var D=pkOpDraft(),w=D.w[+t.dataset.pkw];if(w)w[+t.dataset.f]=t.value}},true);
+(function(){var s=document.createElement('style');s.textContent='.pkZ{border:1.5px solid var(--bd);border-radius:16px;padding:10px 11px;margin-bottom:9px;background:#fff}.pkZh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.pkZh b{font-size:13.5px}.pkZh button{border:0;background:none;color:#B04A3F;font:inherit;font-size:13px;font-weight:700;padding:6px 4px;cursor:pointer}.pkOpE .pkNew{width:100%;padding:11px;text-align:center}.pkWk{background:#FBF8F1;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13px}.pkWk>b{display:block;margin-bottom:5px}.pkWk>div{display:flex;gap:10px;padding:3px 0}.pkWk i{font-style:normal;font-weight:700;width:36px;flex:none}.pkWk .no{color:#B04A3F}.pkTh{margin-top:16px;padding-top:14px;border-top:1px solid var(--bd)}.pkTh b{display:block;font-size:14px;margin-bottom:8px}.pkTh>div{display:flex;flex-wrap:wrap;gap:6px}.pkTh button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--bd);background:#fff;border-radius:99px;padding:8px 12px;cursor:pointer;color:inherit}.pkTh button.on{background:linear-gradient(135deg,#FFE88A,#F5B82E);border-color:#F0C341;color:#3A2A00}';document.head.appendChild(s)})();
+async function pkOpSet(op){var k=pkS();await pkRoomPut({op:op});k.op=op;save();portalSoon();UI.pkOpE=0;UI.pkOpDy=0;UI.pkOp=null;if(!pkOpenSt(op).o){try{await pkFetch()}catch(e){}}}
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.dataset&&t.dataset.pkw!=null){var D=pkOpDraft(),z=D[+t.dataset.pkz],w=z&&z.w[+t.dataset.pkw];if(w){w[+t.dataset.f]=t.value;UI.pkOpDy=1;var k=$('pkWk'),u=$('pkOpU');if(k)k.innerHTML=pkOpWk(D);if(u)u.innerHTML=pkOpEr(D)}}},true);
 var PKP={st:0};
 async function pkBeat(){var k=pkS();if(!k.room||!k.on||!pkOpenSt(pkOp()).o)return;if(!PKP.st)PKP.st=Date.now();var tok=await kutTok(),j={n:'Öğretmen',tv:PK_TAV.indexOf(k.tav)>=0?k.tav:'t0',st:PKP.st,du:0,mo:0,ds:'',kn:'',tt:0};
   await kuReq('PATCH','kroom/'+k.room+'/u/koc',kuFields({j:JSON.stringify(j),at:Date.now()}),tok);PKT.me=Object.assign({li:'koc',at:Date.now()},j)}
@@ -10984,14 +10991,18 @@ function pkOn(){return UI.tab==='pkut'&&document.querySelector('.pkW .pkSc')}
 function pkLoop(){if(PKT.tm)return;if(!PKT.ld)pkFetch().then(function(){if(pkOn())renderView()});if(Date.now()-PKT.ms>60000)pkMembers(false).catch(function(e){PKT.err=kutErr(e)});
   PKT.tm=setInterval(async function(){if(UI.tab!=='pkut'){clearInterval(PKT.tm);PKT.tm=0;return}PKT.tick++;var ae=document.activeElement;
     if(PKT.tick%20===0){await pkFetch();if(pkOn())pkSoft()}else{if(PKT.tick%8===0)pkTRot(true);if(pkOn())pkScene($('view'))}},1000)}
-document.addEventListener('click',function(e){var b=e.target.closest('[data-a^="pk"]');if(!b)return;var a=b.dataset.a;if(['pkOpen','pkAnn','pkCopy','pkWa','pkKick','pkSync','pkRx','pkTav','pkOpM','pkOpD','pkOpX','pkOpAdd','pkOpSave'].indexOf(a)<0)return;e.preventDefault();e.stopPropagation();
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a^="pk"]');if(!b)return;var a=b.dataset.a;if(['pkOpen','pkAnn','pkCopy','pkWa','pkKick','pkSync','pkRx','pkTav','pkOpM','pkOpD','pkOpX','pkOpAdd','pkOpNew','pkOpDel','pkOpSave'].indexOf(a)<0)return;e.preventDefault();e.stopPropagation();
   if(a==='pkOpen')return pkOpenRoom();
   if(a==='pkOpM'){var mm=b.dataset.m;if(mm==='auto'){UI.pkOpE=1;renderView();return}pkOpSet({m:mm}).then(function(){toast(mm==='on'?'🟢 Kütüphane açıldı':'🔴 Kütüphane kapatıldı · içeridekiler çıkarılacak');renderView()}).catch(function(er){toast(kutErr(er))});return}
-  if(a==='pkOpD'){var D=pkOpDraft(),dd=+b.dataset.d,ix=D.d.indexOf(dd);if(ix>=0)D.d.splice(ix,1);else{D.d.push(dd);D.d.sort()}renderView();return}
-  if(a==='pkOpX'){pkOpDraft().w.splice(+b.dataset.i,1);renderView();return}
-  if(a==='pkOpAdd'){pkOpDraft().w.push(['19:00','21:00']);renderView();return}
-  if(a==='pkOpSave'){var D2=pkOpDraft(),W=D2.w.filter(function(w){return /^\d\d:\d\d$/.test(w[0])&&/^\d\d:\d\d$/.test(w[1])&&w[1]>w[0]});if(!D2.d.length){toast('En az bir gün seç');return}if(!W.length){toast('Bitiş saati başlangıçtan sonra olmalı');return}
-    var op={m:'auto',d:D2.d.slice(),w:W.map(function(w){return w.slice()})},s2=pkOpenSt(op);pkOpSet(op).then(function(){toast('⏱ Zamanlayıcı kuruldu · '+(s2.o?'salon şu an açık':s2.t));renderView()}).catch(function(er){toast(kutErr(er))});return}
+  if(a==='pkOpD'||a==='pkOpX'||a==='pkOpAdd'||a==='pkOpNew'||a==='pkOpDel'){var D=pkOpDraft(),zi=+b.dataset.z||0,Z=D[zi];UI.pkOpDy=1;
+    if(a==='pkOpD'&&Z){var dd=+b.dataset.d,ix=Z.d.indexOf(dd);if(ix>=0)Z.d.splice(ix,1);else{Z.d.push(dd);Z.d.sort()}}
+    else if(a==='pkOpX'&&Z)Z.w.splice(+b.dataset.i,1);else if(a==='pkOpAdd'&&Z)Z.w.push(['19:00','21:00']);else if(a==='pkOpDel')D.splice(zi,1);
+    else if(a==='pkOpNew'){var us=[];D.forEach(function(x){us=us.concat(x.d)});D.push({d:[1,2,3,4,5,6,7].filter(function(n){return us.indexOf(n)<0}),w:[['17:00','21:00']]})}
+    renderView();return}
+  if(a==='pkOpSave'){var D2=pkOpDraft(),ok=/^\d\d:\d\d$/,er='';D2.forEach(function(z,i){var nm=D2.length>1?(i+1)+'. zamanlayıcı: ':'';if(!z.d.length)er=er||nm+'en az bir gün seç';else if(!z.w.length||z.w.some(function(w){return !ok.test(w[0])||!ok.test(w[1])||w[1]<=w[0]}))er=er||nm+'bitiş saati başlangıçtan sonra olmalı'});if(er){toast(er);return}
+    /* d ve w: bütün zamanlayıcıların birleşimi; yalnız eski sürümde kalmış sayfa/sunucu okur (erken kapatmasın diye geniş tutulur) */
+    var ud=[],uw=[];D2.forEach(function(z){z.d.forEach(function(x){if(ud.indexOf(x)<0)ud.push(x)});z.w.forEach(function(w){if(!uw.some(function(y){return y[0]===w[0]&&y[1]===w[1]}))uw.push(w.slice())})});ud.sort();
+    var op={m:'auto',s:JSON.parse(JSON.stringify(D2)),d:ud,w:uw},s2=pkOpenSt(op);pkOpSet(op).then(function(){toast('⏱ Zamanlayıcı kuruldu · '+(s2.o?'salon şu an açık':s2.t));renderView()}).catch(function(er){toast(kutErr(er))});return}
   if(a==='pkRx'){b.classList.add('sent');try{window.SPHaptic&&SPHaptic(10)}catch(x){}pkRx(b.dataset.li,b.dataset.k).then(function(){toast('Gönderildi '+b.textContent)}).catch(function(er){b.classList.remove('sent');toast(kutErr(er))});return}
   if(a==='pkTav'){var k2=pkS();k2.tav=b.dataset.t;save();if(k2.on)pkBeat().then(function(){pkTRot(false);renderView()}).catch(function(){});else renderView();return}
   if(a==='pkAnn'){var t=(($('pkAnn')||{}).value||'').trim();if(!t){toast('Önce duyuruyu yaz');return}pkRoomPut({ann:{t:t.slice(0,140),at:Date.now()}}).then(function(){toast('📣 Duyuru gönderildi');renderView()}).catch(function(er){toast(kutErr(er))});return}

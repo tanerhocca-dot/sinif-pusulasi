@@ -655,9 +655,10 @@ function pkRid(n){var a='abcdefghijkmnpqrstuvwxyz23456789',s='',r=crypto.getRand
 function pkBack(){if(Q.b){location.href=Q.b;return}if(history.length>1)history.back();else location.href='./'}
 function pkOpenSt(op,now){now=now||Date.now();var L=new Date(now+3*3600e3),dw=(L.getUTCDay()+6)%7+1,mn=L.getUTCHours()*60+L.getUTCMinutes(),hm=function(s){var p=String(s||'').split(':');return (+p[0]||0)*60+(+p[1]||0)},f=function(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')},DN=['','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
   if(!op||!op.m||op.m==='on')return {o:1,t:''};if(op.m==='off')return {o:0,t:'Öğretmen salonu kapattı'};
-  var W=(op.w||[]).map(function(x){return [hm(x[0]),hm(x[1])]}).filter(function(x){return x[1]>x[0]}),D=op.d||[];
-  if(D.indexOf(dw)>=0)for(var i=0;i<W.length;i++)if(mn>=W[i][0]&&mn<W[i][1])return {o:1,t:'Kapanış '+f(W[i][1])};
-  for(var k=0;k<8;k++){var dd=(dw-1+k)%7+1;if(D.indexOf(dd)<0)continue;var st=W.map(function(x){return x[0]}).filter(function(s){return k>0||s>mn}).sort(function(a,b){return a-b})[0];if(st!=null)return {o:0,t:'Açılış: '+(k===0?'bugün':k===1?'yarın':DN[dd])+' '+f(st)}}
+  /* op.s: birbirinden bağımsız zamanlayıcılar [{d:[günler],w:[[baş,bit]]}]; eski kayıtta yalnız op.d + op.w */
+  var SS=op.s&&op.s.length?op.s:[{d:op.d,w:op.w}],G=function(dd){var a=[];SS.forEach(function(s){if((s.d||[]).indexOf(dd)>=0)(s.w||[]).forEach(function(x){var b=hm(x[0]),e=hm(x[1]);if(e>b)a.push([b,e])})});a.sort(function(x,y){return x[0]-y[0]});var r=[];a.forEach(function(x){var l=r[r.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else r.push(x)});return r},T=G(dw);
+  for(var i=0;i<T.length;i++)if(mn>=T[i][0]&&mn<T[i][1])return {o:1,t:'Kapanış '+f(T[i][1])};
+  for(var k=0;k<8;k++){var dd=(dw-1+k)%7+1,st=G(dd).map(function(x){return x[0]}).filter(function(s){return k>0||s>mn})[0];if(st!=null)return {o:0,t:'Açılış: '+(k===0?'bugün':k===1?'yarın':DN[dd])+' '+f(st)}}
   return {o:0,t:'Açılış saati belirlenmedi'}}
 function pkRoomOp(R){try{return JSON.parse(R&&R.j||'{}').op||null}catch(e){return null}}
 var PKN=null,PKR=null;
