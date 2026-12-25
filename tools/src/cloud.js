@@ -45,13 +45,14 @@ if (CFG) {
     try { auth.languageCode = 'tr'; } catch (e) {}
     /* iPad/iPhone Safari'de Firestore'un yerel veritabanı (IndexedDB) bazen çöker ve sayfa yenilenene kadar hiçbir kayıt gitmez.
        Bu cihazda bir kez olduysa 30 gün bellek içi önbellekle çalışılır (veriler zaten uygulamanın kendi yerel kaydında). */
-    let mem = 0; try { mem = +localStorage.getItem('sp-fsmem') || 0; } catch (e) {}
-    try {
-      if (Date.now() - mem < 30 * 864e5) fs = initializeFirestore(app, {});
-      else fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-    } catch (e) {
-      fs = initializeFirestore(app, {});
-    }
+    /* Firestore yalnız bellek içi önbellekle çalışır (kalıcı yerel veritabanı YOK). Kalıcı önbellekte iki ciddi sorun vardı:
+       1) İnternet yokken yapılan yazma cihazda kuyruğa giriyor, günler sonra uygulama açılınca buluttaki daha yeni verinin (başka cihazın
+          kaydı, yeni öğrenci sayfası, öğrencinin işaretleri) üstüne eski hâliyle yazılıyordu.
+       2) Sunucuya ulaşılamayınca okuma önbellekten "bulut verisi" diye dönüyor, eşitleme bayat veriyle yapılıyordu.
+       Veriler zaten uygulamanın kendi yerel kaydında (localStorage + IndexedDB) durur; çevrimdışı çalışma bundan etkilenmez. */
+    fs = initializeFirestore(app, {});
+    /* eski kalıcı önbellek (ve içindeki bekleyen eski yazmalar) silinir: bir daha gönderilmez, cihazda yer açılır */
+    setTimeout(() => { try { if (indexedDB.databases) indexedDB.databases().then(L => L.forEach(d => { if (d && d.name && /^firestore\//.test(d.name)) indexedDB.deleteDatabase(d.name); })).catch(() => {}); } catch (e) {} }, 15000);
     onAuthStateChanged(auth, u => {
       curUser = u;
       try {
@@ -316,6 +317,8 @@ async function adminShop(o, tab) {
 // ---- db adaptörü (claude.ai db arayüzünün kullanılan kısmı) ----
 function wrapSnap(s) { return { id: s.id, exists: s.exists(), data: () => s.data() }; }
 const PCACHE_V = {}, LEGDEL = {};
+/* İnternet yokken Firestore yazması hiç sonuçlanmaz (ne başarı ne hata); bekleyen iş sonsuza dek kilitlenmesin diye süre sınırı */
+const tmo = (p, ms) => Promise.race([p, new Promise((_, rj) => setTimeout(() => { const e = new Error('zaman-asimi'); e.code = 'zaman-asimi'; rj(e); }, ms))]);
 const dbAdapter = {
   collection(path) {
     const c = collection(fs, path);
@@ -329,7 +332,7 @@ const dbAdapter = {
           // parçaları asla karışmaz. Eski uygulamalar için eski adlı parçalar (id__<i>) da aynı yazımda güncellenir.
           get: () => dg(async () => {
             // Önce sunucudan oku; olmazsa (çevrimdışı vb.) önbellekten dene
-            const gd = async x => { try { return await getDocFromServer(x); } catch (e) { window.SPLastDbErr = (e && (e.code || e.message)) || String(e); return await getDoc(x); } };
+            const gd = async x => { try { return await getDocFromServer(x); } catch (e) { window.SPLastDbErr = (e && (e.code || e.message)) || String(e); throw e; } }; /* yalnız sunucu: bayat önbellek 'bulut verisi' sayılmaz */
             let last = 'parca-okunamadi';
             for (let tr = 0; tr < 3; tr++) {
               try {
@@ -351,13 +354,13 @@ const dbAdapter = {
               const n = Math.ceil(o.data.length / PART), v = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), b = writeBatch(fs);
               for (let i = 0; i < n; i++) { const t = o.data.slice(i * PART, (i + 1) * PART); b.set(doc(fs, path, id + '__' + v + '_' + i), { t }); }
               b.set(r, { parts: n, v, at: Date.now() });
-              await b.commit(); PCACHE_V[path + '/' + id] = { v, txt: o.data };
+              await tmo(b.commit(), 240000); PCACHE_V[path + '/' + id] = { v, txt: o.data };
               /* eski adlı parçalar (id__<i>) artık yazılmaz (her kayıtta yükleme yarıya iner); kalanlar bir kez silinir ki sürümsüz çok eski bir uygulama bayat veriyi okuyup üstüne yazamasın */
               if (!LEGDEL[path + '/' + id]) { LEGDEL[path + '/' + id] = 1; setTimeout(() => { for (let i = 0; i < 12; i++) deleteDoc(doc(fs, path, id + '__' + i)).catch(() => {}); }, 5000); }
               if (old && old.v && old.v !== v) setTimeout(() => { for (let i = 0; i < (old.parts || 0); i++) deleteDoc(doc(fs, path, id + '__' + old.v + '_' + i)).catch(() => {}); }, 90000);
               return;
             }
-            return setDoc(r, o);
+            return tmo(setDoc(r, o), 60000);
           }),
           delete: () => dg(() => deleteDoc(r))
         };
@@ -747,7 +750,7 @@ if (PS) {
   const lib = { load: async () => { const s = await getDoc(doc(fs, 'bkreq', PS.id)); if (!s.exists()) return null; try { const v = JSON.parse(s.data().j || '[]'); return Array.isArray(v) ? v : null; } catch (e) { return null; } }, save: async L => { await setDoc(doc(fs, 'bkreq', PS.id), { j: JSON.stringify(L), at: Date.now() }); } };
   /* talep (rq) tek belgede durur: talebi henüz yüklememiş bir cihazın kaydı onu silmesin diye kayıttan önce sunucudaki talep korunur */
   let PRQ0 = null, PRQL = false;
-  const planIO = { load: async () => { const s = await getDoc(doc(fs, 'planreq', PS.id)); PRQL = true; if (!s.exists()) return null; try { const v = JSON.parse(s.data().j || '{}'); v.at = s.data().at || 0; if (v.rq && v.rq.at) PRQ0 = v.rq; return v; } catch (e) { return null; } }, save: async v => { if (!PRQL) { try { await planIO.load(); } catch (e) {} } if (PRQ0 && (!v.rq || !(v.rq.at >= PRQ0.at))) v = Object.assign({}, v, { rq: PRQ0 }); else if (v.rq && v.rq.at) PRQ0 = v.rq; await setDoc(doc(fs, 'planreq', PS.id), { j: JSON.stringify(v).slice(0, 39000), at: Date.now() }); } };
+  const planIO = { load: async () => { const s = await getDoc(doc(fs, 'planreq', PS.id)); PRQL = true; if (!s.exists()) return null; try { const v = JSON.parse(s.data().j || '{}'); v.at = s.data().at || 0; if (v.rq && v.rq.at) PRQ0 = v.rq; return v; } catch (e) { return null; } }, save: async v => { if (!PRQL) { try { await planIO.load(); } catch (e) {} } if (PRQ0 && (!v.rq || !(v.rq.at >= PRQ0.at))) v = Object.assign({}, v, { rq: PRQ0 }); else if (v.rq && v.rq.at) PRQ0 = v.rq; await tmo(setDoc(doc(fs, 'planreq', PS.id), { j: JSON.stringify(v).slice(0, 39000), at: Date.now() }), 30000); } };
   /* Öğretmenin ESKİ sürümlü bir cihazı (ör. güncellenmemiş Android uygulaması) sayfayı eski biçimde yeniden yazarsa program talebi (cpq)
      ve Pusula Kütüphanesi (pk) alanları eksik gelir, sekme/kart kaybolur. Daha yeni sürümle yazılmış son hâl bu cihazda saklanır;
      daha eski sürümle yazılmış belge gelince eksik alanlar oradan tamamlanır (program için aynı korumayı cpKeep yapar). */

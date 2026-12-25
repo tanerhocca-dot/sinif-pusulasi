@@ -1409,7 +1409,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="push.js?v=20261221a"></script>
 <script src="oyun.js?v=20261210b"></script>
 <script src="kutup/tema.js?v=20261223a"></script>
-<script src="cloud.js?v=20261225b"></script>
+<script src="cloud.js?v=20261225c"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -1667,7 +1667,9 @@ async function load0(){
     phRef=db.collection('data/users/'+id);
     phRef.doc('moo').get().then(function(d){if(d.exists&&d.data().d){MOO=d.data().d;try{localStorage.setItem('sp-moo',MOO)}catch(x){}}}).catch(function(){});
     try{supLoadCloud()}catch(x){}
-    phRef.get().then(function(qs){var o={},n=0;qs.docs.forEach(function(d){if(/^ph\d+$/.test(d.id)){n++;try{Object.assign(o,JSON.parse(d.data().p||'{}'))}catch(e){}}});phN=n;
+    /* Fotoğraf parçaları tek tek okunur (ph0 → kaç parça olduğunu söyler). Önceden bütün koleksiyon indiriliyordu: ana veri + 7 günlük yedek
+       dahil her açılışta onlarca MB; yavaş ağda ve iPad'de açılışı kilitliyordu. */
+    (async function(){var d0=await phRef.doc('ph0').get(),docs=[];if(d0.exists){docs.push(d0);var nn=Math.min(60,+(d0.data()||{}).n||0);if(nn){var R2=await Promise.all(Array.from({length:Math.max(0,nn-1)},function(_,i){return phRef.doc('ph'+(i+1)).get()}));R2.forEach(function(x){if(x.exists)docs.push(x)})}else{for(var pi=1;pi<60;pi++){var dx=await phRef.doc('ph'+pi).get();if(!dx.exists)break;docs.push(dx)}}}return {docs:docs.map(function(x,i){return {id:'ph'+i,data:function(){return x.data()}}})}})().then(function(qs){var o={},n=0;qs.docs.forEach(function(d){if(/^ph\d+$/.test(d.id)){n++;try{Object.assign(o,JSON.parse(d.data().p||'{}'))}catch(e){}}});phN=n;
       var localOnly=Object.keys(PH).some(function(k){return !o[k]});Object.keys(PH).forEach(function(k){if(!o[k])o[k]=PH[k]});
       var changed=Object.keys(o).length!==Object.keys(PH).length||Object.keys(o).some(function(k){return PH[k]!==o[k]});PH=o;
       try{localStorage.setItem(LSP,JSON.stringify(PH))}catch(e){}if(changed)render();if(localOnly)phPush()}).catch(function(e){console.warn('foto yükle',e)});
