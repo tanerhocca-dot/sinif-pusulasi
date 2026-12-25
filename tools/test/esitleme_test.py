@@ -52,6 +52,8 @@ async def device(br, port, block_ls=False):
         await ctx.add_init_script("(function(){var o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='ogrenci-takip-v1'){var e=new Error('QuotaExceededError');e.name='QuotaExceededError';throw e}return o.apply(this,arguments)}})();")
     pg = await ctx.new_page()
     await pg.route('**/*', lambda r: r.abort() if ('googleapis' in r.request.url or 'gstatic' in r.request.url or 'firebase' in r.request.url) and 'localhost' not in r.request.url else r.continue_())
+    # cloud.js (Firebase) yüklenmez: bulut tamamen sahte; hesap yokken yerel veriyi silen açılış kodu da devre dışı kalır
+    await pg.route('**/cloud.js*', lambda r: r.fulfill(status=200, content_type='application/javascript', body='window.SPCloud={portal:{}};'))
     await pg.goto(f'http://localhost:{port}/_test_sync.html?nointro'); await pg.wait_for_timeout(3500)
     return ctx, pg
 
@@ -106,6 +108,26 @@ async def main():
             ok('T5 bırakılan kilidi diğer cihaz alır', await ev(B, "devLease('t5',600000)") is True)
             # T6: arka plan işleri bulut birleşmeden çalışmaz
             ok('T6 bgOk bulut hazırken açık', await ev(A, 'bgOk()') is True)
+            # T8: taban kaybolmuş + bayat ama temiz cihaz: bulut aynen alınır (bayat değer yeni değeri ezmez, silinen geri gelmez)
+            await ev(A, "S.set.teacher='ESKI';save();1"); await A.wait_for_timeout(1500)
+            await ev(B, "cloudFresh()"); await B.wait_for_timeout(600)
+            await B.evaluate("new Promise(function(res){var q=indexedDB.open('sp-sync',1);q.onsuccess=function(){var tx=q.result.transaction('kv','readwrite');tx.objectStore('kv').delete('base');tx.oncomplete=res}})")
+            pB = B.url
+            await B.goto('about:blank')                       # B kapalı
+            await ev(A, "S.set.teacher='YENI';S.classes=S.classes.filter(function(c){return c.id!=='c4'});save();1"); await A.wait_for_timeout(1500)
+            await B.goto(pB); await B.wait_for_timeout(5000)  # B yeniden açılır (taban yok, yereli bayat)
+            tb = await ev(B, "S.set.teacher+'|'+JSON.stringify(S.classes.map(function(c){return c.id}))"); await B.wait_for_timeout(1500)
+            ta = (SRV.get('data/users/u1/main') or {}).get('data', '')
+            ok('T8 bayat temiz cihaz bulutu aynen alır', tb.startswith('YENI|') and '"c4"' not in tb and '"teacher":"YENI"' in ta, tb)
+            # T9: kapanmadan önce buluta gidememiş değişiklik (kirli) açılışta korunur ve gönderilir
+            CFG['down'] = True
+            await ev(B, "S.classes.push({id:'c9',name:'T-9',students:[]});save();1"); await B.wait_for_timeout(1200)
+            await B.goto('about:blank'); CFG['down'] = False
+            await ev(A, "S.set.teacher='YENI2';save();1"); await A.wait_for_timeout(1500)
+            await B.goto(pB); await B.wait_for_timeout(6000)
+            tb = await ev(B, "S.set.teacher+'|'+JSON.stringify(S.classes.map(function(c){return c.id}))")
+            ta = (SRV.get('data/users/u1/main') or {}).get('data', '')
+            ok('T9 gönderilmemiş değişiklik korunur, diğer cihazınki de', tb.startswith('YENI2|') and '"c9"' in tb and '"id":"c9"' in ta, tb)
             await cA.close(); await cB.close()
             # T7: localStorage dolu (iPhone/iPad) + bulut yok: değişiklik IndexedDB'den geri gelir
             cC, C = await device(br, port, block_ls=True)

@@ -19,7 +19,7 @@ const isAdmin = u => !!(u && ADMINS.length && ADMINS.includes(String(u.email || 
 const SKIP = 'sp-local-only';
 const ACCT = 'sp-acct';
 const APPKEYS = ['ogrenci-takip-v1', 'ogrenci-takip-foto', 'sp-moo', 'sp-sim', 'sp-tour-seen', 'sp-base', 'sp-supimg', 'sp-supvid', 'sp-ok', SKIP];
-function wipeLocal() { window.SP_WIPED = Date.now(); try { APPKEYS.concat(['sp-lst']).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+function wipeLocal() { window.SP_WIPED = Date.now(); try { APPKEYS.concat(['sp-lst', 'sp-dirty']).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   /* yerel kopyanın IndexedDB'deki eşi de silinir (başka hesap aynı cihazda açılırsa eski veri görünmesin) */
   try { const q = indexedDB.open('sp-sync', 1); q.onupgradeneeded = () => { q.result.createObjectStore('kv'); }; q.onsuccess = () => { try { const tx = q.result.transaction('kv', 'readwrite'); tx.objectStore('kv').delete('state'); tx.objectStore('kv').delete('base'); } catch (e) {} }; } catch (e) {} }
 // Hesapla giriş yapılmamış (misafir/tanıtım) kullanımda her açılış sıfırdan başlar

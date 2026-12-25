@@ -1409,7 +1409,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="push.js?v=20261221a"></script>
 <script src="oyun.js?v=20261210b"></script>
 <script src="kutup/tema.js?v=20261223a"></script>
-<script src="cloud.js?v=20261225c"></script>
+<script src="cloud.js?v=20261225d"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -1586,9 +1586,10 @@ function merge3(b,l,r){
   return l}
 function m3n(o){return ((o&&o.classes)||[]).length+((o&&o.lists)||[]).length}
 /* Veri kaybı koruması: boş/eksik görünen taraf hiçbir zaman dolu tarafı silemez */
-function safeMerge(b,L0,R0,hadLocal,legacy){var nl=m3n(L0),nr=m3n(R0);
+function safeMerge(b,L0,R0,hadLocal,legacy,clean){var nl=m3n(L0),nr=m3n(R0);
   if(nr===0&&nl>0)return {M:L0,g:'bos-bulut'};
   if(!hadLocal||nl===0)return {M:R0};
+  if(clean&&!legacy&&nr>0)return {M:R0,g:''};/* bu cihazda gönderilmemiş değişiklik yok: bulut esas */
   if(legacy||!b)return {M:merge3(undefined,L0,R0),g:legacy?'eski':''};
   var M=merge3(b,L0,R0),nm=m3n(M),rc=((R0&&R0.classes)||[]).length,mc=((M&&M.classes)||[]).length;
   if((rc>0&&mc===0)||(nr>=10&&nm<nr*0.2))return {M:merge3(undefined,L0,R0),g:'toplu-silme'};
@@ -1596,7 +1597,12 @@ function safeMerge(b,L0,R0,hadLocal,legacy){var nl=m3n(L0),nr=m3n(R0);
 /* Yerel kopya iki yerde durur: localStorage (hızlı açılış) ve IndexedDB (büyük veri). iPhone/iPad'de localStorage ~2,5 MB ile sınırlı;
    veri + fotoğraflar bunu aşınca yerel kopya yazılamıyor, buluta ulaşmamış değişiklik uygulama kapanınca kayboluyordu. */
 var IDBS={tm:0,js:null,t:0};
-function idbFlush(){clearTimeout(IDBS.tm);if(IDBS.js==null)return;if(window.SP_WIPED&&Date.now()-window.SP_WIPED<5000){IDBS.js=null;return}var v={t:IDBS.t,js:IDBS.js};IDBS.js=null;idbOp('readwrite',function(st){return st.put(v,'state')})}
+/* "Kirli" bayrağı: bu cihazda buluta henüz ulaşmamış değişiklik var mı? Yoksa cihaz açılışta buluttaki veriyi AYNEN alır
+   (eski kalmış cihazın bayat verisi, taban kaybolduğunda çakışmaları kazanıp yeni veriyi ezemez). */
+var DIRTY=false,DIRTYN=0;
+function dirtySet(){DIRTYN++;if(DIRTY)return;DIRTY=true;try{localStorage.setItem('sp-dirty',String(Date.now()))}catch(e){try{localStorage.removeItem('sp-supvid');localStorage.removeItem('sp-supimg');localStorage.setItem('sp-dirty',String(Date.now()))}catch(x){}}}
+function dirtyClr(n){if(n!==DIRTYN)return;DIRTY=false;try{localStorage.removeItem('sp-dirty')}catch(e){}idbOp('readwrite',function(st){return st.put(0,'dirty')})}
+function idbFlush(){clearTimeout(IDBS.tm);if(IDBS.js==null)return;if(DIRTY)idbOp('readwrite',function(st){st.put(1,'dirty');return st.put(1,'dflag')});if(window.SP_WIPED&&Date.now()-window.SP_WIPED<5000){IDBS.js=null;return}var v={t:IDBS.t,js:IDBS.js};IDBS.js=null;idbOp('readwrite',function(st){return st.put(v,'state')})}
 function idbState(js){IDBS.js=js;IDBS.t=Date.now();clearTimeout(IDBS.tm);IDBS.tm=setTimeout(idbFlush,400)}
 function lsPut(js){idbState(js);try{localStorage.setItem(LS,js);try{localStorage.setItem('sp-lst',String(IDBS.t))}catch(e2){}return true}catch(e){try{['sp-base','sp-supvid','sp-supimg'].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem(LS,js);return true}catch(x){try{localStorage.removeItem(LS)}catch(y){}return false}}}
 var DEVID=(function(){try{var d=localStorage.getItem('sp-devid');if(!d){d=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('sp-devid',d)}return d}catch(e){return 'x'+Math.random()}})();
@@ -1620,8 +1626,8 @@ async function cloudWrite(){if(!ref||window.SP_OLD)return;if(SYNCB){clearTimeout
   try{var mi;try{mi=await cloudMergeIn();if(mi)render()}catch(e){
       /* Bulut okunamadı: kör yazma YOK (veri kaybı koruması); veri cihazda kalır, biraz sonra yeniden denenir */
       console.warn('bulut okunamadı, yazma ertelendi',e);spDbg('yaz',e);SYNCB=false;clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,20000);if(!window._spCwT||Date.now()-window._spCwT>60000){window._spCwT=Date.now();toast('☁️ Buluta ulaşılamadı; değişiklikler cihazda, bağlantı gelince kaydedilecek')}return}
-    S._sync={at:Date.now(),dev:DEVID,av:APPV,w:DEVID+'.'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};RW=S._sync.w;var js=JSON.stringify(S);lsPut(js);
-    await ref.set({data:js});/* taban, o anda yazılan veridir: yazma sürerken yapılan yeni değişiklik taban sayılırsa diğer cihazla birleşmede kaybolur */baseSet(JSON.parse(js));cbakMaybe(js);CWF=0}
+    S._sync={at:Date.now(),dev:DEVID,av:APPV,w:DEVID+'.'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};RW=S._sync.w;var js=JSON.stringify(S),dn0=DIRTYN;lsPut(js);
+    await ref.set({data:js});/* taban, o anda yazılan veridir: yazma sürerken yapılan yeni değişiklik taban sayılırsa diğer cihazla birleşmede kaybolur */baseSet(JSON.parse(js));cbakMaybe(js);CWF=0;dirtyClr(dn0)}
   catch(e){console.warn('bulut yazma',e);spDbg('yaz2',e);CWF++;if(CWF===1||CWF%6===0)toast('Buluta kaydedilemedi, cihazda duruyor · yeniden denenecek');clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,Math.min(120000,15000*CWF))}SYNCB=false}
 var CWF=0,CWP=false;
 async function cloudPull(){if(!ref||SYNCB||!$('md').hidden||document.querySelector('#tb:not([hidden])')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))return;SYNCB=true;var mi=null;try{mi=await cloudMergeIn()}catch(e){}SYNCB=false;
@@ -1641,7 +1647,7 @@ document.addEventListener('click',async function(ev){var b=ev.target.closest&&ev
 window.SPSyncNow=async function(){if(!ref){toast('Giriş yapılmamış: veriler sadece bu cihazda');return}if(SYNCB){toast('Eşitleniyor…');return}SYNCB=true;var mi=null;try{mi=await cloudMergeIn()}catch(e){SYNCB=false;spDbg('esit',e);toast('Buluta ulaşılamadı ('+String((e&&(e.code||e.message))||e).slice(0,40)+')');return}SYNCB=false;if(mi){lsPut(JSON.stringify(S));render();toast('☁️ Güncel veriler alındı');if(mi.dirty)save()}else toast('✓ Bu cihaz güncel')};
 setInterval(function(){if(document.visibilityState==='visible')cloudPull()},90000);
 function save(){
-  lsPut(JSON.stringify(S));
+  dirtySet();lsPut(JSON.stringify(S));
   if(!ref||!CLOUDOK)return;clearTimeout(tm);CWP=true;
   tm=setTimeout(function(){CWP=false;cloudWrite()},600);
 }
@@ -1656,8 +1662,12 @@ function bgOk(){return LOADDONE&&!window.SP_OLD&&!window.SP_STALE&&(!ref||CLOUDO
 async function load(){try{await load0()}finally{LOADDONE=true}}
 async function load0(){
   var hadLocal=false;CLOUDOK=false;try{var r=localStorage.getItem(LS);if(r){S=JSON.parse(r);fix();hadLocal=true}}catch(e){}
+  var dLs=false,dIdb=false,dFl=false;try{dLs=!!localStorage.getItem('sp-dirty');dFl=!!localStorage.getItem('sp-dflag')}catch(e){}
+  try{var dx0=await withTo(Promise.all([idbOp('readonly',function(st){return st.get('dirty')}),idbOp('readonly',function(st){return st.get('dflag')})]),2500).catch(function(){return null});if(dx0){dIdb=!!dx0[0];dFl=dFl||!!dx0[1]}}catch(e){}
   try{var ix=await withTo(idbOp('readonly',function(st){return st.get('state')}),2500).catch(function(){return null}),lt=0;try{lt=+localStorage.getItem('sp-lst')||0}catch(e){}
     if(ix&&ix.js&&(!hadLocal||ix.t>lt)){var S2=JSON.parse(ix.js);if(S2&&typeof S2==='object'&&(!hadLocal||m3n(S2)>0)){S=S2;fix();hadLocal=true}}}catch(e){console.warn('yerel kopya',e)}
+  /* bayrak düzeni bu cihazda ilk kez çalışıyorsa (dflag yok) temkinli davran: gönderilmemiş değişiklik olabilir say */
+  DIRTY=hadLocal&&(dLs||dIdb||!dFl);if(DIRTY)DIRTYN++;try{localStorage.setItem('sp-dflag','1')}catch(e){}idbOp('readwrite',function(st){return st.put(1,'dflag')});
   applyTheme();render();
   try{
     var db=await claude.use('db'),user=await claude.use('user');
@@ -1678,7 +1688,7 @@ async function load0(){
     if(!snap){toast('☁️ Bulut verisi okunamadı; bu cihazdaki verilerle devam ediliyor, buluta yazılmayacak');return}
     if(snap.exists){var dA=snap.data();try{if(dA&&dA.data&&(+(JSON.parse(dA.data)._sync||{}).av||0)>APPV){spOld();return}}catch(x){}}
     CLOUDOK=true;
-    if(snap.exists){var d=snap.data();if(d&&d.data){var Rm=JSON.parse(d.data),R0=noSync(Rm),sm=safeMerge(baseGet(),noSync(S),R0,hadLocal,!(Rm._sync&&Rm._sync.w)),M=sm.M;RW=(Rm._sync&&Rm._sync.w)||'';var dirty=!m3eq(M,R0)&&m3n(M)>0;S=M;fix();lsPut(JSON.stringify(S));baseSet(Rm);applyTheme();render();if(sm.g==='bos-bulut')setTimeout(function(){toast('☁️ Bulut boş görünüyordu, bu cihazdaki veriler geri yüklendi')},1500);if(dirty)save()}}
+    if(snap.exists){var d=snap.data();if(d&&d.data){var Rm=JSON.parse(d.data),R0=noSync(Rm),sm=safeMerge(baseGet(),noSync(S),R0,hadLocal,!(Rm._sync&&Rm._sync.w),!DIRTY),M=sm.M;RW=(Rm._sync&&Rm._sync.w)||'';var dirty=!m3eq(M,R0)&&m3n(M)>0;S=M;fix();lsPut(JSON.stringify(S));baseSet(Rm);applyTheme();render();if(sm.g==='bos-bulut')setTimeout(function(){toast('☁️ Bulut boş görünüyordu, bu cihazdaki veriler geri yüklendi')},1500);if(dirty)save();else dirtyClr(DIRTYN)}}
     else if(S.classes.length){save()}
   }catch(e){}
 }
