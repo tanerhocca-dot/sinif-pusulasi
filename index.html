@@ -1667,6 +1667,7 @@ function bgOk(){return LOADDONE&&!window.SP_OLD&&!window.SP_STALE&&(!ref||CLOUDO
 async function load(){try{await load0()}finally{LOADDONE=true}}
 async function load0(){
   var hadLocal=false;CLOUDOK=false;try{var r=localStorage.getItem(LS);if(r){S=JSON.parse(r);fix();hadLocal=true}}catch(e){}
+  if(hadLocal){try{applyTheme();render()}catch(e){}}/* yerel veri varsa ekran hemen çizilir; IndexedDB ve bulut arkadan gelir */
   var dLs=false,dIdb=false,dFl=false;try{dLs=!!localStorage.getItem('sp-dirty');dFl=!!localStorage.getItem('sp-dflag')}catch(e){}
   try{var dx0=await withTo(Promise.all([idbOp('readonly',function(st){return st.get('dirty')}),idbOp('readonly',function(st){return st.get('dflag')})]),2500).catch(function(){return null});if(dx0){dIdb=!!dx0[0];dFl=dFl||!!dx0[1]}}catch(e){}
   try{var ix=await withTo(idbOp('readonly',function(st){return st.get('state')}),2500).catch(function(){return null}),lt=0;try{lt=+localStorage.getItem('sp-lst')||0}catch(e){}
