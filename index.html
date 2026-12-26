@@ -1409,7 +1409,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="push.js?v=20261221a"></script>
 <script src="oyun.js?v=20261210b"></script>
 <script src="kutup/tema.js?v=20261223a"></script>
-<script src="cloud.js?v=20261227b"></script>
+<script src="cloud.js?v=20261227c"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -1607,11 +1607,11 @@ var IDBS={tm:0,js:null,t:0};
 var DIRTY=false,DIRTYN=0;
 function dirtySet(){DIRTYN++;if(DIRTY)return;DIRTY=true;try{localStorage.setItem('sp-dirty',String(Date.now()))}catch(e){try{localStorage.removeItem('sp-supvid');localStorage.removeItem('sp-supimg');localStorage.setItem('sp-dirty',String(Date.now()))}catch(x){}}}
 function dirtyClr(n){if(n!==DIRTYN)return;DIRTY=false;try{localStorage.removeItem('sp-dirty')}catch(e){}idbOp('readwrite',function(st){return st.put(0,'dirty')})}
-function idbFlush(){clearTimeout(IDBS.tm);if(IDBS.js==null)return;if(DIRTY)idbOp('readwrite',function(st){st.put(1,'dirty');return st.put(1,'dflag')});if(window.SP_WIPED&&Date.now()-window.SP_WIPED<5000){IDBS.js=null;return}var v={t:IDBS.t,js:IDBS.js};IDBS.js=null;idbOp('readwrite',function(st){return st.put(v,'state')})}
+function idbFlush(){clearTimeout(IDBS.tm);if(IDBS.js==null)return;if(DIRTY)idbOp('readwrite',function(st){st.put(1,'dirty');return st.put(1,'dflag')});if(window.SP_WIPED&&Date.now()-window.SP_WIPED<5000){IDBS.js=null;return}var v={t:IDBS.t,js:IDBS.js,bw:BASEW};IDBS.js=null;idbOp('readwrite',function(st){return st.put(v,'state')})}
 function idbState(js){IDBS.js=js;IDBS.t=Date.now();clearTimeout(IDBS.tm);IDBS.tm=setTimeout(idbFlush,400)}
 var LSFAIL=0;
 function lsPut(js){idbState(js);if(LSFAIL>=2)return false;/* bu cihazda localStorage dolu: her kayıtta 1,5 MB'lık boşa deneme yapılmaz, veri IndexedDB'de */
-  try{localStorage.setItem(LS,js);try{localStorage.setItem('sp-lst',String(IDBS.t))}catch(e2){}LSFAIL=0;return true}catch(e){try{['sp-base','sp-supvid','sp-supimg'].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem(LS,js);try{localStorage.setItem('sp-lst',String(IDBS.t))}catch(e2){}return true}catch(x){LSFAIL++;try{localStorage.removeItem(LS)}catch(y){}return false}}}
+  try{localStorage.setItem(LS,js);try{localStorage.setItem('sp-lst',String(IDBS.t));localStorage.setItem('sp-bw',BASEW)}catch(e2){}LSFAIL=0;return true}catch(e){try{['sp-base','sp-supvid','sp-supimg'].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem(LS,js);try{localStorage.setItem('sp-lst',String(IDBS.t));localStorage.setItem('sp-bw',BASEW)}catch(e2){}return true}catch(x){LSFAIL++;try{localStorage.removeItem(LS)}catch(y){}return false}}}
 var DEVID=(function(){try{var d=localStorage.getItem('sp-devid');if(!d){d=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('sp-devid',d)}return d}catch(e){return 'x'+Math.random()}})();
 var BASE=null,CUID=null,RW='',SYNCB=false,CLOUDOK=false,CWRT=null;
 /* Sürüm koruması: veri daha yeni bir sürümle yazılmışsa (APPV) bu cihaz buluta ve veli sayfalarına yazmaz; eski APK'nın yeni veriyi bozmasını önler */
@@ -1621,9 +1621,14 @@ if(window.SP_NATIVE){setTimeout(function(){try{fetch('https://www.sinifpusulasi.
 function spOld(av){window.SP_OLD=1;CLOUDOK=false;if(document.getElementById('spOldB'))return;var d=document.createElement('div');d.id='spOldB';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:10px;right:10px;top:10px;z-index:100000;background:#FFF1CC;border:2px solid #E9B949;border-radius:14px;padding:12px 14px;font:600 14px/1.4 system-ui,sans-serif;color:#1E1D1A;box-shadow:0 6px 20px rgba(0,0,0,.15)';d.innerHTML='<b>⚠️ Bu cihazdaki Sınıf Pusulası eski sürüm.</b><br>Verileriniz başka bir cihazda daha yeni sürümle kaydedilmiş. Bozulmasın diye bu cihazdan buluta kayıt yapılmıyor. '+(window.SP_NATIVE?'Android uygulamasının yeni sürümünü kurun.':'Sayfayı yenileyin.')+' <button style="margin-left:6px;border:0;border-radius:10px;padding:6px 12px;background:#1E1D1A;color:#fff;font:inherit;font-weight:800" onclick="location.reload()">Yenile</button>';document.body.appendChild(d)}
 function noSync(o){var c={};Object.keys(o||{}).forEach(function(k){if(k!=='_sync')c[k]=o[k]});return c}
 function idbOp(mode,fn){return new Promise(function(res){try{var q=indexedDB.open('sp-sync',1);q.onupgradeneeded=function(){q.result.createObjectStore('kv')};q.onsuccess=function(){try{var tx=q.result.transaction('kv',mode),st=tx.objectStore('kv'),r=fn(st);tx.oncomplete=function(){res(r&&r.result)};tx.onerror=function(){res(null)}}catch(e){res(null)}};q.onerror=function(){res(null)}}catch(e){res(null)}})}
-function baseSet(o){BASE=JSON.parse(JSON.stringify(noSync(o)));var v={u:CUID,s:BASE};idbOp('readwrite',function(st){return st.put(v,'base')});try{localStorage.removeItem('sp-base')}catch(e){}}
-async function baseLoad(){if(BASE)return;try{var x=await idbOp('readonly',function(st){return st.get('base')});if(x&&CUID&&x.u===CUID){BASE=x.s;return}var y=JSON.parse(localStorage.getItem('sp-base')||'null');if(y&&CUID&&y.u===CUID)BASE=y.s}catch(e){}}
-function baseGet(){if(BASE)return BASE;try{var x=JSON.parse(localStorage.getItem('sp-base')||'null');if(x&&CUID&&x.u===CUID)return x.s}catch(e){}return null}
+/* Taban (son eşitlenen hâl) ile yerel veri AYNI eşitleme anına ait olmalıdır. İkisi ayrı yazıldığı için biri yazılıp diğeri yazılamazsa
+   (27 Aralık: iPad'de taban cuma gününden, yerel veri cumartesiden kalmıştı) birleştirme "bu cihaz şu kayıtları sildi" diye yorumlar ve
+   buluttaki kayıtları siler. BASEW her taban için yeni bir damgadır; yerel verinin yanına da yazılır. Açılışta damgalar tutmuyorsa taban
+   yok sayılır (o durumda bulut kazanır, hiçbir şey silinmez). */
+var BASEW='';
+function baseSet(o){BASE=JSON.parse(JSON.stringify(noSync(o)));BASEW=Date.now().toString(36)+Math.random().toString(36).slice(2,7);var v={u:CUID,s:BASE,bw:BASEW};idbOp('readwrite',function(st){return st.put(v,'base')});try{localStorage.removeItem('sp-base')}catch(e){}try{lsPut(JSON.stringify(S))}catch(e){}}
+async function baseLoad(){if(BASE)return;try{var x=await idbOp('readonly',function(st){return st.get('base')});if(x&&CUID&&x.u===CUID&&x.bw&&BASEW&&x.bw===BASEW){BASE=x.s;return}if(x)console.warn('[eşitleme] taban yerel veriyle aynı ana ait değil, yok sayıldı')}catch(e){}}
+function baseGet(){return BASE||null}
 function adopt(o){Object.keys(S).forEach(function(k){delete S[k]});Object.assign(S,o);fix()}
 function spDbg(w,e){try{var c=(e&&(e.code||e.message))||String(e);window.SPLastErr=c;if(phRef)phRef.doc('dbg').set({at:Date.now(),w:w,c:String(c).slice(0,120),s:String(window.SPLastDbErr||'').slice(0,120),on:navigator.onLine?1:0,d:/iPad|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document?'ipad':/iPhone/.test(navigator.userAgent)?'iphone':/Android/.test(navigator.userAgent)?'android':'pc',v:'12051'}).catch(function(){})}catch(x){}}
 function withTo(p,ms){return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no('to')},ms)})])}
@@ -1669,11 +1674,12 @@ function bgOk(){return LOADDONE&&!window.SP_OLD&&!window.SP_STALE&&(!ref||CLOUDO
 async function load(){try{await load0()}finally{LOADDONE=true}}
 async function load0(){
   var hadLocal=false;CLOUDOK=false;try{var r=localStorage.getItem(LS);if(r){S=JSON.parse(r);fix();hadLocal=true}}catch(e){}
+  try{BASEW=hadLocal?(localStorage.getItem('sp-bw')||''):''}catch(e){}
   if(hadLocal){try{applyTheme();render()}catch(e){}}/* yerel veri varsa ekran hemen çizilir; IndexedDB ve bulut arkadan gelir */
   var dLs=false,dIdb=false,dFl=false;try{dLs=!!localStorage.getItem('sp-dirty');dFl=!!localStorage.getItem('sp-dflag')}catch(e){}
   try{var dx0=await withTo(Promise.all([idbOp('readonly',function(st){return st.get('dirty')}),idbOp('readonly',function(st){return st.get('dflag')})]),2500).catch(function(){return null});if(dx0){dIdb=!!dx0[0];dFl=dFl||!!dx0[1]}}catch(e){}
   try{var ix=await withTo(idbOp('readonly',function(st){return st.get('state')}),2500).catch(function(){return null}),lt=0;try{lt=+localStorage.getItem('sp-lst')||0}catch(e){}
-    if(ix&&ix.js&&(!hadLocal||ix.t>lt)){var S2=JSON.parse(ix.js);if(S2&&typeof S2==='object'&&(!hadLocal||m3n(S2)>0)){S=S2;fix();hadLocal=true}}}catch(e){console.warn('yerel kopya',e)}
+    if(ix&&ix.js&&(!hadLocal||ix.t>lt)){var S2=JSON.parse(ix.js);if(S2&&typeof S2==='object'&&(!hadLocal||m3n(S2)>0)){S=S2;fix();hadLocal=true;BASEW=ix.bw||''}}}catch(e){console.warn('yerel kopya',e)}
   /* bayrak düzeni bu cihazda ilk kez çalışıyorsa (dflag yok) temkinli davran: gönderilmemiş değişiklik olabilir say */
   DIRTY=hadLocal&&(dLs||dIdb||!dFl);if(DIRTY)DIRTYN++;try{localStorage.setItem('sp-dflag','1')}catch(e){}idbOp('readwrite',function(st){return st.put(1,'dflag')});
   applyTheme();render();

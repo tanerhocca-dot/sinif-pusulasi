@@ -157,6 +157,18 @@ async def main():
             tb = await ev(B, "S.set.teacher+'|'+JSON.stringify(S.classes.map(function(c){return c.id}))")
             ta = ''.join(v.get('t','') for k,v in sorted(SRV.items()) if 'main__' in k and (SRV.get('data/users/u1/main') or {}).get('v','') in k)
             ok('T9 gönderilmemiş değişiklik korunur, diğer cihazınki de', tb.startswith('YENI2|') and '"c9"' in tb and '"id":"c9"' in ta, tb)
+            # T12: taban yeni, yerel veri eski (ikisi ayrı anlara ait): eski cihaz buluttaki kayıtları SİLEMEZ (27 Aralık iPad olayı)
+            await ev(B, "cloudFresh()"); await B.wait_for_timeout(600)
+            eski = await B.evaluate("localStorage.getItem('ogrenci-takip-v1')")
+            await ev(A, "S.classes.push({id:'c12',name:'T-12',students:[]});save();1"); await A.wait_for_timeout(1500)
+            await ev(B, "cloudFresh()"); await B.wait_for_timeout(800)          # B'nin tabanı artık T-12'yi içerir
+            await B.goto('about:blank'); await B.goto(pB.replace('_test_sync', '_bos_yok') if False else pB.split('?')[0].rsplit('/',1)[0] + '/manifest.webmanifest')
+            await B.evaluate("""(js)=>new Promise(function(res){localStorage.setItem('ogrenci-takip-v1',js);localStorage.setItem('sp-bw','eski-damga');localStorage.setItem('sp-dirty','1');localStorage.setItem('sp-lst',String(Date.now()));
+              var q=indexedDB.open('sp-sync',1);q.onsuccess=function(){var tx=q.result.transaction('kv','readwrite');tx.objectStore('kv').put({t:1,js:js,bw:'eski-damga'},'state');tx.objectStore('kv').put(1,'dirty');tx.oncomplete=res}})""", eski)
+            await B.goto(pB); await B.wait_for_timeout(6000)
+            await ev(A, "cloudFresh()"); await A.wait_for_timeout(600)
+            a = await ev(A, NAMES); b = await ev(B, NAMES)
+            ok('T12 tabanı yerelinden yeni olan cihaz bulut kaydını silemez', 'T-12' in a and 'T-12' in b, a + ' / ' + b)
             await cA.close(); await cB.close()
             # T7: localStorage dolu (iPhone/iPad) + bulut yok: değişiklik IndexedDB'den geri gelir
             cC, C = await device(br, port, block_ls=True)
