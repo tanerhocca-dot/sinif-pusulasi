@@ -3562,7 +3562,10 @@ function rgExtraH(sid,p){var h=cpEdH(sid,p)+pmBox(sid,p),pg=planProg(sid,p),pe=(
  '.hubt button[data-v="ai"]{position:relative;background:linear-gradient(120deg,#7A4FD0,#3D7CC9,#C9A227,#7A4FD0)!important;background-size:300% 100%!important;color:#fff!important;font-weight:900!important;animation:hubAi 6s linear infinite;box-shadow:0 6px 18px -8px rgba(122,79,208,.7)}.hubt button[data-v="ai"] .hti{display:inline-block;animation:hubAiS 2.4s ease-in-out infinite}.hubt button[data-v="ai"].on{outline:3px solid #FFE08A;outline-offset:1px}@keyframes hubAi{to{background-position:300% 0}}@keyframes hubAiS{50%{transform:scale(1.25) rotate(15deg)}}';document.head.appendChild(e)})();
 /* --- Haftalık ilerleme özeti + öğrencinin değişiklik önerileri (çalışma programı) --- */
 function cpWk0(d){var x=new Date((d||today())+'T12:00'),w=x.getDay();x.setDate(x.getDate()+(w===6?2:w===0?1:1-w));return x}
-function cpWkState(p){var a=cpWk0(p.date),b=cpWk0(today());return a<b?'old':a>b?'next':'now'}
+/* İçinde bulunulan hafta pazartesi başlar, PAZAR GECESİ biter. (cpWk0 bir programın HANGİ haftaya ait olduğunu verir: cumartesi-pazar hazırlanan program
+   gelecek haftaya aittir. Bugünü de onunla ölçünce cumartesi sabahından itibaren devam eden haftanın programları "geçen haftanın programı" görünüyordu.) */
+function cpWkNow(){var x=new Date(today()+'T12:00');x.setDate(x.getDate()-(x.getDay()+6)%7);return x}
+function cpWkState(p){var a=cpWk0(p.date),b=cpWkNow();return +a<+b?'old':+a>+b?'next':'now'}
 function cpDays(sid,p){var E=S.plp&&S.plp[sid],M=E&&E.id===(p.id||p.date)?E.m||{}:{};return (p.gunler||[]).slice(0,7).map(function(g,gi){var T=g.gorevler||[],k=T.filter(function(t,ti){var m=M[gi+'-'+ti];return m&&(m.ok||m.d!=null||m.y!=null||m.b!=null||m.s!=null)}).length;return {n:T.length,k:k}})}
 /* Öğrenci, öğretmenin bu cihazda gördüğünden farklı bir programı işaretliyorsa (yüzde 0 görünür) nedenini söyler */
 /* Sunucudaki (öğrencinin gördüğü) daha yeni programı bu cihazın verisine alır. İki öğretmen cihazı aynı pazartesi yenilemesini ayrı ayrı yapınca
