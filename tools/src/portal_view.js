@@ -12,6 +12,7 @@ function pkOpenSt(op,now){now=now||Date.now();var L=new Date(now+3*3600e3),dw=(L
   return {o:0,t:'Açılış saati belirlenmedi'}}
 // Sınıf Pusulası · veli / öğrenci sayfası (salt okunur)
 import { doc, getDoc } from 'firebase/firestore';
+import * as ZN from './zincir.js';
 import { classItems } from '../push/lib.mjs';
 
 export const PKEY = 'sp-portal', PCACHE = 'sp-portal-cache';
@@ -854,6 +855,17 @@ const CPCSS = `#spP .pp-pkw .pkwh{display:flex;justify-content:space-between;ali
 @keyframes ppMsg{from{opacity:0;transform:translateY(8px) scale(.97)}}@keyframes ppPop{from{transform:scale(0)}}@keyframes ppWig{0%,70%,100%{transform:rotate(0)}80%{transform:rotate(-12deg) scale(1.1)}90%{transform:rotate(10deg)}}
 @media(prefers-reduced-motion:reduce){#spP .pp-cpm1,#spP .pp-cpm1 em,#spP .pp-cpde{animation:none}}`;
 
+/* Pusula Zinciri: programa ve kütüphaneye girilen kayıtlardan hedefe ulaşılan günler */
+function znGunler(D, h, x) { const L = [];
+  if (h.g === 2) { let K = {}; const li = D.pk && (D.pk.o || ''); if (li) try { K = JSON.parse(localStorage.getItem('ku-dy-' + li) || '{}') || {}; } catch (e) {} [K, PKC.d || {}].forEach(M => Object.keys(M).forEach(d => { if (M[d] && +M[d].m >= x) L.push(d); })); return L; }
+  if (h.g === 4 || !D.cp || !D.cp.gunler) return L; const cp = JSON.parse(JSON.stringify(D.cp)), S = cpLoad(cp); cpQx(cp, S.qx); const wk = cpWeek(cp.date), n = v => Math.max(0, parseInt(v, 10) || 0);
+  cp.gunler.forEach((g, gi) => { const T = g.gorevler || [], M = T.map((t, ti) => S.m[gi + '-' + ti] || {}); let ok = false;
+    if (h.g === 3) ok = T.length > 0 && M.filter(cpDone).length / T.length >= [.5, .75, 1][h.a] - 1e-9;
+    else if (h.g === 1) ok = T.reduce((a, t, i) => a + (/paragraf/i.test((t.is || '') + ' ' + (t.kn || '')) ? n(M[i].d) + n(M[i].y) + n(M[i].b) : 0), 0) >= x;
+    else if (h.g === 0) ok = T.reduce((a, t, i) => a + (cpTp(t) === 'kitap' ? n(M[i].s) : 0), 0) >= x;
+    if (ok) L.push(ymdL(wk[gi].getTime())); }); return L; }
+function znBagla(el, D, veli) { const box = el.querySelector('#ppZn'), pid = (window.SPPushCtx || {}).pid || ''; if (!D.zn || !D.zn.on || !pid) return; ZN.hazirla(pid, D.zn, veli);
+  const ciz = () => ZN.kart(el.querySelector('#ppZn'), D, veli); if (!veli) ZN.otomatik(D, D.zn, (h, x) => znGunler(D, h, x)); if (box) ciz(); if (!veli) { ZN.esitle(ciz); setTimeout(() => { if (ZN.otomatik(D, D.zn, (h, x) => znGunler(D, h, x))) ZN.esitle(ciz); }, 6000); } }
 /* Programın kararlılığı: son görülen program bu cihazda saklanır. Gelen sayfada program yoksa ya da daha eskiyse
    (eski bir cihazın yazdığı sayfa, yarım kalan yükleme) program kaybolmaz; hafta geçince saklanan kopya kullanılmaz. */
 /* ---- Pusula Kütüphanesi köprüsü: kütüphane sayfası (aynı tarayıcı) bugünkü görevleri buradan okur ve sonucu programa işler ---- */
@@ -994,7 +1006,7 @@ async function puRun(ph) { if (PU.busy || !window.SPPopIO) return; const now = D
   try { const R = []; for (const x of Q) { try { const c = await window.SPPopIO.get(x.id, x.at); if (c) R.push([x, c]); else PU.s[ph + x.id] = x.at; } catch (e) { PU.s[ph + x.id] = x.at; } }
     for (let i = 0; i < R.length; i++) { while (document.getElementById('spAnn') || document.getElementById('spPy')) await new Promise(r => setTimeout(r, 400)); const x = R[i][0]; PU.s[ph + x.id] = x.at; const S = puSeen(), r = S[x.id] && S[x.id].at === x.at ? S[x.id] : { at: x.at }; r[ph] = puDay(); S[x.id] = r; Object.keys(S).forEach(k => { if (S[k].at < now - 90 * 864e5) delete S[k]; }); try { localStorage.setItem(puKey(), JSON.stringify(S)); } catch (e) {}
       await new Promise(ok => popOpen(R[i][1], { i, n: R.length, done: ok })); } } finally { PU.busy = false; PU.last = Date.now(); } }
-const puIdle = () => { const a = document.activeElement; return document.visibilityState === 'visible' && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && !document.fullscreenElement && Date.now() - PU.act > 1500 && !document.querySelector('#ppCm,.lbo,#spPu,#spAnn,#spPy,#spP [role="dialog"]'); };
+const puIdle = () => { const a = document.activeElement; return document.visibilityState === 'visible' && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && !document.fullscreenElement && Date.now() - PU.act > 1500 && !document.querySelector('#ppCm,.lbo,#spZn,#spPu,#spAnn,#spPy,#spP [role="dialog"]'); };
 export function popFeed(L, veli) { PU.L = Array.isArray(L) ? L : []; PU.veli = veli;
   if (Date.now() - PU.t0 < 20000) puRun('a');
   if (PU.tm) return; let hid = 0, pl = Date.now(); ['pointerdown', 'keydown'].forEach(k => document.addEventListener(k, () => { PU.act = Date.now(); }, { passive: true, capture: true }));
@@ -1107,7 +1119,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   const pkSt = pkHref ? pkOpenSt(D.pk.op) : null;
   if (pkLi) pkBridge(D, pkLi, veli);
   const pkCard = () => pkHref ? (!pkSt.o ? `<div class="pp-c pp-span pp-pk pp-pkoff"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>🔒 Şu an kapalı · ${esc(pkSt.t)}</small></span></div>` : `<a class="pp-c pp-span pp-pk" href="${pkHref}"><span class="pp-pki"><img src="icons/icon-192.png" alt=""></span><span class="pp-pkt"><b>Pusula Kütüphanesi</b><small>${veli ? 'Sessiz etüt salonu · çocuğunla birlikte çalış' : 'Arkadaşlarınla birlikte çalış · lig puanı 22.00’ye kadar'}</small></span><span class="pp-pkg">Gir ›</span></a>`) + '<div class="pp-span" id="ppPkw" hidden></div>' : '';
-  const body = { cp: () => '<div class="pp-span" id="ppCp"></div>', oz: () => dmCard(D, veli) + pyCard(D, veli) + pkCard() + (cpHomeCard(D.cp, veli) || (!veli && D.cpq && D.cpq.on ? `<button class="pp-c pp-span pp-cph" data-go="cp"><span class="pp-cpr" style="--p:0"><b>✨</b></span><span class="pp-cpt"><b>Sana özel çalışma programı</b><small>Süreni söyle, programın hazırlansın · %85’ini bitirene +5 lig puanı</small></span><span class="pp-cpgo">›</span></button>` : '')) + secOz(), od: secOd, nt: secNt, dn: () => (D.gp ? `<div class="pp-c t-yl pp-span pp-gp"><span>${D.gp.ld ? '👑' : '👥'}</span><div><b>${D.gp.ld ? (veli ? 'Çocuğunuz ' + D.gp.n + '. grubun başkanı!' : D.gp.n + '. grubun başkanısın!') : (veli ? 'Çocuğunuzun grubu: ' + D.gp.n + '. grup' : 'Grubun: ' + D.gp.n + '. grup')}</b><small>${esc(D.gp.ex)} sonrası sınıf eş seviyeli 4 gruba ayrıldı · grupta ${D.gp.sz} kişi</small></div></div>` : '') + '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, oy: () => '<div class="pp-span" id="ppOy"></div>', kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
+  const body = { cp: () => '<div class="pp-span" id="ppCp"></div>', oz: () => dmCard(D, veli) + (D.zn && D.zn.on ? '<div class="pp-span" id="ppZn"></div>' : '') + pyCard(D, veli) + pkCard() + (cpHomeCard(D.cp, veli) || (!veli && D.cpq && D.cpq.on ? `<button class="pp-c pp-span pp-cph" data-go="cp"><span class="pp-cpr" style="--p:0"><b>✨</b></span><span class="pp-cpt"><b>Sana özel çalışma programı</b><small>Süreni söyle, programın hazırlansın · %85’ini bitirene +5 lig puanı</small></span><span class="pp-cpgo">›</span></button>` : '')) + secOz(), od: secOd, nt: secNt, dn: () => (D.gp ? `<div class="pp-c t-yl pp-span pp-gp"><span>${D.gp.ld ? '👑' : '👥'}</span><div><b>${D.gp.ld ? (veli ? 'Çocuğunuz ' + D.gp.n + '. grubun başkanı!' : D.gp.n + '. grubun başkanısın!') : (veli ? 'Çocuğunuzun grubu: ' + D.gp.n + '. grup' : 'Grubun: ' + D.gp.n + '. grup')}</b><small>${esc(D.gp.ex)} sonrası sınıf eş seviyeli 4 gruba ayrıldı · grupta ${D.gp.sz} kişi</small></div></div>` : '') + '<div class="pp-c t-bl pp-span" id="ppEx"></div>', rz: secRz, oy: () => '<div class="pp-span" id="ppOy"></div>', kt: () => '<div class="pp-c t-tl pp-span" id="ppLib"><div class="pp-ch">' + I('books') + '<h2>Kitaplığım</h2></div><p class="pp-none">Yükleniyor…</p></div>' }[PTAB]();
   const g2 = PTAB === 'oz' || PTAB === 'nt' || PTAB === 'rz';
   const NBN = nbState(D).n;
   const tb = tabs.map(t => `<button data-go="${t[0]}" class="${t[0] === PTAB ? 'on' : ''}" aria-current="${t[0] === PTAB ? 'page' : 'false'}">${I(t[1])}<em>${t[2]}</em></button>`).join('');
@@ -1128,6 +1140,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   if (PTAB === 'cp') cpInit(el.querySelector('#ppCp'), D.cp, veli, veli ? null : window.SPPlanIO, { name: D.name || '', cls: D.cls || '', teacher: (D.cp && D.cp.teacher) || '', logo: (D.cp && D.cp.lg) || '', cpq: D.cpq || null });
   if (pkLi) pkWeek(el, D.pk.r, pkLi, veli);
   const again = () => renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib);
+  znBagla(el, D, veli);
   popFeed(D.pu, veli);
   annShow(D.an, veli);
   dmShow(D, veli);

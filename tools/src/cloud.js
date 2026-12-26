@@ -10,6 +10,8 @@ import {
   doc, getDoc, setDoc, deleteDoc, collection, getDocs, waitForPendingWrites, writeBatch, getDocFromServer, runTransaction
 } from 'firebase/firestore';
 import { PKEY, PCACHE, portalId, portalSession, portalLogin, renderPortal, popOpen, I } from './portal_view.js';
+import * as ZN from './zincir.js';
+window.SPZN = ZN;
 
 const CFG = window.SP_FIREBASE && window.SP_FIREBASE.apiKey ? window.SP_FIREBASE : null;
 // Site yöneticisi (üyelik onaylarını veren hesap) — firestore.rules içindeki adresle aynı olmalı
@@ -775,12 +777,13 @@ if (PS) {
   /* talep (rq) tek belgede durur: talebi henüz yüklememiş bir cihazın kaydı onu silmesin diye kayıttan önce sunucudaki talep korunur */
   let PRQ0 = null, PRQL = false;
   const planIO = { load: async () => { const s = await getDoc(doc(fs, 'planreq', PS.id)); PRQL = true; if (!s.exists()) return null; try { const v = JSON.parse(s.data().j || '{}'); v.at = s.data().at || 0; if (v.rq && v.rq.at) PRQ0 = v.rq; return v; } catch (e) { return null; } }, save: async v => { if (!PRQL) { try { await planIO.load(); } catch (e) {} } if (PRQ0 && (!v.rq || !(v.rq.at >= PRQ0.at))) v = Object.assign({}, v, { rq: PRQ0 }); else if (v.rq && v.rq.at) PRQ0 = v.rq; await tmo(setDoc(doc(fs, 'planreq', PS.id), { j: JSON.stringify(v).slice(0, 39000), at: Date.now() }), 30000); } };
+  const znIO = { load: async () => { const s = await tmo(getDoc(doc(fs, 'znreq', PS.id)), 20000); if (!s.exists()) return null; return JSON.parse(s.data().j || '{}'); }, save: async v => { await tmo(setDoc(doc(fs, 'znreq', PS.id), { j: JSON.stringify(v), at: Date.now() }), 30000); } };
   /* Öğretmenin ESKİ sürümlü bir cihazı (ör. güncellenmemiş Android uygulaması) sayfayı eski biçimde yeniden yazarsa program talebi (cpq)
      ve Pusula Kütüphanesi (pk) alanları eksik gelir, sekme/kart kaybolur. Daha yeni sürümle yazılmış son hâl bu cihazda saklanır;
      daha eski sürümle yazılmış belge gelince eksik alanlar oradan tamamlanır (program için aynı korumayı cpKeep yapar). */
   const good = x => { const D = JSON.parse(x.d), av = +x.av || 0, key = 'sp-pgood'; let G = null; try { G = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {} if (G && G.id !== PS.id) G = null;
-    try { if (!G || av >= G.av) localStorage.setItem(key, JSON.stringify({ id: PS.id, av, at: Date.now(), cpq: D.cpq || null, pk: D.pk || null }));
-      else if (Date.now() - G.at < 21 * 864e5) { if (!D.cpq && G.cpq) D.cpq = G.cpq; if (!D.pk && G.pk) D.pk = G.pk; console.warn('[portal] eski sürümle yazılmış sayfa; eksik alanlar korundu'); } } catch (e) {}
+    try { if (!G || av >= G.av) localStorage.setItem(key, JSON.stringify({ id: PS.id, av, at: Date.now(), cpq: D.cpq || null, pk: D.pk || null, zn: D.zn || null }));
+      else if (Date.now() - G.at < 21 * 864e5) { if (!D.cpq && G.cpq) D.cpq = G.cpq; if (!D.pk && G.pk) D.pk = G.pk; if (!D.zn && G.zn) D.zn = G.zn; console.warn('[portal] eski sürümle yazılmış sayfa; eksik alanlar korundu'); } } catch (e) {}
     return D; };
   /* açılış ekranı: içerik (görseller) bir kez iner, cihazda 'sp-pop' önbelleğinde kalır; yalnız bu sayfanın öğretmenine ait belge gösterilir */
   let OWN = ''; const popReq = (id, at) => new Request('sp-pop/' + id + '-' + at);
@@ -790,7 +793,7 @@ if (PS) {
       const fd = (await rs.json()).fields || {}, x = { role: (fd.role || {}).stringValue, owner: (fd.owner || {}).stringValue, d: (fd.d || {}).stringValue }; if (x.role !== 'im' || !OWN || x.owner !== OWN) return null; const c = JSON.parse(x.d || '{}');
       try { if (ca) { const ks = await ca.keys(); for (const k of ks.slice(0, Math.max(0, ks.length - 7))) await ca.delete(k); for (const k of ks) if (k.url.indexOf(id) >= 0) await ca.delete(k); await ca.put(popReq(id, at), new Response(x.d, { headers: { 'content-type': 'application/json' } })); } } catch (e) {} return c; },
     list: async () => { const s = await getDoc(doc(fs, 'portal', PS.id)); if (!s.exists()) return null; const D = JSON.parse(s.data().d || '{}'); return Array.isArray(D.pu) ? D.pu : []; } };
-  const show = x => { try { OWN = x.owner || ''; const ro = x.role || PS.role, k = ro + '|' + x.at + '|' + (x.d || '').length; if (show.k === k && document.getElementById('spP')) return; show.k = k; window.SPPushCtx = { pid: PS.id, role: ro, owner: x.owner || '' }; window.SPPlanIO = ro === 'o' ? planIO : null; renderPortal(good(x), ro, x.at, out, refresh, ro === 'o' ? saveAv : null, ro === 'o' ? lib : null); } catch (e) { console.warn(e); } };
+  const show = x => { try { OWN = x.owner || ''; const ro = x.role || PS.role, k = ro + '|' + x.at + '|' + (x.d || '').length; if (show.k === k && document.getElementById('spP')) return; show.k = k; window.SPPushCtx = { pid: PS.id, role: ro, owner: x.owner || '' }; window.SPPlanIO = ro === 'o' ? planIO : null; window.SPZnIO = ro === 'o' ? znIO : null; renderPortal(good(x), ro, x.at, out, refresh, ro === 'o' ? saveAv : null, ro === 'o' ? lib : null); } catch (e) { console.warn(e); } };
   const refresh = async () => {
     try {
       const s = await getDoc(doc(fs, 'portal', PS.id));
