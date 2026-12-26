@@ -1409,7 +1409,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="push.js?v=20261221a"></script>
 <script src="oyun.js?v=20261210b"></script>
 <script src="kutup/tema.js?v=20261223a"></script>
-<script src="cloud.js?v=20261227a"></script>
+<script src="cloud.js?v=20261227b"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -1586,7 +1586,9 @@ function merge3(b,l,r){
       else v=(hb&&m3eq(bo[k],r[k]))?undefined:r[k];
       if(v!==undefined)o[k]=v});return o}
   return l}
-function m3n(o){return ((o&&o.classes)||[]).length+((o&&o.lists)||[]).length}
+/* Birebir öğrencileri (S.bb.st) ve ders defteri öğrencileri de sayılır: sınıfı olmayan koçun verisi 'boş' sanılmasın */
+function m3st(o){var b=o&&o.bb;return b&&Array.isArray(b.st)?b.st.length:0}
+function m3n(o){var d=o&&o.dt&&o.dt.students;return ((o&&o.classes)||[]).length+((o&&o.lists)||[]).length+m3st(o)+(Array.isArray(d)?d.length:0)}
 /* Veri kaybı koruması: boş/eksik görünen taraf hiçbir zaman dolu tarafı silemez */
 function safeMerge(b,L0,R0,hadLocal,legacy,clean){var nl=m3n(L0),nr=m3n(R0);
   if(nr===0&&nl>0)return {M:L0,g:'bos-bulut'};
@@ -1597,7 +1599,7 @@ function safeMerge(b,L0,R0,hadLocal,legacy,clean){var nl=m3n(L0),nr=m3n(R0);
      Önceden bu cihaz kazanıyordu; günlerdir açılmamış bir cihaz yeni veriyi eski hâline döndürebiliyordu. */
   if(!b)return {M:merge3(undefined,R0,L0),g:'tabansiz'};
   var M=merge3(b,L0,R0),nm=m3n(M),rc=((R0&&R0.classes)||[]).length,mc=((M&&M.classes)||[]).length;
-  if((rc>0&&mc===0)||(nr>=10&&nm<nr*0.2))return {M:merge3(undefined,L0,R0),g:'toplu-silme'};
+  if((rc>0&&mc===0)||(m3st(R0)>0&&m3st(M)===0)||(nr>=10&&nm<nr*0.2))return {M:merge3(undefined,L0,R0),g:'toplu-silme'};
   return {M:M}}
 /* Yerel kopya iki yerde durur: localStorage (hızlı açılış) ve IndexedDB (büyük veri). iPhone/iPad'de localStorage ~2,5 MB ile sınırlı;
    veri + fotoğraflar bunu aşınca yerel kopya yazılamıyor, buluta ulaşmamış değişiklik uygulama kapanınca kayboluyordu. */
@@ -1634,9 +1636,10 @@ async function cloudWrite(){if(!ref||window.SP_OLD)return;if(SYNCB){clearTimeout
       /* Bulut okunamadı: kör yazma YOK (veri kaybı koruması); veri cihazda kalır, biraz sonra yeniden denenir */
       console.warn('bulut okunamadı, yazma ertelendi',e);spDbg('yaz',e);SYNCB=false;clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,20000);if(!window._spCwT||Date.now()-window._spCwT>60000){window._spCwT=Date.now();toast('☁️ Buluta ulaşılamadı; değişiklikler cihazda, bağlantı gelince kaydedilecek')}return}
     S._sync={at:Date.now(),dev:DEVID,av:APPV,w:DEVID+'.'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};RW=S._sync.w;var js=JSON.stringify(S),dn0=DIRTYN;lsPut(js);
-    await ref.set({data:js});/* taban, o anda yazılan veridir: yazma sürerken yapılan yeni değişiklik taban sayılırsa diğer cihazla birleşmede kaybolur */baseSet(JSON.parse(js));cbakMaybe(js);CWF=0;dirtyClr(dn0)}
-  catch(e){console.warn('bulut yazma',e);spDbg('yaz2',e);CWF++;if(CWF===1||CWF%6===0)toast('Buluta kaydedilemedi, cihazda duruyor · yeniden denenecek');clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,Math.min(120000,15000*CWF))}SYNCB=false}
-var CWF=0,CWP=false;
+    await ref.set({data:js},{strict:1});/* taban, o anda yazılan veridir: yazma sürerken yapılan yeni değişiklik taban sayılırsa diğer cihazla birleşmede kaybolur */baseSet(JSON.parse(js));cbakMaybe(js);CWF=0;CRACE=0;dirtyClr(dn0)}
+  catch(e){if(e&&e.code==='cakisma'&&CRACE<8){/* tam o anda başka cihaz kaydetti: yeniden oku, birleştir, yaz */CRACE++;clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,300+Math.random()*700*CRACE);SYNCB=false;return}
+    console.warn('bulut yazma',e);spDbg('yaz2',e);CWF++;if(CWF===1||CWF%6===0)toast('Buluta kaydedilemedi, cihazda duruyor · yeniden denenecek');clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,Math.min(120000,15000*CWF))}SYNCB=false}
+var CWF=0,CWP=false,CRACE=0;
 async function cloudPull(){if(!ref||SYNCB||!$('md').hidden||document.querySelector('#tb:not([hidden])')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))return;SYNCB=true;var mi=null;try{mi=await cloudMergeIn()}catch(e){}SYNCB=false;
   if(mi){lsPut(JSON.stringify(S));render();toast(mi.g==='bos-bulut'?'☁️ Bulut boş görünüyordu, bu cihazdaki veriler geri yüklendi':'☁️ Diğer cihazdaki değişiklikler alındı');if(mi.dirty)save();/* diğer cihaz sayfaları yayınlayamadan kapandıysa bu cihaz yayınlar */try{if(typeof portalSoon==='function')portalSoon()}catch(e){}}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(cloudPull,800)});
@@ -1697,7 +1700,7 @@ async function load0(){
     if(snap.exists){var dA=snap.data();try{if(dA&&dA.data&&(+(JSON.parse(dA.data)._sync||{}).av||0)>APPV){spOld();return}}catch(x){}}
     CLOUDOK=true;
     if(snap.exists){var d=snap.data();if(d&&d.data){var Rm=JSON.parse(d.data),R0=noSync(Rm),sm=safeMerge(baseGet(),noSync(S),R0,hadLocal,!(Rm._sync&&Rm._sync.w),!DIRTY),M=sm.M;RW=(Rm._sync&&Rm._sync.w)||'';var dirty=!m3eq(M,R0)&&m3n(M)>0;S=M;fix();lsPut(JSON.stringify(S));baseSet(Rm);applyTheme();render();if(sm.g==='bos-bulut')setTimeout(function(){toast('☁️ Bulut boş görünüyordu, bu cihazdaki veriler geri yüklendi')},1500);if(dirty)save();else dirtyClr(DIRTYN)}}
-    else if(S.classes.length){save()}
+    else if(m3n(S)){save()}
   }catch(e){}
 }
 function applyTheme(){var t=S.set.theme;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t)}
