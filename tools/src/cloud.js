@@ -317,6 +317,9 @@ async function adminShop(o, tab) {
 // ---- db adaptörü (claude.ai db arayüzünün kullanılan kısmı) ----
 function wrapSnap(s) { return { id: s.id, exists: s.exists(), data: () => s.data() }; }
 const PCACHE_V = {}, LEGDEL = {};
+/* Ana veri için "oku → karşılaştır → yaz" kilidi: LASTV = bu cihazın en son OKUDUĞU sürüm. Yazarken pv olarak gönderilir; güvenlik kuralı
+   buluttaki sürüm (v) hâlâ bu değilse yazmayı reddeder. Böylece en son veriyi okumamış hiçbir cihaz ana verinin üstüne yazamaz. */
+const LASTV = {};
 /* İnternet yokken Firestore yazması hiç sonuçlanmaz (ne başarı ne hata); bekleyen iş sonsuza dek kilitlenmesin diye süre sınırı */
 const tmo = (p, ms) => Promise.race([p, new Promise((_, rj) => setTimeout(() => { const e = new Error('zaman-asimi'); e.code = 'zaman-asimi'; rj(e); }, ms))]);
 const dbAdapter = {
@@ -337,6 +340,7 @@ const dbAdapter = {
             for (let tr = 0; tr < 3; tr++) {
               try {
                 const s = wrapSnap(await gd(r)), d = s.exists ? s.data() : null;
+                LASTV[path + '/' + id] = (d && d.v) || '';
                 if (!d || !d.parts) return s;
                 /* aynı sürüm (v) az önce okundu/yazıldıysa parçalar yeniden indirilmez: her kayıtta ~1,5 MB okuma yerine tek küçük belge */
                 const ck = path + '/' + id; if (d.v && PCACHE_V[ck] && PCACHE_V[ck].v === d.v) { const t0 = PCACHE_V[ck].txt; return { id: s.id, exists: true, data: () => ({ data: t0 }) }; }
@@ -357,12 +361,13 @@ const dbAdapter = {
               for (let i = 0; i < n; i++) { const t = o.data.slice(i * PART, (i + 1) * PART); b.set(doc(fs, path, id + '__' + v + '_' + i), { t }); if (id === 'main') b.set(doc(fs, path, id + '__' + i), { t }); }
               /* ANA VERİ için eski adlı parçalar (main__<i>) YENİDEN yazılıyor: 26 Aralık'ta sürümsüz çok eski bir uygulama (APK / eski kopya) bu parçaları bulamayınca
                  bulutu boş sanıp 5 gün önceki verisini bütün olarak üstüne yazdı. Güvenlik kuralı (fv) devreye girene kadar kaldırılmamalı. */
-              b.set(r, { parts: n, v, fv: 2, at: Date.now() });
-              await tmo(b.commit(), 240000); PCACHE_V[path + '/' + id] = { v, txt: o.data };
+              b.set(r, id === 'main' ? { parts: n, v, fv: 2, pv: LASTV[path + '/' + id] || '', at: Date.now() } : { parts: n, v, fv: 2, at: Date.now() });
+              await tmo(b.commit(), 240000); PCACHE_V[path + '/' + id] = { v, txt: o.data }; LASTV[path + '/' + id] = v;
               if (old && old.v && old.v !== v) setTimeout(() => { for (let i = 0; i < (old.parts || 0); i++) deleteDoc(doc(fs, path, id + '__' + old.v + '_' + i)).catch(() => {}); }, 90000);
               return;
             }
-            return tmo(setDoc(r, id === 'main' ? Object.assign({ fv: 2 }, o) : o), 60000);
+            if (id === 'main') { const v1 = Date.now().toString(36) + Math.random().toString(36).slice(2, 5); await tmo(setDoc(r, Object.assign({ fv: 2, v: v1, pv: LASTV[path + '/' + id] || '' }, o)), 60000); LASTV[path + '/' + id] = v1; return; }
+            return tmo(setDoc(r, o && typeof o === 'object' && 'data' in o ? Object.assign({ fv: 2 }, o) : o), 60000);
           }),
           delete: () => dg(() => deleteDoc(r))
         };

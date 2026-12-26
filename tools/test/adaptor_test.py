@@ -16,7 +16,8 @@ hook = 'load().then(function(){window.SPIntroDone'
 assert hook in s
 open(TMP, 'w', encoding='utf-8').write(s.replace(hook, 'window.__ev=function(s){return eval(s)};(function(){var rc=window.claude;window.claude={use:async function(n){if(n==="user")return {id:async function(){return "u1"}};return rc.use(n)}}})();' + hook, 1))
 
-SRV = {}      # 'koleksiyon/belge' -> dict
+SRV = {}
+RED = []      # 'koleksiyon/belge' -> dict
 CFG = {'delay': 0, 'down': False}
 
 FAKE = r'''(function(){
@@ -51,7 +52,13 @@ async def srv_set(k, v):
 async def srv_batch(js):
     if CFG['down']: raise Exception('down')
     if CFG['delay']: await asyncio.sleep(CFG['delay'])
-    for k, v in json.loads(js):
+    ops = json.loads(js)
+    for k, v in ops:  # güvenlik kuralının eşi: ana veri yalnız pv == buluttaki v ise yazılır
+        if k.endswith('/main') and v is not None:
+            cur = SRV.get(k)
+            if v.get('fv', 0) < 2 or (cur is not None and v.get('pv', '') != cur.get('v', '')):
+                RED.append(k); raise Exception('permission-denied')
+    for k, v in ops:
         if v is None: SRV.pop(k, None)
         else: SRV[k] = v
     return 'ok'
@@ -116,6 +123,13 @@ async def main():
             await ev(A, "clearTimeout(CWRT);cloudWrite()"); await A.wait_for_timeout(1500)
             await ev(B, "cloudFresh()"); await B.wait_for_timeout(500)
             ok('T4 bağlantı gelince bekleyen kayıt gider', 'T-5' in await ev(B, NAMES))
+            # T11: en son veriyi okumamış cihazın yazması sunucuda reddedilir; okuyup birleştirince geçer
+            await ev(B, "cloudFresh()"); await B.wait_for_timeout(500)
+            await ev(A, "S.classes.push({id:'c11',name:'T-11',students:[]});save();1"); await A.wait_for_timeout(1500)
+            r11 = await ev(B, "S.zz_kor='x'.repeat(500000),ref.set({data:JSON.stringify(S)}).then(function(){return 'yazdı'},function(e){return 'red'})")
+            ok('T11 bayat cihazın kör yazması reddedilir', r11 == 'red', r11)
+            await ev(B, "save();1"); await B.wait_for_timeout(2500); await ev(A, "cloudFresh()"); await A.wait_for_timeout(500)
+            ok('T11 okuyup birleştirince yazılır, diğer cihazın kaydı durur', 'T-11' in await ev(B, NAMES) and 'T-11' in await ev(A, NAMES))
             # T5: cihazlar arası kilit
             la = await ev(A, "devLease('t5',600000)"); lb = await ev(B, "devLease('t5',600000)")
             ok('T5 kilidi yalnız bir cihaz alır', la is True and lb is False, f'{la}/{lb}')
@@ -163,6 +177,7 @@ async def main():
         httpd.shutdown()
         try: os.remove(TMP)
         except OSError: pass
+    print('kuralın reddettiği yazma:', len(RED))
     bad = [r for r in R if not r[1]]
     for n, c, i in R: print(('✓ ' if c else '✗ ') + n + ('' if c else '  → ' + i[:300]))
     print(f'\n{len(R) - len(bad)}/{len(R)} geçti'); sys.exit(1 if bad else 0)
