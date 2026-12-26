@@ -49,23 +49,35 @@ async def srv_set(k, v):
     else: SRV[k] = v
     return 'ok'
 
-async def srv_batch(js):
-    if CFG['down']: raise Exception('down')
-    if CFG['delay']: await asyncio.sleep(CFG['delay'])
-    ops = json.loads(js)
+def kural(ops):
     for k, v in ops:  # güvenlik kuralının eşi: ana veri yalnız pv == buluttaki v ise yazılır
         if k.endswith('/main') and v is not None:
             cur = SRV.get(k)
             if v.get('fv', 0) < 2 or (cur is not None and v.get('pv', '') != cur.get('v', '')):
                 RED.append(k); raise Exception('permission-denied')
+
+async def srv_batch(js):
+    if CFG['down']: raise Exception('down')
+    if CFG['delay']: await asyncio.sleep(CFG['delay'])
+    ops = json.loads(js)
+    kural(ops)
     for k, v in ops:
         if v is None: SRV.pop(k, None)
         else: SRV[k] = v
     return 'ok'
 
+async def srv_tx(js):
+    if CFG['down']: raise Exception('down')
+    if CFG['delay']: await asyncio.sleep(CFG['delay'])
+    seen, ops = json.loads(js)
+    if any(SRV.get(k) != v for k, v in seen): return 'conflict'
+    kural(ops)
+    for k, v in ops: SRV[k] = v
+    return 'ok'
+
 async def device(br, port, block_ls=False):
     ctx = await br.new_context(viewport={'width': 1100, 'height': 900}, service_workers='block')
-    await ctx.expose_function('srvGet', srv_get); await ctx.expose_function('srvSet', srv_set); await ctx.expose_function('srvBatch', srv_batch)
+    await ctx.expose_function('srvGet', srv_get); await ctx.expose_function('srvSet', srv_set); await ctx.expose_function('srvBatch', srv_batch); await ctx.expose_function('srvTx', srv_tx)
     await ctx.add_init_script("try{localStorage.setItem('sp-acct','u1');localStorage.setItem('sp-ok','u1')}catch(e){}")
     await ctx.add_init_script(FAKE)
     if block_ls:  # iPhone/iPad: localStorage dolu → ana veri yazılamaz
@@ -107,6 +119,8 @@ async def main():
             await ev(A, "cloudFresh()"); await A.wait_for_timeout(1500); await A.wait_for_timeout(3000)
             await ev(B, "cloudFresh()"); await B.wait_for_timeout(1500)
             CFG['delay'] = 0
+            # çakışan yazım yeniden denendiği için gecikmeli ağda B daha geç biter; son durum karşılaştırılır
+            await A.wait_for_timeout(2500); await ev(A, "cloudFresh()"); await ev(B, "cloudFresh()"); await A.wait_for_timeout(500)
             a = await ev(A, NAMES); b = await ev(B, NAMES)
             ok('T2 yazma sırasında yapılan değişiklik korunur', all(x in a and x in b for x in ['T-1', 'T-2', 'T-3']), a + ' / ' + b)
             # T3: silme diğer cihaza yansır, geri gelmez
@@ -123,6 +137,11 @@ async def main():
             await ev(A, "clearTimeout(CWRT);cloudWrite()"); await A.wait_for_timeout(1500)
             await ev(B, "cloudFresh()"); await B.wait_for_timeout(500)
             ok('T4 bağlantı gelince bekleyen kayıt gider', 'T-5' in await ev(B, NAMES))
+            # T4b: iki cihaz AYNI ANDA birebir öğrencisi ekler: ikisi de kalır
+            await asyncio.gather(ev(A, "S.bb=S.bb||{};S.bb.st=(S.bb.st||[]).concat([{id:'bA',name:'bA'}]);save();1"), ev(B, "S.bb=S.bb||{};S.bb.st=(S.bb.st||[]).concat([{id:'bB',name:'bB'}]);save();1"))
+            await A.wait_for_timeout(5000); await ev(A, "cloudFresh()"); await ev(B, "cloudFresh()"); await A.wait_for_timeout(800)
+            a = await ev(A, "JSON.stringify(S.bb.st.map(function(x){return x.id}))"); b = await ev(B, "JSON.stringify(S.bb.st.map(function(x){return x.id}))")
+            ok('T4b aynı anda eklenen birebir öğrencileri korunur', all(x in a and x in b for x in ['bA', 'bB']), a + ' / ' + b)
             # T11: en son veriyi okumamış cihazın yazması sunucuda reddedilir; okuyup birleştirince geçer
             await ev(B, "cloudFresh()"); await B.wait_for_timeout(500)
             await ev(A, "S.classes.push({id:'c11',name:'T-11',students:[]});save();1"); await A.wait_for_timeout(1500)

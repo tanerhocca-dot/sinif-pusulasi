@@ -7,7 +7,7 @@ import {
 } from 'firebase/auth';
 import {
   initializeFirestore, persistentLocalCache, persistentSingleTabManager,
-  doc, getDoc, setDoc, deleteDoc, collection, getDocs, waitForPendingWrites, writeBatch, getDocFromServer
+  doc, getDoc, setDoc, deleteDoc, collection, getDocs, waitForPendingWrites, writeBatch, getDocFromServer, runTransaction
 } from 'firebase/firestore';
 import { PKEY, PCACHE, portalId, portalSession, portalLogin, renderPortal, popOpen, I } from './portal_view.js';
 
@@ -322,6 +322,8 @@ const PCACHE_V = {}, LEGDEL = {};
 const LASTV = {};
 /* İnternet yokken Firestore yazması hiç sonuçlanmaz (ne başarı ne hata); bekleyen iş sonsuza dek kilitlenmesin diye süre sınırı */
 const tmo = (p, ms) => Promise.race([p, new Promise((_, rj) => setTimeout(() => { const e = new Error('zaman-asimi'); e.code = 'zaman-asimi'; rj(e); }, ms))]);
+/* Belgenin kimliği: en son okuduğumuz sürüm hâlâ buluttaki sürüm mü? (parçalı belgede sürüm adı, küçük belgede metnin kendisi) */
+const docSig = d => !d ? 'yok' : d.parts ? 'p|' + (d.v || '') + '|' + (d.at || '') + '|' + d.parts : 'd|' + (d.data || '');
 const dbAdapter = {
   collection(path) {
     const c = collection(fs, path);
@@ -330,6 +332,7 @@ const dbAdapter = {
         const r = doc(fs, path, id);
         // Firestore belge sınırı 1 MB: büyük "data" metni parçalara bölünür
         const PART = 400000;
+        let seen = null; // son okunan / yazılan sürüm (strict yazımda karşılaştırılır)
         return {
           // Parçalar sürüm adlı (id__<v>_<i>) ve TEK atomik yazımla (writeBatch) yazılır: farklı yazımların
           // parçaları asla karışmaz. Eski uygulamalar için eski adlı parçalar (id__<i>) da aynı yazımda güncellenir.
@@ -339,34 +342,48 @@ const dbAdapter = {
             let last = 'parca-okunamadi';
             for (let tr = 0; tr < 3; tr++) {
               try {
-                const s = wrapSnap(await gd(r)), d = s.exists ? s.data() : null;
+                const s = wrapSnap(await gd(r)), d = s.exists ? s.data() : null, sg = docSig(d);
                 LASTV[path + '/' + id] = (d && d.v) || '';
-                if (!d || !d.parts) return s;
+                if (!d || !d.parts) { seen = sg; return s; }
                 /* aynı sürüm (v) az önce okundu/yazıldıysa parçalar yeniden indirilmez: her kayıtta ~1,5 MB okuma yerine tek küçük belge */
-                const ck = path + '/' + id; if (d.v && PCACHE_V[ck] && PCACHE_V[ck].v === d.v) { const t0 = PCACHE_V[ck].txt; return { id: s.id, exists: true, data: () => ({ data: t0 }) }; }
+                const ck = path + '/' + id; if (d.v && PCACHE_V[ck] && PCACHE_V[ck].v === d.v) { seen = sg; const t0 = PCACHE_V[ck].txt; return { id: s.id, exists: true, data: () => ({ data: t0 }) }; }
                 let txt = '', miss = false;
                 /* parçalar aynı anda indirilir (sırayla değil): açılış ve eşitleme hızlanır */
                 const PS2 = await Promise.all(Array.from({ length: d.parts }, (_, i) => gd(doc(fs, path, id + '__' + (d.v ? d.v + '_' : '') + i))));
                 for (const p of PS2) { if (!p.exists()) { miss = true; break; } txt += p.data().t || ''; }
-                if (!miss) { try { JSON.parse(txt); if (d.v) PCACHE_V[ck] = { v: d.v, txt }; return { id: s.id, exists: true, data: () => ({ data: txt }) }; } catch (e) { last = 'parca-json'; } } else last = 'parca-eksik';
+                if (!miss) { try { JSON.parse(txt); seen = sg; if (d.v) PCACHE_V[ck] = { v: d.v, txt }; return { id: s.id, exists: true, data: () => ({ data: txt }) }; } catch (e) { last = 'parca-json'; } } else last = 'parca-eksik';
               } catch (e) { fsDead(e); last = (e && (e.code || e.message)) || String(e); }
               await new Promise(z => setTimeout(z, 700 * (tr + 1)));
             }
             const er = new Error(last); er.code = last; throw er;
           }),
-          set: o => dg(async () => {
+          /* q.strict: yalnız son okuduğumuz sürümün üstüne yazar. Arada başka cihaz (ya da BireBir sitesi) kaydettiyse 'cakisma' hatası verir;
+             uygulama yeniden okuyup birleştirir. Önceden iki cihaz aynı saniyede kaydedince ilkinin değişikliği siliniyordu. */
+          set: (o, q) => dg(async () => {
+            const strict = !!(q && q.strict && seen !== null), want = seen;
+            const put = async (L, ms) => {
+              if (strict) await tmo(runTransaction(fs, async tx => {
+                const c = await tx.get(r);
+                if (docSig(c.exists() ? c.data() : null) !== want) { const e = new Error('cakisma'); e.code = 'cakisma'; throw e; }
+                L.forEach(x => tx.set(x[0], x[1]));
+              }), ms);
+              else { const b = writeBatch(fs); L.forEach(x => b.set(x[0], x[1])); await tmo(b.commit(), ms); }
+            };
             if (o && typeof o.data === 'string' && o.data.length > PART) {
               let old = null; try { const c = await getDoc(r); old = c.exists() ? c.data() : null; } catch (e) {}
-              const n = Math.ceil(o.data.length / PART), v = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), b = writeBatch(fs);
-              for (let i = 0; i < n; i++) { const t = o.data.slice(i * PART, (i + 1) * PART); b.set(doc(fs, path, id + '__' + v + '_' + i), { t }); if (id === 'main') b.set(doc(fs, path, id + '__' + i), { t }); }
+              const n = Math.ceil(o.data.length / PART), v = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), L = [];
+              for (let i = 0; i < n; i++) { const t = o.data.slice(i * PART, (i + 1) * PART); L.push([doc(fs, path, id + '__' + v + '_' + i), { t }]); if (id === 'main') L.push([doc(fs, path, id + '__' + i), { t }]); }
               /* ANA VERİ için eski adlı parçalar (main__<i>) YENİDEN yazılıyor: 26 Aralık'ta sürümsüz çok eski bir uygulama (APK / eski kopya) bu parçaları bulamayınca
                  bulutu boş sanıp 5 gün önceki verisini bütün olarak üstüne yazdı. Güvenlik kuralı (fv) devreye girene kadar kaldırılmamalı. */
-              b.set(r, id === 'main' ? { parts: n, v, fv: 2, pv: LASTV[path + '/' + id] || '', at: Date.now() } : { parts: n, v, fv: 2, at: Date.now() });
-              await tmo(b.commit(), 240000); PCACHE_V[path + '/' + id] = { v, txt: o.data }; LASTV[path + '/' + id] = v;
+              const h = { parts: n, v, fv: 2, at: Date.now() }; if (id === 'main') h.pv = LASTV[path + '/' + id] || ''; L.push([r, h]);
+              await put(L, 240000); seen = docSig(h); PCACHE_V[path + '/' + id] = { v, txt: o.data }; LASTV[path + '/' + id] = v;
               if (old && old.v && old.v !== v) setTimeout(() => { for (let i = 0; i < (old.parts || 0); i++) deleteDoc(doc(fs, path, id + '__' + old.v + '_' + i)).catch(() => {}); }, 90000);
               return;
             }
-            if (id === 'main') { const v1 = Date.now().toString(36) + Math.random().toString(36).slice(2, 5); await tmo(setDoc(r, Object.assign({ fv: 2, v: v1, pv: LASTV[path + '/' + id] || '' }, o)), 60000); LASTV[path + '/' + id] = v1; return; }
+            if (id === 'main') {
+              const v1 = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), o2 = Object.assign({ fv: 2, v: v1, pv: LASTV[path + '/' + id] || '' }, o);
+              await put([[r, o2]], 60000); seen = docSig(o2); LASTV[path + '/' + id] = v1; return;
+            }
             return tmo(setDoc(r, o && typeof o === 'object' && 'data' in o ? Object.assign({ fv: 2 }, o) : o), 60000);
           }),
           delete: () => dg(() => deleteDoc(r))

@@ -23,7 +23,7 @@ FAKE = r'''(function(){
     return {collection:function(path){return {
       doc:function(id){var k=path+'/'+id;return {
         get:async function(){var r=JSON.parse(await window.srvGet(k));if(r&&r.__err)throw new Error('unavailable');return {id:id,exists:r!==null,data:function(){return r}}},
-        set:async function(o){var r=await window.srvSet(k,JSON.stringify(o));if(r==='err')throw new Error('unavailable')},
+        set:async function(o,q){var r=await window.srvSet(k,JSON.stringify(o));if(r==='err')throw new Error('unavailable')},
         delete:async function(){await window.srvSet(k,'null')}}},
       get:async function(){return {docs:[]}}}}}}};
 })();'''
