@@ -5193,7 +5193,18 @@ async function portalSync(force){if(!ptOn()||window.SP_OLD)return 0;if(window.SP
 /* sayfanın gerçek içeriğinin özeti: 'at' (oluşturma anı) her çağrıda değiştiği için özetten çıkarılır; yoksa her kayıtta bütün sayfalar yeniden yazılıyordu */
 function ptHashD(d){var a=d.at;d.at=0;var h=ptHash(JSON.stringify(d));d.at=a;return h}
 var ptQuiet=false;function ptSaveQuiet(){ptQuiet=true;save();ptQuiet=false}
-var _ptSave=save;save=function(){_ptSave.apply(this,arguments);if(!ptQuiet)portalSoon()};
+/* Gelecek tarihli kayıt onarımı. Tanıtım sınıfı açılınca / "zamanı sar" ile today() 15 Ocak 2027 oluyor; o sırada gerçek sınıflara girilen liste, puan ve
+   süper ödüller de bu tarihi alıyordu (22-25 Kasım 2026). Liste ve süper ödül kendi oluşturma gününe (cr), oluşturma zamanı olmayan eski puanlar 24 Kasım'a,
+   yeni girilenler gerçek bugüne çekilir. Tanıtım sınıfının kayıtlarına dokunulmaz. Saati geri kalmış cihaz doğru tarihi bozmasın diye son bulut kaydının zamanı da dikkate alınır. */
+function gercekGun(t){var d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function tarihDuz(){var n=0,ref0=Math.max(Date.now(),+((S._sync||{}).at)||0),lim=gercekGun(ref0+864e5),bg=gercekGun(ref0),dm={};(S.classes||[]).forEach(function(c){if(c.demo)dm[c.id]=1});
+  var go=function(L,eski){if(!Array.isArray(L))return;L.forEach(function(r){if(!r||r.demo||dm[r.cid]||typeof r.date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(r.date)||r.date<=lim)return;var g=+r.cr>0?gercekGun(+r.cr):r.date==='2027-01-15'&&eski&&eski[r.id]?'2026-11-24':bg;if(g>=r.date)return;r.date=g;if(r.t)r.t=termOfD(g);n++})};
+  go(S.lists);go(S.sup);go(S.pts,TD_ESKI);return n}
+/* 24-25 Kasım 2026'da zaman sarılıyken girilmiş, oluşturma zamanı tutulmayan puan kayıtları */
+var TD_ESKI={};'414u497 yya4nkc xs1juc2 7ti4xj7 uk0gojz yjl3zxb padumk4 dljhfut mumv4n6 jmqbs33 r7lufut'.split(' ').forEach(function(k){TD_ESKI[k]=1});
+function tarihTick(){if(!bgOk())return;var n=tarihDuz();if(n){save();if(!document.querySelector('#md:not([hidden])'))render()}}
+setTimeout(tarihTick,8000);setInterval(tarihTick,60000);
+var _ptSave=save;save=function(){try{tarihDuz()}catch(e){}_ptSave.apply(this,arguments);if(!ptQuiet)portalSoon()};
 async function ptMake(sid,role){var o=stuById(sid);if(!o||o.st.demo||o.c.demo){toast('Tanıtım sınıfı için giriş oluşturulmaz');return}var P=ptS(),e=P[sid]=P[sid]||{};
   if(e[role]&&e[role].id){try{var db0=await claude.use('db');if(db0)await db0.collection('portal').doc(e[role].id).delete()}catch(x){}}
   var u=e[role]&&e[role].u||ptUser(o.st,role),p=ptPass(),id=await window.SPCloud.portalId(u,p);e[role]={u:u,p:p,id:id,cr:Date.now()};e.h='';save();
