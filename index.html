@@ -1409,7 +1409,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="push.js?v=20261221a"></script>
 <script src="oyun.js?v=20261210b"></script>
 <script src="kutup/tema.js?v=20261223a"></script>
-<script src="cloud.js?v=20261227b"></script>
+<script src="cloud.js?v=20261227c"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -1637,7 +1637,7 @@ async function cloudWrite(){if(!ref||window.SP_OLD)return;if(SYNCB){clearTimeout
       console.warn('bulut okunamadı, yazma ertelendi',e);spDbg('yaz',e);SYNCB=false;clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,20000);if(!window._spCwT||Date.now()-window._spCwT>60000){window._spCwT=Date.now();toast('☁️ Buluta ulaşılamadı; değişiklikler cihazda, bağlantı gelince kaydedilecek')}return}
     S._sync={at:Date.now(),dev:DEVID,av:APPV,w:DEVID+'.'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};RW=S._sync.w;var js=JSON.stringify(S),dn0=DIRTYN;lsPut(js);
     await ref.set({data:js},{strict:1});/* taban, o anda yazılan veridir: yazma sürerken yapılan yeni değişiklik taban sayılırsa diğer cihazla birleşmede kaybolur */baseSet(JSON.parse(js));cbakMaybe(js);CWF=0;CRACE=0;dirtyClr(dn0)}
-  catch(e){if(e&&e.code==='cakisma'&&CRACE<8){/* tam o anda başka cihaz kaydetti: yeniden oku, birleştir, yaz */CRACE++;clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,300+Math.random()*700*CRACE);SYNCB=false;return}
+  catch(e){if(e&&(e.code==='cakisma'||e.code==='permission-denied')&&CRACE<6){/* tam o anda başka cihaz kaydetti: yeniden oku, birleştir, yaz */CRACE++;clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,300+Math.random()*700*CRACE);SYNCB=false;return}
     console.warn('bulut yazma',e);spDbg('yaz2',e);CWF++;if(CWF===1||CWF%6===0)toast('Buluta kaydedilemedi, cihazda duruyor · yeniden denenecek');clearTimeout(CWRT);CWRT=setTimeout(cloudWrite,Math.min(120000,15000*CWF))}SYNCB=false}
 var CWF=0,CWP=false,CRACE=0;
 async function cloudPull(){if(!ref||SYNCB||!$('md').hidden||document.querySelector('#tb:not([hidden])')||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))return;SYNCB=true;var mi=null;try{mi=await cloudMergeIn()}catch(e){}SYNCB=false;

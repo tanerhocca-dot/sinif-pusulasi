@@ -28,8 +28,15 @@ service cloud.firestore {
       allow read, delete: if request.auth != null && request.auth.uid == uid && member();
       // Ana veri (main) yalnız güncel uygulamayla yazılabilir (fv >= 2). 26 Aralık 2026'da sürümsüz çok eski bir uygulama
       // 5 gün önceki verisini bütün olarak ana verinin üstüne yazdı; bu kural onu sunucuda durdurur.
-      allow create, update: if request.auth != null && request.auth.uid == uid && member()
-        && (doc != 'main' || request.resource.data.get('fv', 0) >= 2);
+      allow create: if request.auth != null && request.auth.uid == uid && member()
+        && (!(doc == 'main' || doc.matches('bak[0-9]')) || request.resource.data.get('fv', 0) >= 2);
+      // "Oku → karşılaştır → yaz": ana veri yalnız, buluttaki son sürümü (v) okumuş cihaz tarafından yazılabilir (pv == v).
+      // En son veriyi okumamış (eski kalmış, çevrimdışı kuyruktan yazan, eski sürümlü) hiçbir cihaz üstüne yazamaz.
+      allow update: if request.auth != null && request.auth.uid == uid && member()
+        && (doc != 'main' || (request.resource.data.get('fv', 0) >= 2
+            && request.resource.data.get('pv', '') == resource.data.get('v', '')))
+        // günlük yedekler (bak0…bak6) de yalnız güncel uygulamayla yazılır: eski uygulama iyi yedeğin üstüne yazamaz
+        && (!doc.matches('bak[0-9]') || request.resource.data.get('fv', 0) >= 2);
     }
     // Üyelik kayıtları: öğretmen kendi kaydını 'pending' olarak açar; durumu yalnız yönetici değiştirir
     match /accounts/{uid} {
