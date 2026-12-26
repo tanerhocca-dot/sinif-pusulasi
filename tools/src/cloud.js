@@ -354,15 +354,15 @@ const dbAdapter = {
             if (o && typeof o.data === 'string' && o.data.length > PART) {
               let old = null; try { const c = await getDoc(r); old = c.exists() ? c.data() : null; } catch (e) {}
               const n = Math.ceil(o.data.length / PART), v = Date.now().toString(36) + Math.random().toString(36).slice(2, 5), b = writeBatch(fs);
-              for (let i = 0; i < n; i++) { const t = o.data.slice(i * PART, (i + 1) * PART); b.set(doc(fs, path, id + '__' + v + '_' + i), { t }); }
-              b.set(r, { parts: n, v, at: Date.now() });
+              for (let i = 0; i < n; i++) { const t = o.data.slice(i * PART, (i + 1) * PART); b.set(doc(fs, path, id + '__' + v + '_' + i), { t }); if (id === 'main') b.set(doc(fs, path, id + '__' + i), { t }); }
+              /* ANA VERİ için eski adlı parçalar (main__<i>) YENİDEN yazılıyor: 26 Aralık'ta sürümsüz çok eski bir uygulama (APK / eski kopya) bu parçaları bulamayınca
+                 bulutu boş sanıp 5 gün önceki verisini bütün olarak üstüne yazdı. Güvenlik kuralı (fv) devreye girene kadar kaldırılmamalı. */
+              b.set(r, { parts: n, v, fv: 2, at: Date.now() });
               await tmo(b.commit(), 240000); PCACHE_V[path + '/' + id] = { v, txt: o.data };
-              /* eski adlı parçalar (id__<i>) artık yazılmaz (her kayıtta yükleme yarıya iner); kalanlar bir kez silinir ki sürümsüz çok eski bir uygulama bayat veriyi okuyup üstüne yazamasın */
-              if (!LEGDEL[path + '/' + id]) { LEGDEL[path + '/' + id] = 1; setTimeout(() => { for (let i = 0; i < 12; i++) deleteDoc(doc(fs, path, id + '__' + i)).catch(() => {}); }, 5000); }
               if (old && old.v && old.v !== v) setTimeout(() => { for (let i = 0; i < (old.parts || 0); i++) deleteDoc(doc(fs, path, id + '__' + old.v + '_' + i)).catch(() => {}); }, 90000);
               return;
             }
-            return tmo(setDoc(r, o), 60000);
+            return tmo(setDoc(r, id === 'main' ? Object.assign({ fv: 2 }, o) : o), 60000);
           }),
           delete: () => dg(() => deleteDoc(r))
         };

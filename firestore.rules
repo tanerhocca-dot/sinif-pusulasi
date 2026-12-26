@@ -25,7 +25,11 @@ service cloud.firestore {
       return request.auth != null && (isAdmin() || approved() || legacy());
     }
     match /data/users/{uid}/{doc} {
-      allow read, write: if request.auth != null && request.auth.uid == uid && member();
+      allow read, delete: if request.auth != null && request.auth.uid == uid && member();
+      // Ana veri (main) yalnız güncel uygulamayla yazılabilir (fv >= 2). 26 Aralık 2026'da sürümsüz çok eski bir uygulama
+      // 5 gün önceki verisini bütün olarak ana verinin üstüne yazdı; bu kural onu sunucuda durdurur.
+      allow create, update: if request.auth != null && request.auth.uid == uid && member()
+        && (doc != 'main' || request.resource.data.get('fv', 0) >= 2);
     }
     // Üyelik kayıtları: öğretmen kendi kaydını 'pending' olarak açar; durumu yalnız yönetici değiştirir
     match /accounts/{uid} {
