@@ -3563,6 +3563,9 @@ function cpAdoptSrv(sid,xc){var g=rgS(),old=g.plans[sid]||{},np=JSON.parse(JSON.
   g.plans[sid]=np;if(S.plp&&S.plp[sid])S.plp[sid].at=0;console.warn('[program] sunucudaki daha yeni program alındı',sid);return np}
 var CPADT={};
 function cpMis(sid,p){var E=S.plp&&S.plp[sid];if(!E||!p||!E.jid||!E.jn||E.jid===(p.id||p.date)||(E.id===(p.id||p.date)&&planProg(sid,p)&&planProg(sid,p).dn))return '';var t=+p.ts||0;
+  /* Öğrencinin son işareti bu program hazırlanmadan ÖNCE ise uyuşmazlık yok: işaretler önceki programa (ör. biten haftaya) ait, yeni programda henüz işaret yok.
+     Uyarı yalnız öğrenci, bu program hazırlandıktan SONRA başka bir programı işaretlediyse anlamlıdır. */
+  if(t&&!((+E.jat||+E.at||0)>t))return '';
   if(E.jts&&t&&E.jts>t)return '⚠️ Öğrenci daha yeni bir programda '+E.jn+' görev işaretledi; bu cihazdaki program eski, sayfayı yenileyin';
   return '⚠️ Öğrenci eski programında '+E.jn+' görev işaretledi; yeni program ona ulaşmamış olabilir, öğrenci sayfasını yenilesin'}
 function cpEdOf(sid,p){var E=S.plp&&S.plp[sid];if(!E||!E.ed||!p||E.id!==(p.id||p.date))return null;var ed=E.ed;if(!ed.at||(p.edr&&p.edr.at>=ed.at))return null;return ed}
