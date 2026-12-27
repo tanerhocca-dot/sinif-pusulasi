@@ -722,7 +722,7 @@ export function cpInit(box, cp, veli, io, meta) {
     return h; };
   const draw = () => {
     const st = cpStat(cp, S), pc = st.tot ? Math.round(st.dn / st.tot * 100) : 0, g = cp.gunler[day] || { gun: '', gorevler: [] }, ro = veli ? ' disabled' : '';
-    let h = `<div class="pp-c pp-span pp-cpw"><div class="pp-cphd"><span class="pp-cpr big" style="--p:${pc}"><b>%${pc}</b></span><div><b>${veli ? 'Haftalık çalışma programı' : 'Bu haftanın programı'}</b><small>${wk[0].toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} – ${wk[6].toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} · <span class="pp-cpcnt">${st.dn} / ${st.tot} görev</span>${veli ? ' · öğrencinin işaretlemeleri' : ''}</small></div><button class="pp-cppdf" data-cp="pdf">⬇ PDF</button></div><p class="pp-cpsv ${veli ? 'v' : sv.st}">${svTx()}</p>${!veli ? `<p class="pp-cpbon">${pc >= 85 ? '🏆 Programının %85’ini tamamladın: +5 lig puanı kazandın!' : '🏆 Programının %85’ini tamamlarsan +5 lig puanı'}</p>` : ''}`;
+    let h = `<div class="pp-c pp-span pp-cpw"><div class="pp-cphd"><span class="pp-cpr big" style="--p:${pc}"><b>%${pc}</b></span><div><b>${veli ? 'Haftalık çalışma programı' : 'Bu haftanın programı'}</b><small>${wk[0].toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} – ${wk[6].toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} · <span class="pp-cpcnt">${st.dn} / ${st.tot} görev</span>${veli ? ' · öğrencinin işaretlemeleri' : ''}</small></div><button class="pp-cppdf" data-cp="pdf">⬇ PDF</button></div><p class="pp-cpsv ${veli ? 'v' : sv.st}">${svTx()}</p>${!veli ? `<p class="pp-cpbon">${pc >= 85 ? (pc >= 100 ? '🏅 Programının tamamını bitirdin: +5 ve ek +1 lig puanı!' : '🏆 Programının %85’ini tamamladın: +5 lig puanı. Hepsini bitirirsen +1 daha.') : '🏆 Programının %85’ini tamamlarsan +5, hepsini bitirirsen +1 lig puanı daha'}</p>` : ''}`;
     if (!veli && cp.edr && S.edSeen !== cp.edr.at) h += `<div class="pp-cpres ${cp.edr.st === 'ok' ? 'ok' : 'no'}"><b>${cp.edr.st === 'ok' ? '✅ Öğretmenin önerini onayladı; programın güncellendi.' : '↩️ Öğretmenin önerini bu kez onaylamadı.'}</b>${cp.edr.not ? `<span>💬 ${es(cp.edr.not)}</span>` : ''}<button data-cp="resx" aria-label="Kapat">Tamam</button></div>`;
     if (!veli && S.ed && !ED) h += `<div class="pp-cpres wt"><b>⏳ Değişiklik önerin (${edCount(S.ed)}) öğretmeninin onayını bekliyor.</b><span>Yeni görevlerini şimdiden yapıp işaretleyebilirsin.</span><button data-cp="geri">Geri çek</button></div>`;
     if (cp.zl) { const z = RQZ.find(x => x[0] === cp.zl); if (z) h += `<p class="pp-cpzl zl-${z[0]}">Programının seviyesi: <b>${z[1]}</b> (${z[2]})</p>`; }
@@ -1012,6 +1012,22 @@ export function popFeed(L, veli) { PU.L = Array.isArray(L) ? L : []; PU.veli = v
   if (PU.tm) return; let hid = 0, pl = Date.now(); ['pointerdown', 'keydown'].forEach(k => document.addEventListener(k, () => { PU.act = Date.now(); }, { passive: true, capture: true }));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hid = Date.now(); else if (hid && Date.now() - hid > 30 * 60000) { PU.s = {}; PU.t0 = Date.now(); puRun('a'); } });
   PU.tm = setInterval(async () => { if (document.visibilityState !== 'visible') return; const n = Date.now(); if (n - pl > 5 * 60000 && window.SPPopIO) { pl = n; try { const N = await window.SPPopIO.list(); if (N) PU.L = N; } catch (e) {} } if (n - PU.t0 > 90000 && n - PU.last > 90000 && puIdle()) puRun('d'); }, 10000); }
+/* ===== %100 otomatik tebrik: haftalık programının tamamını bitiren öğrenciye ve velisine, açılışta bir kez =====
+   Kaynak: öğretmenin yazdığı D.tk (bu hafta / geçen hafta) ya da ekrandaki programın kendi işaretleri. Hafta başına cihazda bir kez (sp-pz-<pid>). */
+let PZ = false;
+const pzIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function pzDue(D, veli) { const T = D.tk; if (!T) return null; const now = cpWkMon(new Date()), prev = new Date(now); prev.setDate(prev.getDate() - 7); const ok = [pzIso(now), pzIso(prev)].filter(k => k >= (T.w0 || '')), L = (T.L || []).slice();
+  try { if (D.cp && D.cp.gunler) { const s = cpStat(D.cp, veli ? { m: D.cp.m || {} } : cpLoad(D.cp)); if (s.tot && s.dn >= s.tot) L.push({ w: pzIso(cpWeek(D.cp.date)[0]), n: s.tot }); } } catch (e) {}
+  let sn = {}; try { sn = JSON.parse(localStorage.getItem(pzKey()) || '{}') || {}; } catch (e) {} return L.filter(x => x && ok.includes(x.w) && !sn[x.w]).sort((a, b) => a.w < b.w ? 1 : -1)[0] || null; }
+const pzKey = () => 'sp-pz-' + ((window.SPPushCtx || {}).pid || 'x'), cpWkMon = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+const pzAv = u => new Promise(ok => { if (!u) return ok(''); const im = new Image(), t = setTimeout(() => ok(''), 1500); im.onerror = () => { clearTimeout(t); ok(''); }; im.onload = () => { clearTimeout(t); try { const c = document.createElement('canvas'); c.width = c.height = 340; c.getContext('2d').drawImage(im, 0, 0, 340, 340); ok(c.toDataURL('image/png')); } catch (e) { ok(''); } }; im.src = u; });
+function pzShow(D, veli, av) { if (PZ || !pzDue(D, veli)) return; PZ = true; let n = 0; const go = async () => { if (PU.busy || document.getElementById('spPu') || document.getElementById('spAnn') || document.getElementById('spPy') || document.querySelector('#ppAvO,#ppCm,.lbo')) { if (++n < 400) setTimeout(go, 1500); else PZ = false; return; }
+    const x = pzDue(D, veli); if (!x) { PZ = false; return; } PU.busy = true; let p = ''; try { p = await pzAv(av && window.SPAvatar ? window.SPAvatar.url(av) : ''); } catch (e) {}
+    const a = new Date(x.w + 'T12:00'), b = new Date(a); b.setDate(b.getDate() + 6); const ay = d => d.toLocaleDateString('tr-TR', { month: 'long' }), hf = a.getMonth() === b.getMonth() ? a.getDate() + '–' + b.getDate() + ' ' + ay(b) : a.getDate() + ' ' + ay(a) + ' – ' + b.getDate() + ' ' + ay(b), kac = x.n ? x.n + ' görevin' : 'görevlerin', ad = (D.name || '').split(' ')[0];
+    const end = () => { PU.busy = false; PZ = false; PU.last = Date.now(); if (Date.now() - PU.t0 < 120000) puRun('a'); };
+    try { let sn = {}; try { sn = JSON.parse(localStorage.getItem(pzKey()) || '{}') || {}; } catch (e) {} sn[x.w] = Date.now(); try { localStorage.setItem(pzKey(), JSON.stringify(sn)); } catch (e) {}
+      popOpen({ th: 'altin', e: '🏅', t: veli ? ad + ' programının tamamını bitirdi' : 'Programının tamamını bitirdin, ' + ad + '!', m: veli ? hf + ' haftasındaki ' + kac + ' hepsini tamamladı. %85 için verilen +5 lig puanına ek olarak +1 puan daha alıyor.' : hf + ' haftasındaki ' + kac + ' hepsini tamamladın. %85 için verilen +5 lig puanına ek olarak +1 puan daha alıyorsun.', by: D.teacher || '', st: [{ n: D.name || '', c: D.cls || '', p, d: '%100' }] }, { i: 0, n: 1, done: end }); } catch (e) { console.warn('tebrik', e); end(); } };
+  go(); }
 const puBusy = () => PU.busy || !!document.getElementById('spPu');
 /* ===== Pusula Yıldızı ve nadir rozetler (veri: portalData().py) ===== */
 const PYR = { n: ['Nadir', '#3D7CC9', '#E4EEFB'], e: ['Epik', '#7A5BC4', '#EEE8FB'], f: ['Efsane', '#C98410', '#FFF0C9'] };
@@ -1141,6 +1157,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   if (pkLi) pkWeek(el, D.pk.r, pkLi, veli);
   const again = () => renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib);
   znBagla(el, D, veli);
+  pzShow(D, veli, av);/* önce kişisel tebrik; kapanınca sınıfın açılış ekranları sürer */
   popFeed(D.pu, veli);
   annShow(D.an, veli);
   dmShow(D, veli);
