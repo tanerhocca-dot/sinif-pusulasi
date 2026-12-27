@@ -366,6 +366,8 @@ input,select,textarea{background:var(--gl2)!important;border:1px solid var(--bd)
 @keyframes min{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#view,.mb{animation:none}}
 
+html body #view .xoTop{display:flex!important;gap:10px;align-items:stretch;margin:0 0 12px!important}html body #view .xoSum{margin-bottom:12px!important}.xoTop .xoMode{flex:1;margin:0}.xoTop .xoAdd{flex:none;white-space:nowrap}.xo .cnav{margin-bottom:10px}.xoSum .big{margin:0}.xoSum .st{margin-top:10px}.xoHint{margin:8px 4px 10px;font-size:13px;color:var(--mut)}.xoShr{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--bd);background:var(--card);cursor:pointer}.xoShr input{width:20px;height:20px;flex:none}.xoShr span{flex:1;min-width:0;display:flex;flex-direction:column}.xoShr small{color:var(--mut);font-size:12px}.xoShr i{font-style:normal;font-weight:800;font-size:11.5px;padding:3px 9px;border-radius:99px;background:#F1E9D8;color:#7A6A45}.xoShr.on{border-color:#9AD3B4;background:#F1FAF5}.xoShr.on i{background:#CFEFDD;color:#1F6B49}.xoRk{flex:none;width:22px;text-align:center;font-weight:800;color:var(--mut);font-size:13px}.xo .exl>.card:last-child{margin-bottom:0}@media(max-width:520px){html body #view .xoTop{flex-direction:column}.xoTop .xoAdd{width:100%}}
+#view .xo .lr.xs,#view.xo .lr.xs{grid-template-columns:22px 38px minmax(0,1fr) auto auto}
 #view.exw2{display:flex;flex-direction:column}
 #view.exw2 .exl,#view.exw2 .exr{display:flex;flex-direction:column}
 #view.exw2.tv-list .exr{order:-1}
@@ -2400,43 +2402,52 @@ function svgLine(pts,h){
 /* ---- görünümler ---- */
 function exTabs(key,items,cur){return '<div class="seg2 xtabs" style="grid-template-columns:repeat('+items.length+',minmax(0,1fr))">'+items.map(function(x){return '<button class="'+(cur===x[0]?'on':'')+'" data-a="xTab" data-k="'+key+'" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'}
 function dpill(d){return d==null?'<span class="pill p">ilk</span>':'<span class="pill '+(d>0.5?'y':d<-0.5?'n':'p')+'">'+(d>0.5?'▲ ':d<-0.5?'▼ ':'')+sgn(d)+'</span>'}
-function exCharts(c,L){
+function exCharts(c,L,noSt){
   var asc=L.slice().reverse().slice(-8),last=asc[asc.length-1],prev=asc[asc.length-2],da=prev?avgTot(last)-avgTot(prev):null,ct=trendOf(asc.map(function(e){return avgTot(e)}),1);
   var h='<div class="card"><div class="row"><span class="ft" style="margin:0">📈 '+esc(c.name)+' deneme gelişimi</span>'+(asc.length>=2?trBadge(ct):'')+'</div>'+
-    '<div class="st"><div><b>'+fmt(avgTot(last))+'</b><small>Son ortalama</small></div><div><b class="'+(da>0?'ok':da<0?'bad':'')+'">'+(da==null?'—':sgn(da))+'</b><small>Değişim</small></div><div><b>'+fmt(Math.max.apply(null,asc.map(function(e){return avgTot(e)||0})))+'</b><small>En iyi ort.</small></div><div><b>'+L.length+'</b><small>Deneme</small></div></div>'+
+    (noSt?'':'<div class="st"><div><b>'+fmt(avgTot(last))+'</b><small>Son ortalama</small></div><div><b class="'+(da>0?'ok':da<0?'bad':'')+'">'+(da==null?'—':sgn(da))+'</b><small>Değişim</small></div><div><b>'+fmt(Math.max.apply(null,asc.map(function(e){return avgTot(e)||0})))+'</b><small>En iyi ort.</small></div><div><b>'+L.length+'</b><small>Deneme</small></div></div>')+
     (asc.length>=2?svgLine(asc.map(function(e){return {l:e.name,v:avgTot(e)}}),200):'<p class="mut" style="margin-top:10px">İkinci deneme girildiğinde sınıf ortalamasının gelişim grafiği burada çizilir.</p>')+'</div>';
   var subs=[];asc.forEach(function(e){e.subs.forEach(function(sb){if(!subs.some(function(x){return x.n===sb.n}))subs.push(sb)})});
   h+='<div class="card"><div class="row"><span class="ft" style="margin:0">📊 Ders ders sınıf gelişimi</span><span class="mut">sınıf ortalaması</span></div><div class="mini big">'+subs.map(function(sb){var vals=asc.map(function(e){return e.subs.some(function(x){return x.n===sb.n})?avgSub(e,sb.n):null}),t=trendOf(vals,Math.max(.3,(+sb.q||10)*.02)),lv=vals[vals.length-1];
     return '<div class="mc"><div class="row"><b>'+esc(sb.n)+'</b>'+(asc.length>=2?trBadge(t):'')+'</div>'+svgMini(asc.map(function(e,i){return {l:e.name,v:vals[i]}}),+sb.q||0)+'<div class="row"><span class="mut">'+vals.slice(-3).map(fmt).join(' → ')+' net</span>'+(sb.q&&lv!=null?'<span class="pill p">%'+Math.round(lv/sb.q*100)+'</span>':'')+'</div></div>'}).join('')+'</div></div>';
   return h;
 }
+/* Denemeler sekmesinin düzeni (27 Aralık 2026): iki ana bölüm (Sınıflarım / Okul analizi); sınıfta önce özet kartı, sonra üç alt sekme
+   (Denemeler · Öğrenciler · Gelişim), her sekmenin altında "burada ne var" satırı. Tek sütun: her şey yukarıdan aşağı aynı sırada. */
+function xoTop(cur){return '<div class="xoTop"><div class="seg2 xtabs xoMode" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="'+(cur!=='okul'?'on':'')+'" data-a="xTab" data-k="exv" data-v="list">👥 Sınıflarım</button><button class="'+(cur==='okul'?'on':'')+'" data-a="xTab" data-k="exv" data-v="okul">🏫 Okul analizi</button></div>'+(cur!=='okul'?'<button class="btn y xoAdd" data-a="xAdd">＋ Deneme ekle</button>':'')+'</div>'}
 function vExams(v){
-  if(UI.exv==='okul'&&!UI.ex&&!UI.exStu){var tb=S.classes.length?exTabs('exv',[['list','📝 Denemeler'],['stu','👤 Öğrenciler'],['okul','🏫 Okul analizi']],'okul'):'';v.className='exw';v.innerHTML='<div class="extop">'+tb+'</div><div id="okV"></div>';vOkul($('okV')||v.lastChild);return}
+  if(UI.exv==='okul'&&!UI.ex&&!UI.exStu){v.className='exw xo';v.innerHTML=xoTop('okul')+'<p class="xoHint">Bütün şubelerin toplu sonuç listesinden: şube sıralaması, ders ortalamaları ve sınıflarınızın okul içindeki yeri.</p><div id="okV"></div>';vOkul($('okV')||v.lastChild);return}
   if(!S.classes.length){v.innerHTML='<div class="empty">Önce bir sınıf oluşturun.</div>';return}
   var cnt=function(x){return exOf(x.id).length};
   if(!UI.exCset||!cls(UI.exC)){var best=S.classes.slice().sort(function(a,b){return cnt(b)-cnt(a)})[0];UI.exC=best.id}
   if(UI.exStu&&stuById(UI.exStu))return vExStu(v);UI.exStu=null;
   if(UI.ex&&exm(UI.ex))return vEx(v);UI.ex=null;
-  var c=cls(UI.exC),L=exOf(c.id).reverse(),tv=UI.exv||'list';
-  var h='<button class="fab" data-a="xAdd" aria-label="Deneme ekle" title="Deneme ekle">+</button>';
+  var c=cls(UI.exC),L=exOf(c.id).reverse(),tv=UI.exv||'list';if(tv!=='stu'&&tv!=='gel')tv='list';
+  var h=xoTop(tv);
   var cnavH=S.classes.length>1?'<div class="cnav">'+S.classes.map(function(x){var n=cnt(x);return '<button class="'+(x.id===UI.exC?'on':'')+'" data-a="xCls" data-id="'+x.id+'">👥 '+esc(x.name)+'<span class="cn'+(n?'':' z')+'">'+n+'</span></button>'}).join('')+'</div>':'';
-  if(!L.length){h+=cnavH;
+  h+=cnavH;
+  if(!L.length){
     var others=S.classes.filter(function(x){return cnt(x)});
-    h+='<div class="card exempty"><div class="exe-i">📝</div><b>'+esc(c.name)+' için henüz deneme yok</b><p class="mut">Yayınevinin toplu sonuç listesini PDF, fotoğraf ya da Excel olarak yükleyin; öğrenciler otomatik eşleştirilir.</p><button class="btn y" data-a="xAdd">＋ Deneme ekle</button><button class="btn g" data-a="xTab" data-k="exv" data-v="okul" style="margin-left:6px">🏫 Okul analizi</button></div>';
+    h+='<div class="card exempty"><div class="exe-i">📝</div><b>'+esc(c.name)+' için henüz deneme yok</b><p class="mut">Yayınevinin toplu sonuç listesini PDF, fotoğraf ya da Excel olarak yükleyin; öğrenciler otomatik eşleştirilir.</p><button class="btn y" data-a="xAdd">＋ Deneme ekle</button></div>';
     if(others.length)h+='<div class="sec">Deneme verisi olan sınıflar</div><div class="ovw">'+others.map(function(x){var E=exOf(x.id),vals=E.slice(-8).map(function(e){return avgTot(e)}),t=trendOf(vals,1);return '<div class="card ovc" data-a="xCls" data-id="'+x.id+'"><div class="row"><b>👥 '+esc(x.name)+'</b>'+(E.length>1?trBadge(t):'')+'</div><div class="mut">'+E.length+' deneme · son ort. '+fmt(vals[vals.length-1])+' net</div>'+(E.length>1?svgMini(E.slice(-8).map(function(e,i){return {l:e.name,v:vals[i]}}),0):'')+'</div>'}).join('')+'</div>';
-    v.className='exw';v.innerHTML=h;return}
-  h+='<div class="extop">'+cnavH+exTabs('exv',[['list','📝 Denemeler ('+L.length+')'],['stu','👤 Öğrenciler'],['okul','🏫 Okul analizi']],tv)+'</div>';
-  var left='';
-  if(tv==='list'||tv==='stu')h+='<div class="card exshc">'+exShrH(c)+'</div>';
+    v.className='exw xo';v.innerHTML=h;return}
+  /* özet kartı */
+  var asc=L.slice().reverse(),last=asc[asc.length-1],prev=asc[asc.length-2],da=prev?avgTot(last)-avgTot(prev):null,ct=trendOf(asc.slice(-8).map(function(e){return avgTot(e)}),1),on=exShr(c.id);
+  h+='<div class="card xoSum"><div class="row"><p class="big">'+esc(c.name)+' · '+L.length+' deneme</p>'+(asc.length>=2?trBadge(ct):'')+'</div><div class="mut">Son deneme: <b>'+esc(last.name)+'</b> · '+fd(last.date,{day:'numeric',month:'long'})+'</div>'+
+    '<div class="st"><div><b>'+fmt(avgTot(last))+'</b><small>Son ortalama</small></div><div><b class="'+(da>0?'ok':da<0?'bad':'')+'">'+(da==null?'—':sgn(da))+'</b><small>Öncekine göre</small></div><div><b>'+fmt(Math.max.apply(null,asc.map(function(e){return avgTot(e)||0})))+'</b><small>En iyi ort.</small></div><div><b>'+parts(last).length+'</b><small>Son katılım</small></div></div>'+
+    '<label class="xoShr'+(on?' on':'')+'"><input type="checkbox" data-exshr="'+c.id+'"'+(on?' checked':'')+'><span><b>Veli ve öğrenci sonuçları '+(on?'görüyor':'görmüyor')+'</b><small>'+(on?'Kendi puan, net ve ders doğru/yanlışlarını görürler. Kapatmak için dokunun.':'Kontrol edip hazır olduğunuzda açın.')+'</small></span><i>'+(on?'AÇIK':'KAPALI')+'</i></label></div>';
+  h+=exTabs('exv',[['list','📝 Denemeler'],['stu','👤 Öğrenciler'],['gel','📈 Gelişim']],tv);
+  h+='<p class="xoHint">'+(tv==='list'?'Bir denemeye dokunun: sıralama, ders ortalamaları, velilere gönderme ve PDF.':tv==='stu'?'Son denemeye göre sıralı. Bir öğrenciye dokunun: deneme deneme gelişimi ve ders netleri.':'Sınıf ortalamasının ve derslerin denemeler boyunca seyri.')+'</p>';
+  var body='';
   if(tv==='list'){
-    left+='<div class="card lst">'+L.map(function(e){var p=parts(e),a=avgTot(e),top=p.slice().sort(function(x,y){return totNet(e,y)-totNet(e,x)})[0],ts=top&&c.students.find(function(s){return s.id===top});
+    body='<div class="card lst">'+L.map(function(e){var p=parts(e),a=avgTot(e),top=p.slice().sort(function(x,y){return totNet(e,y)-totNet(e,x)})[0],ts=top&&c.students.find(function(s){return s.id===top});
       return '<div class="lr" data-a="xOpen" data-id="'+e.id+'"><span class="le dt">'+fd(e.date,{day:'numeric',month:'short'}).replace(' ','<br>')+'</span><div class="lm"><div class="lt"><b>'+esc(e.name)+'</b></div><div class="mut">'+p.length+' öğrenci'+(ts?' · 🥇 '+esc(ts.name):'')+'</div></div><span class="pill p">ort. '+fmt(a)+'</span><span class="chev">›</span></div>'}).join('')+'</div>';
-  }else{
+  }else if(tv==='stu'){
     var rows=c.students.map(function(st){var ex=stuExams(c.id,st.id),last=ex[ex.length-1];return {st:st,n:last?totNet(last,st.id):null,d:last?dTot(last,st.id):null,k:ex.length,t:totTrend(c.id,st.id)}}).filter(function(x){return x.k}).sort(function(a,b){return b.n-a.n});
-    left+='<div class="card lst">'+rows.map(function(x){return '<div class="lr xs" data-a="xStu" data-sid="'+x.st.id+'" data-c="'+c.id+'"><span class="av">'+avIn(x.st)+'</span><div class="lm"><div class="lt"><b>'+esc(x.st.name)+'</b></div><div class="mut">'+x.k+' deneme'+(x.t&&x.t.n>=3?' · '+(x.t.dir==='up'?'📈 yükselişte':x.t.dir==='down'?'📉 düşüşte':'➡️ yatay'):'')+'</div></div><b class="nt">'+fmt(x.n)+'</b>'+dpill(x.d)+'</div>'}).join('')+'</div>';
-  }
-  h+='<div class="exl">'+left+'</div><div class="exr">'+exCharts(c,L)+'</div>';
-  v.className='exw2 tv-'+tv;v.innerHTML=h;
+    body='<div class="card lst">'+rows.map(function(x,i){return '<div class="lr xs" data-a="xStu" data-sid="'+x.st.id+'" data-c="'+c.id+'"><span class="xoRk">'+(i+1)+'</span><span class="av">'+avIn(x.st)+'</span><div class="lm"><div class="lt"><b>'+esc(x.st.name)+'</b></div><div class="mut">'+x.k+' deneme'+(x.t&&x.t.n>=3?' · '+(x.t.dir==='up'?'📈 yükselişte':x.t.dir==='down'?'📉 düşüşte':'➡️ yatay'):'')+'</div></div><b class="nt">'+fmt(x.n)+'</b>'+dpill(x.d)+'</div>'}).join('')+'</div>';
+  }else body=exCharts(c,L,1);
+  h+='<div class="exl">'+body+'</div>';
+  v.className='exw xo';v.innerHTML=h;
 }
 function vEx(v){
   var e=exm(UI.ex),c=cls(e.cid),p=parts(e).sort(function(a,b){return totNet(e,b)-totNet(e,a)}),a=avgTot(e),tv=UI.exd||'rank';
