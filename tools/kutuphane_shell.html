@@ -257,18 +257,21 @@ function pxSideUp(){var e=document.getElementById('pxmy');if(e)e.innerHTML=pxDes
 /* --- "Hâlâ burada mısın?": 20 dk dokunulmazsa sorar, 3 dk içinde yanıt yoksa oturum durur (o ana kadarki süre korunur) --- */
 function pxAck(){if(!PX.ask)KUS.ack=Date.now()}
 ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,pxAck,true)});
-/* sesli uyarı: üç notalık zil + telefonun Türkçe sesiyle "Hâlâ burada mısın?"; yanıt gelene kadar 30 sn'de bir yinelenir.
+/* sesli uyarı: üç notalık zil + öğretmenin kayıtlı sesiyle "Hâlâ burada mısın?"; yanıt gelene kadar 30 sn'de bir yinelenir.
    Tarayıcılar sesi yalnız dokunuştan sonra açar: ses yolu her dokunuşta (salona girişte de) hazırlanır. Ad okunmaz (bazı sesler internetten gelir). */
 var PXB={n:[],t:0,at:0,pr:0};
-function pxUnlock(){try{var A=window.AudioContext||window.webkitAudioContext;if(A){var c=beep.c||(beep.c=new A());if(c.state!=='running')c.resume()}}catch(e){}
+function pxUnlock(){try{var A=window.AudioContext||window.webkitAudioContext;if(A){var c=beep.c||(beep.c=new A());if(c.state!=='running')c.resume();pxKayit()}}catch(e){}
   if(!PXB.pr&&window.speechSynthesis){PXB.pr=1;try{speechSynthesis.getVoices();var u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='tr-TR';speechSynthesis.speak(u)}catch(e){}}}
 document.addEventListener('click',function(){if(KUS.on||document.getElementById('kuo'))pxUnlock()},true);
 function pxSes(){var L=[];try{L=speechSynthesis.getVoices().filter(function(v){return /^tr/i.test(v.lang)})}catch(e){}return L.find(function(v){return v.localService})||L[0]||null}
+/* öğretmenin kendi (klon) sesiyle hazır kayıt: kutup/burada.mp3. Yüklenemezse cihazın Türkçe sesi kullanılır */
+function pxKayit(){var c=beep.c;if(!c||PXB.b||PXB.y)return;PXB.y=1;fetch('kutup/burada.mp3?v=1').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(a){return new Promise(function(ok,no){c.decodeAudioData(a,ok,no)})}).then(function(b){PXB.b=b}).catch(function(){PXB.y=0})}
+function pxCal1(){var c=beep.c;if(!c||!PXB.b||c.state!=='running')return false;try{var s=c.createBufferSource(),g=c.createGain();s.buffer=PXB.b;g.gain.value=1;s.connect(g);g.connect(c.destination);s.start();PXB.n.push(s);PXB.son='kayit';return true}catch(e){return false}}
 function pxCalSus(){clearTimeout(PXB.t);PXB.n.forEach(function(o){try{o.stop()}catch(e){}});PXB.n=[];try{if(PXB.k)speechSynthesis.cancel()}catch(e){}PXB.k=0;if(PXA.g)PXA.g.gain.value=pxVol()}
 function pxCal(){pxCalSus();PXB.at=Date.now();if(PXA.g)PXA.g.gain.value=pxVol()*.2;
   try{var c=beep.c;if(c){if(c.state!=='running')c.resume();[[659.3,0],[784,.22],[1046.5,.44]].forEach(function(x){[[1,.34],[2,.09]].forEach(function(h){var o=c.createOscillator(),g=c.createGain(),t=c.currentTime+.03+x[1];o.type='sine';o.frequency.value=x[0]*h[0];g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(h[1],t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+1.1);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+1.15);PXB.n.push(o)})})}}catch(e){}
   try{navigator.vibrate&&navigator.vibrate([160,90,160])}catch(e){}
-  PXB.t=setTimeout(function(){var v=pxSes();if(v)try{var u=new SpeechSynthesisUtterance('Hâlâ burada mısın?');u.voice=v;u.lang=v.lang;u.rate=.95;u.volume=1;PXB.k=1;speechSynthesis.speak(u)}catch(e){}
+  PXB.t=setTimeout(function(){var v=pxCal1()?null:pxSes();if(v)try{var u=new SpeechSynthesisUtterance('Hâlâ burada mısın?');u.voice=v;u.lang=v.lang;u.rate=.95;u.volume=1;PXB.k=1;speechSynthesis.speak(u)}catch(e){}
     PXB.t=setTimeout(function(){if(PXA.g)PXA.g.gain.value=pxVol()},2600)},1150)}
 function pxAskX(){var e=document.getElementById('pxask');if(e){e.remove();pxCalSus()}PX.ask=0}
 /* günün soru sayacı → varlık kaydındaki hb alanı ("soruldu,yanıt,durma,son durma dakikası"); sunucu g/{gün}.hb'ye yazar, öğretmen Kayıt sekmesinde görür */
