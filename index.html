@@ -1411,7 +1411,7 @@ addEventListener('load',function(){requestAnimationFrame(function(){requestAnima
 <script src="push.js?v=20261221a"></script>
 <script src="oyun.js?v=20261210b"></script>
 <script src="kutup/tema.js?v=20261223a"></script>
-<script src="cloud.js?v=20261227k"></script>
+<script src="cloud.js?v=20261230a"></script>
 <script>
 /* ================= SINIF PUSULASI · AVATAR ÇİZİCİ (fotoğraf kullanmaz) ================= */
 (function(){
@@ -7879,7 +7879,8 @@ async function kuList(path,tok){var j=await kuReq('GET',path+'?pageSize=300',nul
 async function kuGet(path,tok){var d=await kuReq('GET',path,null,tok);if(!d)return null;var o={id:d.name.split('/').pop()};Object.keys(d.fields||{}).forEach(function(k){o[k]=kuVal(d.fields[k])});return o}
 function kuPres(L){var now=Date.now();return L.map(function(d){var j={};try{j=JSON.parse(d.j||'{}')}catch(e){}j.li=d.id;j.at=d.at||0;j.av=kuAvOk(j.av);return j}).filter(function(p){return now-p.at<150000})}
 function kuRxMap(L){var o={},mine={};L.forEach(function(d){var p=d.id.split('_');if(p.length!==2)return;var x={f:p[0],to:p[1],k:d.k,at:+d.at||0};if(!o[x.to]||o[x.to].at<x.at)o[x.to]=x});return o}
-function kuRid(n){var a='abcdefghijkmnpqrstuvwxyz23456789',s='',r=crypto.getRandomValues(new Uint8Array(n||12));for(var i=0;i<r.length;i++)s+=a[r[i]%a.length];return s}
+/* 'g' misafir öneki olduğundan üye kimliği g ile başlayamaz */
+function kuRid(n){var a='abcdefghijkmnpqrstuvwxyz23456789',s='',r=crypto.getRandomValues(new Uint8Array(n||12));for(var i=0;i<r.length;i++)s+=a[r[i]%a.length];return s.charAt(0)==='g'?'k'+s.slice(1):s}
 /* örnek salon (kurallar yayınlanmadan da görülebilsin) */
 function kuDemoPeople(){var N=['Mert','Defne','Emir','Elif','Zeynep','Ali','Ada','Kerem','Nehir','Yusuf','Ece','Can'],D=[['mat','Üslü İfadeler'],['tr','Paragraf'],['fen','Basınç'],['ink','Millî Uyanış'],['mat','Olasılık'],['ing','Teen Life'],['fen','DNA ve Genetik Kod'],['tr','Fiilimsiler'],['din','Kader İnancı'],['mat','Kareköklü İfadeler']],now=Date.now(),seats=[0,1,2,4,5,6,7,8,9,10];
   var P=seats.map(function(s,i){return {li:'demo'+i,n:N[i],av:kuAvOk(KU_SET[i]),ds:D[i][0],kn:D[i][1],st:now-((i*7+5)%41+3)*60000-i*13000,du:[50,40,30,50,40,40,50,30,40,50][i],seat:s,tt:40+i*17,at:now,demo:1}});
@@ -11055,6 +11056,11 @@ function pkTeachLay(root,T){var box=root.querySelector('.kusc .ku2av')||root.que
 function pkSplitT(P){var T=null,R=[];(P||[]).forEach(function(p){if(p.li==='koc')T=p;else R.push(p)});return {T:T,P:R}}
 var PKD={tr:'Türkçe',mat:'Matematik',fen:'Fen Bilimleri',sos:'Sosyal Bilgiler',ing:'İngilizce',din:'Din Kültürü',kit:'Kitap okuma',odv:'Ödev',dig:'Diğer'};
 var PKT={P:[],room:{},tm:0,tick:0,busy:0,err:'',ld:0,ms:0};
+/* 30 Aralık 2026: rastgele üretilen kimliği 'g' ile başlayan üyeler sunucuda misafir sayılıyor, dakikaları ve 25+ dk puanı yazılmıyordu.
+   Kimliğin ilk harfi 'k' yapılır (her cihazda aynı sonuç); eski kimlikle kalan giriş/çıkış aralıkları (v) yeni kimliğe sayılır. */
+function pkGDuz(){var n=0;Object.keys(S.pkm||{}).forEach(function(sid){var m=S.pkm[sid];if(m)['o','v'].forEach(function(r){if(typeof m[r]==='string'&&m[r].charAt(0)==='g'){m[r]='k'+m[r].slice(1);m[r+'m']='';n++}})});return n}
+function pkEsk(V,cb){Object.keys(S.pkm||{}).forEach(function(sid){var m=S.pkm[sid];if(m)['o','v'].forEach(function(r){var y=m[r];if(!y||y.charAt(0)!=='k')return;var e='g'+y.slice(1);if(V[e])cb(e,y,r)})})}
+function pkVdk(v,son){var t=0;String(v||'').split(',').forEach(function(x){var p=x.split('-').map(Number);if(p.length===2&&!isNaN(p[1])&&(!son||p[0]<son))t+=(son?Math.min(p[1],son-1):p[1])-p[0]+1});return t}
 function pkS(){if(!S.pk||typeof S.pk!=='object')S.pk={};if(!S.pkm||typeof S.pkm!=='object')S.pkm={};return S.pk}
 function pkLink(){var k=pkS();return k.room?location.origin+location.pathname.replace(/[^/]*$/,'')+'kutuphane.html#r='+k.room+'&g=1':''}
 function pkStus(){var L=[],P=ptS();S.classes.forEach(function(c){if(c.demo)return;c.students.forEach(function(st){var e=P[st.id];if(e&&(e.o||e.v))L.push({st:st,c:c,e:e})})});return L}
@@ -11062,7 +11068,7 @@ async function pkOpenRoom(){var k=pkS();if(PKT.busy)return;PKT.busy=1;PKT.err=''
   try{var tok=await kutTok(),user=await claude.use('user'),uidv=user&&await user.id();if(!uidv)throw Object.assign(new Error('oturum yok'),{status:401});var id=k.room||kuRid(20);
     await kuReq('PATCH','kroom/'+id,kuFields({owner:uidv,j:JSON.stringify({n:'Pusula Kütüphanesi'}),at:Date.now(),pub:!!k.pub}),tok);k.room=id;save();await pkMembers(true);portalSoon();toast('📚 Pusula Kütüphanesi açıldı')}
   catch(e){PKT.err=kutErr(e)}PKT.busy=0;renderView()}
-async function pkMembers(force){var k=pkS();if(!k.room)return 0;var tok=await kutTok(),n=0;
+async function pkMembers(force){var k=pkS();if(!k.room)return 0;pkGDuz();var tok=await kutTok(),n=0;
   if(force||k.kocm!==k.room){await kuReq('PATCH','kroom/'+k.room+'/m/koc',kuFields({n:'Öğretmen',at:Date.now()}),tok);k.kocm=k.room;n++}
   for(var x of pkStus()){var m=S.pkm[x.st.id]||(S.pkm[x.st.id]={});
     for(var r of ['o','v']){if(!x.e[r])continue;var key=r+'m';if(!m[r])m[r]=kuRid(12);if(!force&&m[key]===k.room)continue;
@@ -11178,7 +11184,7 @@ function pkDur(m){m=Math.max(0,Math.round(m));return m>=60?Math.floor(m/60)+' sa
 async function pkLogLoad(off){var k=pkS(),ds=pkYmd(off),box=$('pkLog');UI.pkld=off;if(!box)return;
   var c=PKV[ds];if(!c||(off===0&&Date.now()-c.t>60000)){box.querySelector('.pkLb').innerHTML='<p class="mut">Yükleniyor…</p>';
     try{var tok=await kutTok(),g=await kuReq('GET','kroom/'+k.room+'/g/'+ds,null,tok),f=g&&g.fields||{},mv=function(x){return x&&x.mapValue&&x.mapValue.fields||{}},V={},N={},Mn={};
-      var v0=mv(f.v),n0=mv(f.nm),m0=mv(f.m);Object.keys(v0).forEach(function(li){V[li]=String(kuVal(v0[li])||'')});Object.keys(n0).forEach(function(li){N[li]=String(kuVal(n0[li])||'')});Object.keys(m0).forEach(function(li){Mn[li]=+kuVal(m0[li])||0});var h0=mv(f.hb),Hb={};Object.keys(h0).forEach(function(li){Hb[li]=String(kuVal(h0[li])||'')});
+      var v0=mv(f.v),n0=mv(f.nm),m0=mv(f.m);Object.keys(v0).forEach(function(li){V[li]=String(kuVal(v0[li])||'')});Object.keys(n0).forEach(function(li){N[li]=String(kuVal(n0[li])||'')});Object.keys(m0).forEach(function(li){Mn[li]=+kuVal(m0[li])||0});var h0=mv(f.hb),Hb={};Object.keys(h0).forEach(function(li){Hb[li]=String(kuVal(h0[li])||'')});pkEsk(V,function(e,y){V[y]=V[y]?V[e]+','+V[y]:V[e];if(Hb[e]&&!Hb[y])Hb[y]=Hb[e];delete V[e]});
       c=PKV[ds]={t:Date.now(),v:V,n:N,m:Mn,hb:Hb}}catch(e){c=PKV[ds]={t:Date.now(),v:{},n:{},m:{},err:e&&e.status===404?'':'Kayıt alınamadı'}}}
   if(UI.pkld!==off||!$('pkLog'))return;pkLogDraw(ds,off,c)}
 /* "Hâlâ burada mısın?" satırı: "soruldu,yanıt,durma,son durma dakikası" */
@@ -11200,9 +11206,10 @@ document.addEventListener('change',function(ev){var t=ev.target;if(!t.dataset||!
 var PKG={first:1,busy:0};
 /* lig puanı yalnız 22.00'ye kadarki çalışmayı sayar (23 Aralık 2026'dan itibaren). e: sunucunun 22.00 öncesi sayacı; yoksa giriş/çıkış aralıklarından (v) bulunur */
 function pkErken(ds,m,e,v,ec){if(ds<'2026-12-23')return m;if(!v)return ec?e:m;var t=0;String(v).split(',').forEach(function(r){var p=r.split('-').map(Number);if(p.length===2&&p[0]<1320)t+=Math.min(p[1],1319)-p[0]+1});return Math.max(e,Math.min(m,t))}
-async function pkGFetch(){var k=S&&S.pk;if(!k||!k.room||PKG.busy)return;PKG.busy=1;try{var tok=await kutTok(),ch=0,days=PKG.first?14:3;if(!S.pkg||typeof S.pkg!=='object')S.pkg={};
+async function pkGFetch(){var k=S&&S.pk;if(!k||!k.room||PKG.busy)return;PKG.busy=1;try{if(pkGDuz())save();if(pkStus().some(function(x){var m=S.pkm&&S.pkm[x.st.id];return m&&((x.e.o&&m.o&&m.om!==k.room)||(x.e.v&&m.v&&m.vm!==k.room))}))try{await pkMembers(false)}catch(e){}var tok=await kutTok(),ch=0,days=PKG.first?14:3;if(!S.pkg||typeof S.pkg!=='object')S.pkg={};
   for(var i=0;i<days;i++){var ds=pkYmd(i),g=null;try{g=await kuReq('GET','kroom/'+k.room+'/g/'+ds,null,tok)}catch(e){if(e&&e.status===403)break;continue}if(!g)continue;
     var m=g.fields&&g.fields.m&&g.fields.m.mapValue&&g.fields.m.mapValue.fields||{},fm=function(k){return g.fields&&g.fields[k]&&g.fields[k].mapValue&&g.fields[k].mapValue.fields||{}},E=fm('e'),V=fm('v'),ec=!!(g.fields&&g.fields.ec),q=Object.keys(m).filter(function(li){return li!=='koc'&&li.charAt(0)!=='g'&&pkErken(ds,+kuVal(m[li])||0,E[li]&&+kuVal(E[li])||0,V[li]&&kuVal(V[li])||'',ec)>=25});
+    pkEsk(V,function(e,y,r){if(r==='o'&&q.indexOf(y)<0&&pkVdk(kuVal(V[e]),1320)+(m[y]?pkErken(ds,+kuVal(m[y])||0,E[y]&&+kuVal(E[y])||0,V[y]&&kuVal(V[y])||'',ec):0)>=25)q.push(y)});
     ((S.pkg[ds]||{}).q||[]).forEach(function(li){if(q.indexOf(li)<0)q.push(li)});q.sort();
     if(q.length&&q.join()!==((S.pkg[ds]||{}).q||[]).join()){S.pkg[ds]={q:q};ch=1}}
   PKG.first=0;if(ch){save();portalSoon();if(UI.tab==='home'||UI.tab==='classes')renderView()}}catch(e){}PKG.busy=0}
@@ -11257,7 +11264,7 @@ async function pkrLoad(){var k=pkS(),td=pkYmd(0),L=pkrDays().filter(function(d){
     await Promise.all(L.map(async function(d){var g=null;try{g=await kuReq('GET','kroom/'+k.room+'/g/'+d,null,tok)}catch(e){if(!e||e.status!==404)throw e}
       var f=g&&g.fields||{},o={t:Date.now(),m:{},s:{},v:{},hb:{}},m=mv(f.m),s=mv(f.s),v=mv(f.v),h=mv(f.hb);
       Object.keys(m).forEach(function(li){o.m[li]=+kuVal(m[li])||0});Object.keys(s).forEach(function(li){var x=mv(s[li]),r={};Object.keys(x).forEach(function(z){r[z]=+kuVal(x[z])||0});o.s[li]=r});
-      Object.keys(v).forEach(function(li){o.v[li]=String(kuVal(v[li])||'')});Object.keys(h).forEach(function(li){o.hb[li]=String(kuVal(h[li])||'')});PKRC[d]=o}))}
+      Object.keys(v).forEach(function(li){o.v[li]=String(kuVal(v[li])||'')});Object.keys(h).forEach(function(li){o.hb[li]=String(kuVal(h[li])||'')});pkEsk(o.v,function(e,y){o.m[y]=(o.m[y]||0)+pkVdk(o.v[e]);o.v[y]=o.v[y]?o.v[e]+','+o.v[y]:o.v[e];if(o.hb[e]&&!o.hb[y])o.hb[y]=o.hb[e];delete o.v[e]});PKRC[d]=o}))}
   catch(e){PKR.err=kutErr(e)}
   PKR.busy=0;pkrDraw();if(!PKR.err&&pkrDays().some(function(d){return !PKRC[d]}))pkrLoad()}
 function pkrM(li,d){return (PKRC[d]&&PKRC[d].m[li])||0}

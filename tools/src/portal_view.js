@@ -871,7 +871,10 @@ function znBagla(el, D, veli) { const box = el.querySelector('#ppZn'), pid = (wi
 /* ---- Pusula Kütüphanesi köprüsü: kütüphane sayfası (aynı tarayıcı) bugünkü görevleri buradan okur ve sonucu programa işler ---- */
 function pkBridge(D, li, veli) {
   try {
-    const pid = (window.SPPushCtx && window.SPPushCtx.pid) || ''; if (!pid) return; localStorage.setItem('pk-me-' + li, JSON.stringify({ pid }));
+    const pid = (window.SPPushCtx && window.SPPushCtx.pid) || ''; if (!pid) return;
+    /* 30 Aralık: üye kimliği g… → k… olduysa bu cihazdaki kütüphane kayıtları (avatar, süre, masa) yeni kimliğe taşınır */
+    if (li.charAt(0) === 'k') { const e = 'g' + li.slice(1); for (let i = localStorage.length - 1; i >= 0; i--) { const K0 = localStorage.key(i); if (K0 && K0.endsWith('-' + e) && /^(ku|pk)-/.test(K0)) { const Y = K0.slice(0, -e.length) + li; if (localStorage.getItem(Y) == null) localStorage.setItem(Y, localStorage.getItem(K0)); } } }
+    localStorage.setItem('pk-me-' + li, JSON.stringify({ pid }));
     const K = 'pk-prog-' + li; if (veli) return; if (!D.cp || !D.cp.gunler) { localStorage.removeItem(K); return; }
     const cp = JSON.parse(JSON.stringify(D.cp)), S = cpLoad(cp); cpQx(cp, S.qx); const wk = cpWeek(cp.date), z = n => String(n).padStart(2, '0');
     if (cp.m0 && !localStorage.getItem(cpKey(cp))) localStorage.setItem(cpKey(cp), JSON.stringify(S));
