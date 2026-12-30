@@ -3197,10 +3197,55 @@ function rgHwStu(c,sid,sk){var L=S.lists.filter(function(l){return l.cid===c.id&
 /* rehberlik sınıfının kimliği (yan etkisiz) */
 function rgCid(){var g=rgS();return g.cid&&cls(g.cid)?g.cid:null}
 function gpS(){var g=rgS();if(!g.grp||typeof g.grp!=='object')g.grp={};return g.grp}
-function gpMet(e){var P=parts(e),np=P.filter(function(s){var p=(e.r[s]||{}).p;return p!=null&&p!==''&&!isNaN(p)}).length;return np&&np>=P.length/2?'p':'t'}
-function gpVal(e,sid,m){var r=(e.r||{})[sid];if(!r)return null;if(m==='p'){var p=r.p;return p!=null&&p!==''&&!isNaN(p)?+p:null}var t=totNet(e,sid);return t==null?null:t}
+/* ===== Aylık grup yarışı: o ay deneme sonucu yoksa kazanan, grup üyelerinin o ay aldığı lig puanlarının kişi başı ortalamasıyla belirlenir.
+   Ay kapatılınca bir sonraki ayın grupları (kimlik 'ay-YYYY-MM') o ayın en yüksek lig puanlı 4 öğrencisi başkan olacak şekilde kurulur; kayıt gpS()['ay-…']={eid,ay,src,m:'l',ld,g,sc,kz,at} ===== */
+function gaAdd(M,n){var y=+M.slice(0,4),m=+M.slice(5,7)-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+'-'+String(m+1).padStart(2,'0')}
+function gaLab(M,sh){return fd(M+'-15',sh?{month:'long'}:{month:'long',year:'numeric'})}
+/* ay grubunun deneme yerine geçen sanal kaydı */
+function gaE(c,M){var o=gpS()['ay-'+M],src=(o&&o.src)||gaAdd(M,-1);return {id:'ay-'+M,cid:c.id,ay:M,src:src,name:gaLab(M),px:gaLab(src,1)+' ayı lig puanları',date:M+'-01',r:{},subs:[]}}
+function gpEx(c,id){return id&&/^ay-/.test(id)?(gpS()[id]?gaE(c,id.slice(3)):null):exm(id)}
+function gaLig(c,M){return league(c,{term:termOfD(M+'-15'),from:M+'-01',to:M+'-31'})}
+function gaSc(c,M){var o={};gaLig(c,M).forEach(function(x){o[x.st.id]=x.net});return o}
+/* bu sınıfın denemeleri + ay grupları, tarih sırasıyla (aynı gün: önce ay grubu) */
+function gpLine(c){var A=Object.keys(gpS()).filter(function(k){return /^ay-/.test(k)&&gpS()[k]&&(!gpS()[k].cid||gpS()[k].cid===c.id)}).map(function(k){return gaE(c,k.slice(3))});
+  return A.concat(exOf(c.id)).map(function(e,i){return {e:e,i:i}}).sort(function(a,b){return a.e.date.localeCompare(b.e.date)||a.i-b.i}).map(function(x){return x.e})}
+/* ayın yarışan grupları: o ay içinde ya da öncesinde kurulan son gruplar */
+function gaSet(c,M){var L=gpLine(c).filter(function(e){return e.date<=M+'-31'&&gpOf(e.id)});return L.length?L[L.length-1]:null}
+/* o ay, daha önce kurulmuş grupları ölçen bir deneme var mı? */
+function gaRace(c,M){var L=gpLine(c);for(var i=L.length-1;i>0;i--){var e=L[i];if(e.ay||e.date.slice(0,7)!==M||!parts(e).length)continue;for(var j=i-1;j>=0;j--)if(gpOf(L[j].id))return {e0:L[j],e1:e}}return null}
+/* ölçü: 'd' deneme, 'l' lig puanı. Aralık 2026 lig puanıyla sonuçlanır (Taner kararı); öğretmen her ay için değiştirebilir */
+function gaMode(c,M){var g=rgS(),x=g.gpo&&g.gpo[M];if(!gaRace(c,M))return 'l';return x||(M==='2026-12'?'l':'d')}
+function gaCalc(c,M){var e=gaSet(c,M);if(!e)return null;var o=gpFix(c,gpOf(e.id)),sc=gaSc(c,M);
+  var R=o.g.map(function(g,i){var t=g.reduce(function(a,s){return a+(sc[s]||0)},0);return {i:i,n:g.length,t:t,a:g.length?r2(t/g.length):0}});
+  var mx=Math.max.apply(null,R.map(function(x){return x.a}));
+  return {ay:M,eid:e.id,en:e.name,R:R,win:R.filter(function(x){return x.a===mx}).map(function(x){return x.i}),any:Object.keys(sc).some(function(k){return sc[k]!==0}),g:o.g.map(function(g){return g.slice()}),ld:o.ld.slice()}}
+/* ayı kapat: kazananı kaydet, sonraki ayın gruplarını kur */
+function gaClose(c,M){var N=gaAdd(M,1),kz=gaCalc(c,M),e=gaE(c,N);e.src=M;var o=gpBuild(c,e,1);o.kz=kz;gpS()['ay-'+N]=o;return o}
+function gaMonth(c){var cur=moKey(),pr=gaAdd(cur,-1);if(UI.gaM&&UI.gaM<=cur)return UI.gaM;
+  if(gaSet(c,pr)&&gaMode(c,pr)==='l'&&!gpS()['ay-'+cur]&&!gpLine(c).some(function(e){return e.date.slice(0,7)===cur&&gpOf(e.id)}))return pr;return cur}
+function gaH(c){var cur=moKey(),M=gaMonth(c),N=gaAdd(M,1),nx=gpS()['ay-'+N],kz=nx&&nx.kz,set=gaSet(c,M),L=gpLine(c).filter(function(e){return gpOf(e.id)});
+  if(!L.length)return '<div class="card"><span class="ft" style="margin:0">🏆 Ayın grubu</span><p class="mut" style="margin:6px 0 10px">Henüz grup yok. Deneme beklemeden, lig puanı en yüksek 4 öğrenciyi başkan yaparak 4 dengeli grup kurabilirsiniz.</p><button class="btn y w" data-a="gpAyNew">👑 Lig puanıyla 4 grubu kur</button></div>';
+  var first=L[0].date.slice(0,7),race=gaRace(c,M),md=gaMode(c,M),done=!!kz;
+  var h='<div class="card gprc"><div class="row"><span class="ft" style="margin:0">🏆 Ayın grubu</span><span class="ganv"><button data-a="gpAyM" data-m="'+gaAdd(M,-1)+'" aria-label="Önceki ay"'+(M<=first?' disabled':'')+'>‹</button><b>'+gaLab(M)+'</b><button data-a="gpAyM" data-m="'+N+'" aria-label="Sonraki ay"'+(M>=cur?' disabled':'')+'>›</button></span></div>';
+  if(race&&!done)h+='<div class="chips" style="margin:8px 0">'+[['l','🏅 Lig puanına göre'],['d','📝 Denemeye göre']].map(function(x){return '<button class="chip'+(md===x[0]?' on':'')+'" data-a="gpAyO" data-m="'+M+'" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
+  if(!done&&md==='d')return h+'<p class="mut" style="margin:4px 0 0">Bu ay deneme yapıldığı için kazanan <b>'+esc(race.e1.name)+'</b> sonucuna göre belirlenir.</p></div>'+gpRaceH(c,race.e0,gpFix(c,gpOf(race.e0.id)),race.e1,'cur');
+  var K=kz||gaCalc(c,M);
+  if(!K)return h+'<p class="mut" style="margin:6px 0 0">Bu ay için kurulmuş grup yok.</p></div>';
+  var nm=function(i){var s=stuById((K.g[i]||[])[0]);return s&&K.ld.indexOf(K.g[i][0])>=0?'👑 '+esc(s.st.name):''};
+  h+='<p class="mut" style="margin:4px 0 8px">'+(done?'Ay sonucu kaydedildi':M===cur?'Şu anki durum, ay bitene kadar değişebilir':'Ay bitti, sonuç henüz kaydedilmedi')+' · üyelerin bu ay aldığı lig puanlarının <b>kişi başı ortalaması</b> · gruplar: '+esc(K.en)+'</p>';
+  if(!K.any)h+='<p class="mut" style="margin:0">Bu ay henüz lig puanı girilmemiş.</p>';
+  else{var S0=K.R.slice().sort(function(a,b){return b.a-a.a}),mx=S0[0].a,mn=S0[S0.length-1].a;
+    h+='<div class="gprw" style="--gc:'+GPC[K.win[0]]+'"><span class="gprt">🏆</span><span><b>'+K.win.map(function(i){return (i+1)+'.'}).join(' ve ')+' Grup'+(K.win.length>1?' (berabere)':'')+'</b><small>'+(done||M<cur?gaLab(M,1)+' ayının birincisi':'şu an önde')+' · kişi başı '+fmt(mx)+' puan</small></span><span class="gprl">'+K.win.map(nm).filter(Boolean).join('<br>')+'</span></div>'+
+     '<div class="gprl2">'+S0.map(function(x){var w=mx-mn<1e-9?100:30+70*(x.a-mn)/(mx-mn);return '<div class="gprr" style="--gc:'+GPC[x.i]+'"><span class="gprn">'+(1+S0.filter(function(y){return y.a>x.a}).length)+'.</span><b>'+(x.i+1)+'. Grup</b><span class="gprb"><i style="width:'+w+'%"></i></span><span class="gpra">'+fmt(x.a)+'</span><small>toplam '+fmt(x.t)+' puan · '+x.n+' kişi</small></div>'}).join('')+'</div>'}
+  if(!done){if(K.any)h+='<button class="btn y w" style="margin-top:12px" data-a="gpAyEnd" data-m="'+M+'">🏁 '+gaLab(M,1)+' ayını bitir, '+gaLab(N,1)+' gruplarını kur</button><p class="mut" style="margin:6px 0 0">Kazanan kaydedilir; '+gaLab(M,1)+' ayında en çok lig puanı alan 4 öğrenci yeni başkanlar olur.</p>'}
+  else h+='<div class="acts" style="margin-top:10px"><button class="btn s g" data-a="gpAySee" data-id="ay-'+N+'">👥 '+gaLab(N,1)+' grupları</button><button class="btn s g" data-a="gpAyUndo" data-m="'+M+'">↩ Ayı yeniden aç</button></div>';
+  return h+'</div>'}
+(function(){var e=document.createElement('style');e.textContent='.ganv{display:flex;align-items:center;gap:8px;white-space:nowrap}.ganv b{font-size:14px}.ganv button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--bd);background:var(--card);font:inherit;font-size:18px;color:inherit;cursor:pointer}.ganv button:disabled{opacity:.3;cursor:default}';document.head.appendChild(e)})();
+function gpMet(e){if(e.ay)return 'l';var P=parts(e),np=P.filter(function(s){var p=(e.r[s]||{}).p;return p!=null&&p!==''&&!isNaN(p)}).length;return np&&np>=P.length/2?'p':'t'}
+function gpVal(e,sid,m){if(e.ay){var g0=gpS()[e.id],s0=(g0&&g0.sc)||{};return s0[sid]!=null?s0[sid]:null}var r=(e.r||{})[sid];if(!r)return null;if(m==='p'){var p=r.p;return p!=null&&p!==''&&!isNaN(p)?+p:null}var t=totNet(e,sid);return t==null?null:t}
 /* deneme puanı yoksa: önceki denemedeki değer, o da yoksa katılanların ortancası */
-function gpScores(c,e){var m=gpMet(e),E=exOf(c.id),i=E.indexOf(e),vals=[],sc={},est={};
+function gpScores(c,e){if(e.ay){var o0=gpS()[e.id],z=(o0&&o0.sc)||gaSc(c,e.src),q={},es={};c.students.forEach(function(st){if(z[st.id]!=null)q[st.id]=z[st.id];else{q[st.id]=0;es[st.id]='o'}});return {m:'l',sc:q,est:es}}
+  var m=gpMet(e),E=exOf(c.id),i=E.indexOf(e),vals=[],sc={},est={};
   c.students.forEach(function(st){var v=gpVal(e,st.id,m);if(v!=null){sc[st.id]=v;vals.push(v)}});
   vals.sort(function(a,b){return a-b});var med=vals.length?vals[Math.floor(vals.length/2)]:0;
   c.students.forEach(function(st){if(sc[st.id]!=null)return;var v=null;for(var k=i-1;k>=0&&v==null;k--){var mk=gpMet(E[k]);if(mk===m)v=gpVal(E[k],st.id,m)}sc[st.id]=v!=null?v:med;est[st.id]=v!=null?'ö':'o'});
@@ -3214,7 +3259,8 @@ function gpCost(G,sc,sx){var n=G.length,tot=0,all=0;G.forEach(function(g){g.forE
   return c}
 function gpBuild(c,e,seed){var S0=gpScores(c,e),sc=S0.sc,sx={},R=seed||1,rnd=function(){R=(R*16807)%2147483647;return R/2147483647};
   c.students.forEach(function(st){sx[st.id]=gpSex(st)});
-  var P=parts(e).filter(function(s){return c.students.some(function(x){return x.id===s})}).sort(function(a,b){return (gpVal(e,b,S0.m)||-1e9)-(gpVal(e,a,S0.m)||-1e9)});
+  var P;if(e.ay){var LG=gaLig(c,e.src).map(function(x){return x.st.id});P=LG.slice().sort(function(a,b){return sc[b]-sc[a]||LG.indexOf(a)-LG.indexOf(b)})}
+  else P=parts(e).filter(function(s){return c.students.some(function(x){return x.id===s})}).sort(function(a,b){return (gpVal(e,b,S0.m)||-1e9)-(gpVal(e,a,S0.m)||-1e9)});
   var ld=P.slice(0,4),G=[[],[],[],[]];ld.forEach(function(s,i){G[i].push(s)});
   var rest=c.students.map(function(x){return x.id}).filter(function(s){return ld.indexOf(s)<0});
   /* yılan sıralaması: önce cinsiyete göre, sonra puana göre; en zayıf toplamlı gruptan başlanır */
@@ -3226,14 +3272,14 @@ function gpBuild(c,e,seed){var S0=gpScores(c,e),sc=S0.sc,sx={},R=seed||1,rnd=fun
     for(var a=0;a<4;a++)for(var b=a+1;b<4;b++)for(var i=1;i<G[a].length;i++)for(var j=1;j<G[b].length;j++){
       var x=G[a][i],y=G[b][j];G[a][i]=y;G[b][j]=x;var cc=gpCost(G,sc,sx);if(cc<best-1e-9){best=cc;imp=true}else{G[a][i]=x;G[b][j]=y}}}
   G.forEach(function(g){var l=g[0],r=g.slice(1).sort(function(a,b){return sc[b]-sc[a]});g.length=0;g.push(l);r.forEach(function(s){g.push(s)})});
-  return {eid:e.id,m:S0.m,ld:ld,g:G,at:Date.now()}}
-function gpMake(c,e,seed){var o=gpBuild(c,e,seed);gpS()[e.id]=o;return o}
+  var out={eid:e.id,m:S0.m,ld:ld,g:G,at:Date.now()};if(e.ay){out.ay=e.ay;out.src=e.src;out.cid=c.id;out.sc=sc}return out}
+function gpMake(c,e,seed){var o=gpBuild(c,e,seed),p0=gpS()[e.id];if(p0&&p0.kz)o.kz=p0.kz;gpS()[e.id]=o;return o}
 function gpOf(eid){return gpS()[eid]||null}
-function gpLast(c){var E=exOf(c.id);for(var i=E.length-1;i>=0;i--){if(gpOf(E[i].id))return {e:E[i],o:gpOf(E[i].id)}}return null}
+function gpLast(c){var E=gpLine(c);for(var i=E.length-1;i>=0;i--){if(gpOf(E[i].id))return {e:E[i],o:gpOf(E[i].id)}}return null}
 /* grup bilgisi: yeni öğrenci eklendiyse/silindiyse temizle */
 function gpFix(c,o){var ids=c.students.map(function(x){return x.id}),inG={};o.g.forEach(function(g,i){for(var k=g.length-1;k>=0;k--){if(ids.indexOf(g[k])<0)g.splice(k,1);else inG[g[k]]=1}});
   ids.forEach(function(s){if(!inG[s]){var t=o.g.slice().sort(function(a,b){return a.length-b.length})[0];t.push(s)}});return o}
-function gpStat(c,e,o){var sc=gpScores(c,e).sc;return o.g.map(function(g){var k=0,er=0,u=0;g.forEach(function(s){var x=gpSex(stuById(s).st);x==='K'?k++:x==='E'?er++:u++});return {n:g.length,k:k,e:er,u:u,a:g.length?g.reduce(function(t,s){return t+sc[s]},0)/g.length:0}})}
+function gpStat(c,e,o){var sc=gpScores(c,e).sc;return o.g.map(function(g){var k=0,er=0,u=0;g.forEach(function(s){var x=gpSex((stuById(s)||{}).st);x==='K'?k++:x==='E'?er++:u++});return {n:g.length,k:k,e:er,u:u,a:g.length?g.reduce(function(t,s){return t+sc[s]},0)/g.length:0}})}
 var GPC=['#3D7CC9','#2E8B6A','#B9741F','#7A5BC4'];
 /* grup yarışı: bir denemede kurulan grupların SONRAKİ denemedeki ortalamaları (yalnız katılanlar) */
 function gpRace(c,e0,o,e1){var m=gpMet(e1),s0=gpStat(c,e0,o),m0=gpScores(c,e0).m;
@@ -3248,24 +3294,24 @@ function gpRaceH(c,e0,o,e1,mode){var r=gpRace(c,e0,o,e1),met=r.m==='p'?'puan':'n
       return '<div class="gprr" style="--gc:'+GPC[x.i]+'"><span class="gprn">'+(x.a==null?'–':rk+'.')+'</span><b>'+(x.i+1)+'. Grup</b><span class="gprb"><i style="width:'+w+'%"></i></span><span class="gpra">'+(x.a==null?'katılan yok':fmt(x.a))+'</span><small>'+x.k+'/'+x.n+' kişi'+(x.d!=null?' · '+(x.d>=0?'▲ +':'▼ ')+fmt(x.d):'')+'</small></div>'}).join('')+'</div></div>'}
 (function(){var e=document.createElement('style');e.textContent='.gprc{margin-top:10px}.gprw{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#FFF7DA,#FDE9AE);border:1px solid rgba(233,180,60,.4);margin-bottom:8px}.gprt{font-size:30px}.gprw b{display:block;font-size:17px;color:var(--gc)}.gprw small{color:#5C4500;font-weight:600}.gprl{margin-left:auto;font-size:12.5px;font-weight:600;color:#5C4500;text-align:right}.gprl2{display:flex;flex-direction:column;gap:6px}.gprr{display:grid;grid-template-columns:26px 70px 1fr 56px;gap:4px 8px;align-items:center}.gprr small{grid-column:3/-1;color:var(--mut);font-size:11.5px;margin-top:-3px}.gprn{font-weight:800;color:var(--mut)}.gprr b{color:var(--gc)}.gprb{height:10px;border-radius:6px;background:rgba(150,135,100,.14);overflow:hidden}.gprb i{display:block;height:100%;border-radius:6px;background:var(--gc)}.gpra{font-weight:800;text-align:right}';document.head.appendChild(e)})();
 function gpAfterSave(L){try{var rc=rgClass(),n=0;if(!rc)return 0;L.forEach(function(e){if(e&&e.cid===rc.id&&!gpOf(e.id)&&parts(e).length>=4){gpMake(rc,e,1);n++}});return n}catch(er){return 0}}
-function rgGrp(v,c){var E=exOf(c.id),g=rgS();
-  var eid=UI.gpE&&E.some(function(e){return e.id===UI.gpE})?UI.gpE:(E.length?E[E.length-1].id:null),e=eid&&exm(eid);
+function rgGrp(v,c){var E=gpLine(c),g=rgS();
+  var eid=UI.gpE&&E.some(function(e){return e.id===UI.gpE})?UI.gpE:(E.length?E[E.length-1].id:null),e=eid&&gpEx(c,eid);
   var miss=c.students.filter(function(st){return gpSex(st)==='U'}).length,kz=c.students.filter(function(st){return st.g==='K'}).length,er=c.students.filter(function(st){return st.g==='E'}).length;
-  var h=rgHead('👥 Denemeler ve gruplar',c,'<p class="mut">Her denemeden sonra ilk 4 öğrenci <b>grup başkanı</b> olur; sınıf, puan ortalamaları ve kız-erkek sayıları dengeli 4 eş seviyeli gruba ayrılır. Toplu deneme yüklediğinizde gruplar kendiliğinden kurulur.</p>');
+  var h=rgHead('👥 Denemeler ve gruplar',c,'<p class="mut">Her denemeden sonra ilk 4 öğrenci <b>grup başkanı</b> olur; sınıf, puan ortalamaları ve kız-erkek sayıları dengeli 4 eş seviyeli gruba ayrılır. Toplu deneme yüklediğinizde gruplar kendiliğinden kurulur. Deneme olmayan ayda yarışı ve yeni başkanları <b>lig puanları</b> belirler.</p>')+gaH(c);
   h+='<div class="card gpsx"><div class="row"><span class="ft" style="margin:0">⚧ Kız / erkek bilgisi</span><button class="btn s'+(miss?' y':' g')+'" data-a="gpSexM">'+(miss?miss+' öğrenci eksik · Gir':'Düzenle')+'</button></div><div class="mut">👧 '+kz+' kız · 👦 '+er+' erkek'+(miss?' · ❔ '+miss+' girilmedi (denge için gerekli)':'')+'</div></div>';
   if(!E.length){h+='<div class="card exempty"><div class="exe-i">📝</div><b>'+esc(c.name)+' için henüz deneme yok</b><p class="mut">Toplu sonuç listesini yükleyince başkanlar ve gruplar hazır olur.</p><button class="btn y" data-a="gpEx">📊 Denemelere git</button></div>';v.innerHTML=h;return}
-  h+='<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><select data-a0="gpSel" id="gpSel" class="exsel" style="flex:1;min-width:200px;margin:0">'+E.slice().reverse().map(function(x){return '<option value="'+x.id+'"'+(x.id===eid?' selected':'')+'>📝 '+esc(x.name)+' · '+fd(x.date,{day:'numeric',month:'short'})+(gpOf(x.id)?' · 👥':'')+'</option>'}).join('')+'</select><button class="btn s g" data-a="gpEx">📊 Deneme ekranı</button></div>';
-  var ix=E.findIndex(function(x){return x.id===eid}),pv=null;for(var q=ix-1;q>=0&&!pv;q--)if(gpOf(E[q].id))pv=E[q];var raceH=pv?gpRaceH(c,pv,gpFix(c,gpOf(pv.id)),e,'cur'):'',nx=E[ix+1]||null;
+  h+='<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><select data-a0="gpSel" id="gpSel" class="exsel" style="flex:1;min-width:200px;margin:0">'+E.slice().reverse().map(function(x){return '<option value="'+x.id+'"'+(x.id===eid?' selected':'')+'>'+(x.ay?'🏅 '+esc(x.name)+' grupları · lig puanı':'📝 '+esc(x.name)+' · '+fd(x.date,{day:'numeric',month:'short'}))+(gpOf(x.id)?' · 👥':'')+'</option>'}).join('')+'</select><button class="btn s g" data-a="gpEx">📊 Deneme ekranı</button></div>';
+  var ix=E.findIndex(function(x){return x.id===eid}),pv=null;for(var q=ix-1;q>=0&&!pv&&!e.ay;q--)if(gpOf(E[q].id))pv=E[q];var raceH=pv?gpRaceH(c,pv,gpFix(c,gpOf(pv.id)),e,'cur'):'',nx=E.slice(ix+1).find(function(x){return !x.ay})||null;
   var o=gpOf(eid);
   if(!o){h+='<p class="mut" style="margin:10px 0 6px">Bu deneme için gruplar henüz kurulmadı.</p><button class="btn y w" data-a="gpMake">👑 Başkanları seç ve 4 grubu kur</button></div>'+raceH;v.innerHTML=h;return}
-  gpFix(c,o);var st=gpStat(c,e,o),sc=gpScores(c,e),met=sc.m==='p'?'puan':'net',sel=UI.gpPick||'';
+  gpFix(c,o);var st=gpStat(c,e,o),sc=gpScores(c,e),met=sc.m==='l'?'lig puanı':sc.m==='p'?'puan':'net',sel=UI.gpPick||'';
   var avs=st.map(function(x){return x.a}),fark=Math.max.apply(null,avs)-Math.min.apply(null,avs);
-  h+='<div class="gpsum"><span>📏 Grup ortalamaları arasındaki fark: <b>'+fmt(fark)+' '+met+'</b></span><span>👑 Başkanlar: deneme '+met+'ına göre ilk 4</span></div>'+
+  h+='<div class="gpsum"><span>📏 Grup ortalamaları arasındaki fark: <b>'+fmt(fark)+' '+met+'</b></span><span>👑 Başkanlar: '+(e.ay?gaLab(e.src,1)+' ayı lig puanına':'deneme '+met+'ına')+' göre ilk 4</span></div>'+
      '<div class="acts" style="margin-top:8px"><button class="btn s" data-a="gpRe">🔀 Yeniden dağıt</button><button class="btn s g" data-a="gpBoard">📺 Tahtaya yansıt</button><button class="btn s g" data-a="gpCopy">📋 Listeyi kopyala</button></div>'+
-     '<p class="mut" style="margin:8px 0 0">Elle değişiklik: bir öğrenciye, sonra başka gruptaki öğrenciye dokunun; yer değiştirirler.</p></div>'+raceH+(nx?gpRaceH(c,e,o,nx,'next'):'<p class="mut gprh" style="margin:8px 4px 0">🏆 Bir sonraki deneme yüklenince bu 4 grubun o denemedeki ortalamaları ve en yüksek ortalamalı grup burada görünür.</p>');
+     '<p class="mut" style="margin:8px 0 0">Elle değişiklik: bir öğrenciye, sonra başka gruptaki öğrenciye dokunun; yer değiştirirler.</p></div>'+raceH+(nx?gpRaceH(c,e,o,nx,'next'):'<p class="mut gprh" style="margin:8px 4px 0">🏆 Bir sonraki deneme yüklenince bu 4 grubun o denemedeki ortalamaları burada görünür. O ay deneme olmazsa kazananı lig puanları belirler.</p>');
   h+='<div class="gpg">'+o.g.map(function(gr,i){var x=st[i];return '<div class="card gpc" style="--gc:'+GPC[i]+'"><div class="gph"><b>'+(i+1)+'. Grup</b><span>'+x.n+' kişi · 👧 '+x.k+' · 👦 '+x.e+(x.u?' · ❔ '+x.u:'')+'</span></div><div class="gpa">Ortalama '+met+': <b>'+fmt(x.a)+'</b></div>'+
     gr.map(function(sid,k){var s=stuById(sid).st;if(!s)return '';var ldr=k===0&&o.ld.indexOf(sid)>=0,v2=gpVal(e,sid,sc.m),sx=gpSex(s);
-      return '<button class="gpm'+(ldr?' ld':'')+(sel===sid?' on':'')+'" data-a="gpPick" data-sid="'+sid+'">'+avH(s,30)+'<span class="gpn"><b>'+(ldr?'👑 ':'')+esc(s.name)+'</b><small>'+(ldr?'Grup başkanı · ':'')+(sx==='K'?'👧 kız':sx==='E'?'👦 erkek':'❔')+'</small></span><span class="gpv">'+(v2!=null?fmt(v2):'<i title="Bu denemeye katılmadı">—</i>')+'</span></button>'}).join('')+'</div>'}).join('')+'</div>';
+      return '<button class="gpm'+(ldr?' ld':'')+(sel===sid?' on':'')+'" data-a="gpPick" data-sid="'+sid+'">'+avH(s,30)+'<span class="gpn"><b>'+(ldr?'👑 ':'')+esc(s.name)+'</b><small>'+(ldr?'Grup başkanı · ':'')+(sx==='K'?'👧 kız':sx==='E'?'👦 erkek':'❔')+'</small></span><span class="gpv">'+(v2!=null?fmt(v2):'<i title="'+(e.ay?'Gruplar kurulduktan sonra eklendi':'Bu denemeye katılmadı')+'">—</i>')+'</span></button>'}).join('')+'</div>'}).join('')+'</div>';
   v.innerHTML=h}
 function gpSexM(c){var L=c.students.slice().sort(byNo);
   openM('<h3>⚧ Kız / erkek bilgisi</h3><p class="mut">Gruplar kurulurken kız-erkek sayılarının dengeli olması için. Yalnızca sizin hesabınızda saklanır, veli ve öğrenci ekranında görünmez.</p><div class="gpsl">'+L.map(function(st){var x=gpSex(st);return '<div class="gpsr"><span>'+esc((st.no?st.no+' · ':'')+st.name)+'</span><span class="gpsb"><button data-a="gpSx" data-sid="'+st.id+'" data-v="K" class="'+(x==='K'?'on k':'')+'">👧 Kız</button><button data-a="gpSx" data-sid="'+st.id+'" data-v="E" class="'+(x==='E'?'on e':'')+'">👦 Erkek</button></span></div>'}).join('')+'</div><div class="acts"><button class="btn y w" data-a="gpSxOk">Tamam</button></div>')}
@@ -3275,9 +3321,21 @@ function gpBoard(c,e,o){var st=gpStat(c,e,o),w=document.createElement('div');w.i
   document.body.appendChild(w);try{w.requestFullscreen&&w.requestFullscreen().catch(function(){})}catch(er){}
   w.addEventListener('click',function(ev){if(ev.target.closest('[data-gpx]')){try{document.fullscreenElement&&document.exitFullscreen()}catch(er){}w.remove()}})}
 document.addEventListener('click',function(ev){var b=ev.target.closest('[data-a^="gp"]');if(!b)return;var a=b.dataset.a,c=rgClass();if(!c)return;
-  var eid=($('gpSel')||{}).value||null,e=eid&&exm(eid),o=eid&&gpOf(eid);
+  var eid=($('gpSel')||{}).value||null,e=eid&&gpEx(c,eid),o=eid&&gpOf(eid);
   switch(a){
   case 'gpGo':UI.tab='guide';UI.rg='grp';UI.gpE=b.dataset.id;UI.ex=null;renderNav();renderView();scrollTo(0,0);break;
+  case 'gpAyM':UI.gaM=b.dataset.m;renderView();break;
+  case 'gpAyO':{var g9=rgS();if(!g9.gpo||typeof g9.gpo!=='object')g9.gpo={};g9.gpo[b.dataset.m]=b.dataset.v;UI.gaM=b.dataset.m;save();renderView();break}
+  case 'gpAyNew':{var cu=moKey(),pv9=gaAdd(cu,-1),any=function(M){var z=gaSc(c,M);return Object.keys(z).some(function(k){return z[k]!==0})},sr=any(pv9)?pv9:cu;if(!any(sr)){toast('Önce lig puanı girin; geçen ay ve bu ay puan yok');break}
+    if(c.students.length<4){toast('En az 4 öğrenci gerekir');break}var e9=gaE(c,cu);e9.src=sr;gpS()['ay-'+cu]=gpBuild(c,e9,1);UI.gpE='ay-'+cu;save();renderView();toast('👑 Başkanlar seçildi, 4 grup kuruldu');break}
+  case 'gpAyEnd':{var M9=b.dataset.m,N9=gaAdd(M9,1),K9=gaCalc(c,M9);if(!K9)break;if(c.students.length<4){toast('En az 4 öğrenci gerekir');break}var T9=gaLig(c,M9),tie=T9[4]&&T9[3].net===T9[4].net;
+    openM('<h3>🏁 '+gaLab(M9)+' sonucu</h3><p><b>🏆 '+K9.win.map(function(i){return (i+1)+'.'}).join(' ve ')+' Grup</b> '+gaLab(M9,1)+' ayının birincisi olarak kaydedilecek.</p><p><b>'+gaLab(N9,1)+' başkanları:</b><br>'+T9.slice(0,4).map(function(x){return '👑 '+esc(x.st.name)+' · '+fmt(x.net)+' puan'}).join('<br>')+'</p>'+
+     (tie?'<p class="mut">4. ve 5. sıra aynı puanda ('+esc(T9[4].st.name)+' de '+fmt(T9[4].net)+' puan). Eşitlikte daha çok artı puanı, sonra daha az eksi puanı olan önde sayılır.</p>':'')+
+     (M9>=moKey()?'<p class="bbwarn">⚠️ '+gaLab(M9,1)+' henüz bitmedi. Bundan sonra girilen '+gaLab(M9,1)+' puanları sonuca katılmaz.</p>':'')+
+     '<div class="acts"><button class="btn g" data-a="gpSxOk">Vazgeç</button><button class="btn y grow" data-a="gpAyOk" data-m="'+M9+'">Kaydet ve grupları kur</button></div>');break}
+  case 'gpAyOk':{var M8=b.dataset.m;gaClose(c,M8);UI.gaM=M8;UI.gpE='ay-'+gaAdd(M8,1);UI.gpPick='';save();closeM();renderView();scrollTo(0,0);toast('🏆 Kazanan kaydedildi, '+gaLab(gaAdd(M8,1),1)+' grupları kuruldu');break}
+  case 'gpAySee':UI.gpE=b.dataset.id;UI.gpPick='';renderView();setTimeout(function(){var z=$('gpSel');z&&z.scrollIntoView({behavior:'smooth',block:'center'})},60);break;
+  case 'gpAyUndo':{var k7='ay-'+gaAdd(b.dataset.m,1),o7=gpS()[k7];if(!o7)break;delete gpS()[k7];UI.gpE=null;UI.gaM=b.dataset.m;save();renderView();toast('↩ '+gaLab(b.dataset.m,1)+' yeniden açıldı, yeni gruplar kaldırıldı',function(){gpS()[k7]=o7;save();renderView()});break}
   case 'gpSexM':gpSexM(c);break;
   case 'gpSx':{var st=stuById(b.dataset.sid).st;if(!st)break;st.g=st.g===b.dataset.v?'':b.dataset.v;b.parentNode.querySelectorAll('button').forEach(function(x){x.className=(x.dataset.v===st.g?'on '+(st.g==='K'?'k':'e'):'')});save();break}
   case 'gpSxOk':closeM();renderView();break;
@@ -3322,7 +3380,7 @@ function vGuide(v){var g=rgS(),k=UI.rg||'';v.className='rgv'+(k?' rgsub':'');
   var h='<div class="card rghero"><div class="rghl"><span class="rgk">REHBERLİK SINIFI</span><p class="rgt">🫶 '+esc(c.name)+'</p><p class="mut">Rehber öğretmen: '+esc(S.set.teacher)+' · '+c.students.length+' öğrenci</p></div>'+(TI<0?'<button class="btn s g rgchg" data-a="rgChg">🔁 Sınıfı değiştir</button>':'')+'</div>';
   var tile=function(key,ic,t,sub){return '<button class="rgtile" data-a="rgGo" data-k="'+key+'"><span class="rgti">'+ic+'</span><b>'+t+'</b><small>'+sub+'</small></button>'};
   var grp=function(t,arr){return '<div class="rggh">'+t+'</div><div class="rgtiles">'+arr.join('')+'</div>'};
-  var gl=gpLast(c);h+=grp('Akademik',[tile('grp','👥','Denemeler ve gruplar',exs.length?(gl?esc(gl.e.name)+' · 4 grup':exs.length+' deneme · grup kurulmadı'):'Deneme bekleniyor'),tile('hw','📝','Ödev takibi','<span class="rgdots">'+td+'</span>'),tile('plan','🗓','Çalışma programı',Object.keys(g.plans).filter(function(s){return c.students.some(function(x){return x.id===s})}).length+' öğrenciye hazır'),tile('goal','🎯','Hedef kartları',(function(){var gg=rgS2().goals.filter(function(x){return x.mo===moKey()});return gg.length?gg.filter(function(x){return x.done}).length+' / '+gg.length+' hedef tamam':'Bu ay hedef yok'})())])+
+  var gl=gpLast(c);h+=grp('Akademik',[tile('grp','👥','Denemeler ve gruplar',exs.length||gl?(gl?esc(gl.e.name)+' · 4 grup':exs.length+' deneme · grup kurulmadı'):'Deneme bekleniyor'),tile('hw','📝','Ödev takibi','<span class="rgdots">'+td+'</span>'),tile('plan','🗓','Çalışma programı',Object.keys(g.plans).filter(function(s){return c.students.some(function(x){return x.id===s})}).length+' öğrenciye hazır'),tile('goal','🎯','Hedef kartları',(function(){var gg=rgS2().goals.filter(function(x){return x.mo===moKey()});return gg.length?gg.filter(function(x){return x.done}).length+' / '+gg.length+' hedef tamam':'Bu ay hedef yok'})())])+
    grp('Sınıf hayatı',[tile('star','⭐','Haftanın & ayın öğrencisi',wk?esc(wk.st.name.split(' ')[0])+(mo?' · '+esc(mo.st.name.split(' ')[0]):''):'Seçim bekliyor'),tile('kind','💚','İyilik ağacı','Bu hafta '+kw+' iyilik'),tile('duty','📋','Nöbet ve görevler',(function(){var nt=nbToday(c);return nt?'Bugün: '+nt.map(function(s){return esc(s.name.split(' ')[0])}).join(', '):(rgS().nobet?'Nöbet listesi hazır':'Nöbet listesi oluştur')})()),tile('bday','🎂','Doğum günleri',(function(){var b0=bdList(c)[0];return b0?esc(b0.st.name.split(' ')[0])+' · '+(b0.n===0?'bugün':b0.n+' gün'):'Tarih girilmedi'})())])+
    grp('Veli',[tile('duy','📣','Veli duyurusu','Hazır şablonlar'),tile('note','💬','Veli görüşmeleri',g.notes.filter(function(n){return c.students.some(function(x){return x.id===n.sid})}).length+' görüşme notu')])+
    '<p class="mut rgmv">Ders notları, rozetler, lig, denemeler ve veli raporu artık <b>Sınıflar</b> sekmesinde: <button class="lnk" data-a="hubGo" data-v="not">Notlar</button> · <button class="lnk" data-a="hubGo" data-v="lig">Lig ve rozetler</button> · <button class="lnk" data-a="hubGo" data-v="rep">Veli raporu</button></p>';
@@ -5217,7 +5275,7 @@ function portalData(sid){var o=stuById(sid);if(!o)return null;var st=o.st,c=o.c,
   var ng=ngS(),G=[];Object.keys(ng.terms||{}).sort().forEach(function(k){var d=ng.terms[k]&&ng.terms[k].d&&ng.terms[k].d[sid];if(!d||!Object.keys(d).length)return;var o2={};Object.keys(d).forEach(function(ders){var e=d[ders]||{},x={};['y1','y2','y3','p1','p2','p3','pr','o'].forEach(function(f){if(typeof e[f]==='number')x[f]=e[f]});var a=gAvg(e);if(a!=null)x.a=r2(a);o2[ders]=x});G.push({k:k,lab:termLab(k),d:o2})});
   /* veli ve öğrenciye yalnız puan, toplam net, ders netleri ve D/Y; sıra, yüzdelik ve sınıf ortalaması gönderilmez */
   var EXON=exShr(c.id),EX=(EXON?stuExams(c.id,sid):[]).map(function(e){var r=(e.r||{})[sid]||{};return {n:e.name,d:e.date,t:r2(totNet(e,sid)),p:r.p!=null&&r.p!==''?+r.p:null,s:e.subs.map(function(s){var v=subNet(e,sid,s.n),x=(r.s||{})[s.n]||{},o={n:s.n,q:s.q||'',v:v==null?null:r2(v)};if(x.d!==''&&x.d!=null&&!isNaN(x.d)){o.d=+x.d;o.y=+x.y||0}return o})}});
-  var GP=null;try{if(EXON&&rgCid()===c.id){var gl=gpLast(c);if(gl){gl.o.g.forEach(function(gr,i){var k=gr.indexOf(sid);if(k>=0)GP={n:i+1,ld:k===0&&gl.o.ld.indexOf(sid)>=0?1:0,ex:gl.e.name,sz:gr.length}})}}}catch(er){}
+  var GP=null;try{if(EXON&&rgCid()===c.id){var gl=gpLast(c);if(gl){gl.o.g.forEach(function(gr,i){var k=gr.indexOf(sid);if(k>=0)GP={n:i+1,ld:k===0&&gl.o.ld.indexOf(sid)>=0?1:0,ex:gl.e.px||gl.e.name,sz:gr.length}})}}}catch(er){}
   var ab=absCount(sid);
   return {v:1,gp:GP,av:(S.av&&S.av[sid]&&window.SPAvatar)?SPAvatar.norm(S.av[sid]):null,name:st.name,no:st.no||'',cls:c.name,teacher:S.set.teacherFull||S.set.teacher||'',school:S.set.school||'',term:termLab(tk),at:Date.now(),
     badges:B,lg:{net:netPts(sid),r:rk&&rankShare()?rk.r:null,n:rk&&rankShare()?rk.n:null,pg:S.set.ptPerf?perfGrade(sid):null,sh:shieldN(sid),h:hist},trk:trk,books:books(sid),bookNames:bookNames(sid).slice(-30),abs:ab,grades:G,ex:EX,exoff:EXON?0:1,trn:trPortal(c,sid),np:npOff(),club:c.club?1:0,ck:c.club?(c.ck||'Kulüp/DYK'):'',pk:pkPortal(sid),an:duyFor(c),pu:popFor(c),py:pyPortal(sid),zn:znPortal(sid),tk:tkPortal(sid),cp:planPortal(sid),cpq:prqPortal(sid),dm:dmPortal(sid),cpx:(function(){var h=(rgS().prq||{})[sid];return h&&h.st==='del'&&!rgS().plans[sid]?{at:h.at}:null})(),sk:String(sid).slice(0,24)}}
