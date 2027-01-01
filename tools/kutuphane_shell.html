@@ -100,7 +100,9 @@ function draw(){pkHome()}
    Özet yoksa (işlev kurulmadıysa) en çok 60 kişi doğrudan okunur. Durum bildirimi 50 sn'de bir gönderilir. */
 /* öğretmen masası (salon-pk görselinde arka sağdaki masa) ve öğretmen avatarı: öğretmen (li 'koc') koltuklara oturmaz, kendi masasında görünür */
 var PK_TD=[1338,556],PK_TAV=['t0','t1','t2','t3','t4','t5','t6'];
-function pkTeachLay(root,T){var box=root.querySelector('.kusc .ku2av')||root.querySelector('.ku2av');if(!box)return;var el=box.querySelector('.pkteach'),k=T?(PK_TAV.indexOf(T.tv)>=0?T.tv:'t0'):'',sig=k;if(el&&el._s===sig&&el.parentNode)return;if(el)el.remove();if(!T)return;
+/* sunucu özeti t0–t5 dışındaki avatarı tanımayabilir; asıl seçim av.tv ile gelir */
+function pkTv(T){var x=T&&T.av&&T.av.tv;return PK_TAV.indexOf(x)>=0?x:T&&PK_TAV.indexOf(T.tv)>=0?T.tv:'t0'}
+function pkTeachLay(root,T){var box=root.querySelector('.kusc .ku2av')||root.querySelector('.ku2av');if(!box)return;var el=box.querySelector('.pkteach'),k=T?pkTv(T):'',sig=k;if(el&&el._s===sig&&el.parentNode)return;if(el)el.remove();if(!T)return;
   el=document.createElement('button');el.type='button';el.className='ku3s pkteach';el._s=sig;el.setAttribute('data-ku','who');el.setAttribute('data-li','koc');el.setAttribute('aria-label','Öğretmen');
   el.style.cssText='left:'+(PK_TD[0]/19.2).toFixed(2)+'%;top:'+(PK_TD[1]/10.72).toFixed(2)+'%;z-index:'+PK_TD[1]+';width:8.4%';
   el.innerHTML='<span><img src="av3d/t/'+k+'.webp" alt="" draggable="false"></span><em class="pktag">Öğretmen</em>';box.appendChild(el);

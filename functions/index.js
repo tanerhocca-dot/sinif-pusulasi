@@ -128,7 +128,7 @@ ff.cloudEvent('zamanli', async () => { await vapid(); const q = await kuyruguBos
 // 4) Pusula Kütüphanesi özeti: Cloud Scheduler dakikada bir sp-kutup konusuna ileti yollar.
 // Kalabalık salonlarda (okulun tamamı) her cihaz bütün katılımcıları okumasın diye tek bir özet belgesi yazılır:
 // kroom/{oda}/s/now = { n: toplam, w: çalışan, mo: molada, tt: bugünkü toplam dk, p: döndürülerek gösterilecek en çok 60 kişi, rx: son tepkiler }
-const pick = (j, li, at) => ({ li, at, n: String(j.n || '').slice(0, 24), av: j.av || null, ds: j.ds || '', kn: String(j.kn || '').slice(0, 40), st: +j.st || 0, du: +j.du || 40, mo: j.mo ? 1 : 0, ms: +j.ms || 0, mb: +j.mb || 0, dr: j.dr || '', tt: +j.tt || 0, tv: /^t[0-5]$/.test(j.tv || '') ? j.tv : '' });
+const pick = (j, li, at) => ({ li, at, n: String(j.n || '').slice(0, 24), av: j.av || null, ds: j.ds || '', kn: String(j.kn || '').slice(0, 40), st: +j.st || 0, du: +j.du || 40, mo: j.mo ? 1 : 0, ms: +j.ms || 0, mb: +j.mb || 0, dr: j.dr || '', tt: +j.tt || 0, tv: /^t[0-6]$/.test(j.tv || '') ? j.tv : '' });
 function pkOpenSt(op,now){now=now||Date.now();var L=new Date(now+3*3600e3),dw=(L.getUTCDay()+6)%7+1,mn=L.getUTCHours()*60+L.getUTCMinutes(),hm=function(s){var p=String(s||'').split(':');return (+p[0]||0)*60+(+p[1]||0)},f=function(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')},DN=['','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
   if(!op||!op.m||op.m==='on')return {o:1,t:''};if(op.m==='off')return {o:0,t:'Öğretmen salonu kapattı'};
   /* op.s: birbirinden bağımsız zamanlayıcılar [{d:[günler],w:[[baş,bit]]}]; eski kayıtta yalnız op.d + op.w */
