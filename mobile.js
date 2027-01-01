@@ -13,7 +13,7 @@
     { t: 'guide', n: 'Rehberlik' }, { t: 'evrak', n: 'Evrak' }, { t: 'pkut', n: 'Kütüphane' }, { t: 'bb', n: 'BireBir' }, { t: 'settings', n: 'Ayarlar' }
   ];
   var ACTS = [
-    { a: 'fbDice', e: '🎲', n: 'Rastgele öğrenci' }, { a: 'fbOdul', e: '⭐', n: 'Ödül ver' }, { a: 'fbCeza', e: '⚠️', n: 'Yaptırım' },
+    { a: 'fbDice', e: '🎲', n: 'Rastgele öğrenci' }, { a: 'fbOdul', e: '⭐', n: 'Ödül ver' }, { a: 'fbIyi', e: '💚', n: 'İyilik ekle' }, { a: 'fbCeza', e: '⚠️', n: 'Yaptırım' },
     { a: 'goNewList', e: '✅', n: 'Yeni takip' }, { a: 'fbInek', e: '📅', n: 'Çalışma programı' }, { a: 'fbTahta', e: '🖥️', n: 'Tahta ekranı' }
   ];
   var CMP = '<svg class="mcs" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="McG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE9A3"/><stop offset=".5" stop-color="#F6C445"/><stop offset=".5" stop-color="#E0A020"/><stop offset="1" stop-color="#B57708"/></linearGradient></defs>' +
