@@ -782,8 +782,8 @@ if (PS) {
      ve Pusula Kütüphanesi (pk) alanları eksik gelir, sekme/kart kaybolur. Daha yeni sürümle yazılmış son hâl bu cihazda saklanır;
      daha eski sürümle yazılmış belge gelince eksik alanlar oradan tamamlanır (program için aynı korumayı cpKeep yapar). */
   const good = x => { const D = JSON.parse(x.d), av = +x.av || 0, key = 'sp-pgood'; let G = null; try { G = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {} if (G && G.id !== PS.id) G = null;
-    try { if (!G || av >= G.av) localStorage.setItem(key, JSON.stringify({ id: PS.id, av, at: Date.now(), cpq: D.cpq || null, pk: D.pk || null, zn: D.zn || null }));
-      else if (Date.now() - G.at < 21 * 864e5) { if (!D.cpq && G.cpq) D.cpq = G.cpq; if (!D.pk && G.pk) D.pk = G.pk; if (!D.zn && G.zn) D.zn = G.zn; console.warn('[portal] eski sürümle yazılmış sayfa; eksik alanlar korundu'); } } catch (e) {}
+    try { if (!G || av >= G.av) localStorage.setItem(key, JSON.stringify({ id: PS.id, av, at: Date.now(), cpq: D.cpq || null, pk: D.pk || null, zn: D.zn || null, ak: D.ak || null }));
+      else if (Date.now() - G.at < 21 * 864e5) { if (!D.cpq && G.cpq) D.cpq = G.cpq; if (!D.pk && G.pk) D.pk = G.pk; if (!D.zn && G.zn) D.zn = G.zn; if (!D.ak && G.ak) D.ak = G.ak; console.warn('[portal] eski sürümle yazılmış sayfa; eksik alanlar korundu'); } } catch (e) {}
     return D; };
   /* açılış ekranı: içerik (görseller) bir kez iner, cihazda 'sp-pop' önbelleğinde kalır; yalnız bu sayfanın öğretmenine ait belge gösterilir */
   let OWN = ''; const popReq = (id, at) => new Request('sp-pop/' + id + '-' + at);

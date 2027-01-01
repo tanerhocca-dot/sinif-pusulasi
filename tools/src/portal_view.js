@@ -217,11 +217,12 @@ function examSec(ex, sel) {
   </div>
   ${exAnaliz(ex, sel)}${exSubCharts(ex, sel)}`;
 }
-function openAv(cur, save) {
+function openAv(cur, save, ak, tab) {
   const o = document.createElement('div'); o.id = 'ppAvO';
   o.innerHTML = '<div class="pp-avbx"><div id="ppAvH"></div></div>'; document.body.appendChild(o);
   const close = () => o.remove();
   window.SPAvatar.editor(o.querySelector('#ppAvH'), cur || window.SPAvatar.random(), {
+    ak: ak || null, tab: tab || '',
     title: 'Avatarını yap 🎨', sub: 'Kendine benzet ya da hayalindeki karakteri seç. Öğretmenin de görecek.',
     onSave: async a => { const b = o.querySelector('[data-ava="ok"]'); if (b) { b.disabled = true; b.textContent = 'Kaydediliyor…'; } try { await save(a); close(); } catch (e) { if (b) { b.disabled = false; b.textContent = '✓ Kaydet'; } alert0(o, 'Kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.'); } },
     onCancel: close
@@ -875,6 +876,7 @@ function pkBridge(D, li, veli) {
     /* 30 Aralık: üye kimliği g… → k… olduysa bu cihazdaki kütüphane kayıtları (avatar, süre, masa) yeni kimliğe taşınır */
     if (li.charAt(0) === 'k') { const e = 'g' + li.slice(1); for (let i = localStorage.length - 1; i >= 0; i--) { const K0 = localStorage.key(i); if (K0 && K0.endsWith('-' + e) && /^(ku|pk)-/.test(K0)) { const Y = K0.slice(0, -e.length) + li; if (localStorage.getItem(Y) == null) localStorage.setItem(Y, localStorage.getItem(K0)); } } }
     localStorage.setItem('pk-me-' + li, JSON.stringify({ pid }));
+    if (!veli && D.ak && D.ak.o) localStorage.setItem('pk-ak-' + li, JSON.stringify(D.ak));
     const K = 'pk-prog-' + li; if (veli) return; if (!D.cp || !D.cp.gunler) { localStorage.removeItem(K); return; }
     const cp = JSON.parse(JSON.stringify(D.cp)), S = cpLoad(cp); cpQx(cp, S.qx); const wk = cpWeek(cp.date), z = n => String(n).padStart(2, '0');
     if (cp.m0 && !localStorage.getItem(cpKey(cp))) localStorage.setItem(cpKey(cp), JSON.stringify(S));
@@ -1057,15 +1059,23 @@ function pyRz(D) { const P = D.py; if (!P || !P.b) return ''; const L = P.b.slic
   return `<div class="pp-c pp-span"><div class="pp-ch">${I('star')}<h2>Nadir rozetler · ${n}/${L.length}</h2></div><div class="pp-pyb">${L.map(x => { const r = PYR[x.r] || PYR.n; return `<div class="${x.at ? 'ok' : ''}" style="--rc:${r[1]};--rb:${r[2]}"><i><em>${x.g && !x.at ? '❔' : esc(x.e)}</em></i><b>${x.g && !x.at ? 'Gizli rozet' : esc(x.t)}</b><s>${r[0]}</s><small>${esc(x.d)}</small>${x.at ? `<small>${esc(fd(x.at))}</small>` : x.n > 1 ? `<div class="pp-pb t-pu"><i style="width:${Math.min(100, Math.round((x.c || 0) / x.n * 100))}%"></i></div><small>${x.c || 0} / ${x.n}</small>` : ''}</div>`; }).join('')}</div></div>`; }
 /* yeni yıldız / rozet kutlaması: her kazanım bu cihazda bir kez */
 let PY_DONE = false;
-function pyShow(D, veli) { const P = D.py; if (PY_DONE || veli || !P) return; PY_DONE = true; const key = 'sp-pys-' + ((window.SPPushCtx || {}).pid || 'x'); let sn = {}; try { sn = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
+/* ödül dolabı: kazanılan avatar aksesuarları ve sıradakiler */
+function akCard(D, veli, av) { const A = D.ak, AV = window.SPAvatar; if (!A || !A.o || !AV || !AV.AK) return ''; const L = AV.AK.slice().sort((a, b) => (A.o[b.k] ? 1 : 0) - (A.o[a.k] ? 1 : 0)), n = L.filter(x => A.o[x.k]).length, k3 = AV.is3(av) ? av.k : 'k01';
+  return `<div class="pp-c pp-span pp-ak"><div class="pp-ch">${I('star')}<h2>${veli ? 'Avatar ödülleri' : 'Ödül dolabım'} · ${n}/${L.length}</h2></div><p class="pp-akp">${veli ? 'Çalıştıkça avatarına takacağı aksesuarlar kazanır.' : n ? 'Kazandığın ödüle dokun, avatarına tak. Kütüphanede de onunla görünürsün.' : 'Kütüphanede 25 dakikadan fazla çalıştığın 3. günde ilk ödülün açılır.'}</p><div class="pp-akg">${L.map(x => { const ok = A.o[x.k], on = ok && AV.is3(av) && av.ak === x.k, c = (A.p || {})[x.k] || 0, tg = ok && !veli ? 'button' : 'div';
+    return `<${tg} class="${ok ? 'ok' : ''}${on ? ' on' : ''}"${ok && !veli ? ` data-pp="ak" data-k="${x.k}"` : ''}><img src="${ok ? 'av3d/x/' + x.k + '/' + k3 + '.webp' : x.i}" alt="" loading="lazy"><b>${esc(x.t)}</b><small>${on ? 'Takılı ✓' : ok ? esc(fd(ok)) : esc(x.d)}</small>${!ok && x.n > 1 ? `<div class="pp-pb t-pu"><i style="width:${Math.min(100, Math.round(c / x.n * 100))}%"></i></div><small>${c} / ${x.n}</small>` : ''}</${tg}>`; }).join('')}</div></div>`; }
+const AKCSS = `#spP .pp-akp{margin:-4px 0 12px;font-size:13px;line-height:1.45;color:#6B665C}#spP .pp-akg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}#spP .pp-akg>*{border-radius:18px;padding:12px 8px;text-align:center;background:#FAF7F0;border:1.5px solid #ECE5D7;font:inherit;display:block;width:100%}#spP .pp-akg>.ok{background:linear-gradient(170deg,#FFF3C9,#fff 75%);border-color:#EBC255}#spP .pp-akg>button{cursor:pointer}#spP .pp-akg>.on{box-shadow:0 0 0 2.5px #2E8B6A;border-color:#2E8B6A}
+#spP .pp-akg img{width:72px;height:72px;object-fit:cover;border-radius:16px;display:block;margin:0 auto 6px;filter:grayscale(1);opacity:.4}#spP .pp-akg .ok img{filter:none;opacity:1;border-radius:50%}#spP .pp-akg b{display:block;font-size:13px;font-weight:800;color:#1E1D1A;line-height:1.25}#spP .pp-akg small{display:block;font-size:11.5px;color:#6B665C;line-height:1.35;font-weight:500;margin-top:2px}#spP .pp-akg .pp-pb{margin-top:6px}#spPy i img{width:100%;height:100%;border-radius:50%;object-fit:cover}#spPy button+button{margin-top:8px;background:#F4EFE5}`;
+function pyShow(D, veli, av, tak) { const P = D.py || { n: 0, st: 0, r: 0 }; if (PY_DONE || veli || (!D.py && !D.ak)) return; PY_DONE = true; const key = 'sp-pys-' + ((window.SPPushCtx || {}).pid || 'x'); let sn = {}; try { sn = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
   const Q = []; if (P.n > (sn.n || 0)) { const st = P.st > Math.floor((sn.n || 0) / 4); Q.push(st ? { e: '⭐', l: 'Pusula Yıldızı', t: P.st + '. yıldızını kazandın!', d: 'Dört haftayı Tam Pusula ile bitirdin. +15 lig puanı kazandın.', c: '#F5A524' } : { e: '🧭', l: 'Tam Pusula', t: 'Geçen haftayı tamamladın!', d: 'Yıldızına ' + (4 - P.r) + ' Tam Pusula kaldı. +5 lig puanı kazandın.', c: '#F5A524' }); }
   const nb = (P.b || []).filter(x => x.at && !(sn.b || {})[x.k]); if (nb.length > 3) Q.push({ e: nb[0].e, l: 'Nadir rozetler', t: nb.length + ' nadir rozetin var!', d: nb.map(x => x.t).join(', ') + '. Hepsi Başarılar sekmesinde.', c: '#7A5BC4' }); else nb.forEach(x => { const r = PYR[x.r] || PYR.n; Q.push({ e: x.e, l: r[0] + ' rozet', t: x.t, d: x.d, c: r[1] }); });
-  if (!Q.length) return; let i = 0; const show = () => { if (puBusy() || document.getElementById('spAnn')) { setTimeout(show, 1500); return; } const x = Q[i]; let w = document.getElementById('spPy'); if (w) w.remove(); if (!x) { const b = sn.b || {}; nb.forEach(z => { b[z.k] = 1; }); try { localStorage.setItem(key, JSON.stringify({ n: P.n, b })); } catch (e) {} return; }
-    w = document.createElement('div'); w.id = 'spPy'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', x.t); w.style.setProperty('--rc', x.c); w.innerHTML = `<div class="b"><i>${esc(x.e)}</i><small>${esc(x.l)}</small><h2>${esc(x.t)}</h2><p>${esc(x.d)}</p><button>${i < Q.length - 1 ? 'Sıradaki' : 'Devam et'}</button></div>`; (document.getElementById('spP') || document.body).appendChild(w); w.onclick = ev => { ev.stopPropagation(); if (ev.target === w || ev.target.closest('button')) { i++; show(); } }; try { navigator.vibrate && navigator.vibrate([20, 40, 30]); } catch (e) {} };
+  const AV = window.SPAvatar, ak = D.ak && D.ak.o && AV && AV.AK ? AV.AK.filter(x => D.ak.o[x.k] && !(sn.a || {})[x.k]) : [], k3 = AV && AV.is3 && AV.is3(av) ? av.k : 'k01';
+  if (ak.length > 2) Q.push({ im: 'av3d/x/' + ak[ak.length - 1].k + '/' + k3 + '.webp', l: 'Avatar ödülleri', t: ak.length + ' ödül kazandın!', d: ak.map(x => x.t).join(', ') + '. Avatarına takabilirsin.', c: '#E0A020', go: 1 }); else ak.forEach(x => Q.push({ im: 'av3d/x/' + x.k + '/' + k3 + '.webp', l: 'Yeni avatar ödülü', t: x.t + ' senin!', d: x.d.replace(/(çalış|oku|tamamla|kazan|gir|bitir)( \(.*)?$/, m => ({ 'çalış': 'çalıştın', oku: 'okudun', tamamla: 'tamamladın', kazan: 'kazandın', gir: 'girdin', bitir: 'bitirdin' })[m.split(' ')[0]] || m) + '. Kütüphanede de bununla görünebilirsin.', c: x.f ? '#C98410' : '#E0A020', k: x.k }));
+  if (!Q.length) return; let i = 0; const show = () => { if (puBusy() || document.getElementById('spAnn')) { setTimeout(show, 1500); return; } const x = Q[i]; let w = document.getElementById('spPy'); if (w) w.remove(); if (!x) { const b = sn.b || {}; nb.forEach(z => { b[z.k] = 1; }); const a = sn.a || {}; ak.forEach(z => { a[z.k] = 1; }); try { localStorage.setItem(key, JSON.stringify({ n: P.n, b, a })); } catch (e) {} return; }
+    w = document.createElement('div'); w.id = 'spPy'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', x.t); w.style.setProperty('--rc', x.c); w.innerHTML = `<div class="b"><i>${x.im ? `<img src="${x.im}" alt="">` : esc(x.e)}</i><small>${esc(x.l)}</small><h2>${esc(x.t)}</h2><p>${esc(x.d)}</p>${tak && (x.k || x.go) ? '<button data-tak="1">Hemen tak</button>' : ''}<button>${i < Q.length - 1 ? 'Sıradaki' : 'Devam et'}</button></div>`; (document.getElementById('spP') || document.body).appendChild(w); w.onclick = ev => { ev.stopPropagation(); if (ev.target.closest('[data-tak]')) { i++; show(); tak(x.k || ''); return; } if (ev.target === w || ev.target.closest('button')) { i++; show(); } }; try { navigator.vibrate && navigator.vibrate([20, 40, 30]); } catch (e) {} };
   setTimeout(show, 1600); }
 export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   D = cpKeep(D);
-  if (!document.getElementById('ppCpCss')) { const cs = document.createElement('style'); cs.id = 'ppCpCss'; cs.textContent = CPCSS + PYCSS; document.head.appendChild(cs); }
+  if (!document.getElementById('ppCpCss')) { const cs = document.createElement('style'); cs.id = 'ppCpCss'; cs.textContent = CPCSS + PYCSS + AKCSS; document.head.appendChild(cs); }
   if (!document.getElementById('spPcss')) { const s = document.createElement('style'); s.id = 'spPcss'; s.textContent = CSS + CSS2; document.head.appendChild(s); }
   document.body.classList.add('spport');
   let el = document.getElementById('spP'); if (!el) { el = document.createElement('div'); el.id = 'spP'; document.body.appendChild(el); }
@@ -1124,7 +1134,7 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
     return h;
   };
   const secRz = () => {
-    let h = pyCard(D, veli) + pyRz(D) + card('pu', 'medal', 'Rozetler', `<div class="pp-bg">` + ((D.badges || []).length ? (D.badges || []).map(b => {
+    let h = pyCard(D, veli) + akCard(D, veli, av) + pyRz(D) + card('pu', 'medal', 'Rozetler', `<div class="pp-bg">` + ((D.badges || []).length ? (D.badges || []).map(b => {
       const goal = b.next ? b.next.n : (b.got.length ? b.got[b.got.length - 1].n : 1);
       return `<div class="pp-bc"><div class="pp-be">${b.got.length ? b.got.map(t => `<span title="${esc(t.t)}">${t.im && /^img\/bdg\/[a-z0-9-]+\.webp$/.test(t.im) ? `<img class="pp-bim" src="${t.im}" alt="">` : t.e}</span>`).join('') : '<span style="opacity:.25">' + b.ic + '</span>'}</div><b>${b.ic} ${esc(b.lab)}</b><small>${b.got.length ? 'Kazanılan: ' + b.got.map(t => esc(t.t)).join(', ') : 'Henüz rozet yok'}</small><small>${b.k === 'kd' ? 'Toplam iyilik: ' + b.cur : 'Şu an üst üste: <strong>' + b.cur + '</strong> · en iyi: ' + b.best}</small>${b.next ? `<div class="pp-pb t-pu"><i style="width:${Math.min(100, pct(b.k === 'kd' ? b.cur : b.best, goal))}%"></i></div><small>Sıradaki: ${b.next.e} ${esc(b.next.t)} (${b.next.n})</small>` : '<small>🎉 Bütün rozetler kazanıldı!</small>'}</div>`;
     }).join('') : none('medal', 'Henüz rozet yok.')) + `</div>`);
@@ -1164,7 +1174,10 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
   popFeed(D.pu, veli);
   annShow(D.an, veli);
   dmShow(D, veli);
-  pyShow(D, veli);
+  /* avatar kaydı: öğretmene gider, kütüphanedeki hazır karakter de aynı olur */
+  const avSave = async spec => { await onAvatar(spec); try { localStorage.setItem('sp-portal-av', JSON.stringify({ av: spec, at: Date.now() })); if (pkLi && spec.k) { const k = 'ku-av-' + pkLi, o = JSON.parse(localStorage.getItem(k) || 'null') || {}; delete o.ak; localStorage.setItem(k, JSON.stringify(Object.assign(o, spec))); } } catch (e) {} again(); };
+  const tak = async k => { const A = window.SPAvatar; if (!k || !A.is3(av) || !onAvatar) return openAv(k ? { k: 'k01', ak: k } : av, avSave, D.ak, k ? '3d' : 'ak'); try { await avSave({ k: av.k, ak: k }); } catch (e) { openAv({ k: av.k, ak: k }, avSave, D.ak, 'ak'); } };
+  pyShow(D, veli, av, onAvatar ? tak : null);
   if (veli) setTimeout(() => spNews('1210', (window.SPPushCtx || {}).pid || D.name || '', "Sınıf Pusulası'nda yenilikler", "Çocuğunuz artık Oyunlar sekmesinde haftalık zekâ oyunu liginde yarışabilir (haftada 3 hak). Pusula Kütüphanesi'ne dikkat dağıtmayan Odak modu eklendi. Kütüphanede 25 dakika ve üzeri çalışan öğrenci +1 lig puanı kazanır. Siz de oyunlarda antrenman yapabilirsiniz.", 'icons/icon-192.png'), 900);
   /* Oyun Ligi (oyun.js): beyin sekmesi + Özet'te haftanın şampiyonları */
   if (window.SPOyun) { const pc = window.SPPushCtx || {}, oc = { pid: pc.pid || '', own: pc.owner || '', role: veli ? 'v' : 'o', name: D.name || '', cls: D.cls || '', kid: veli ? (D.name || '') : '', theme: 'sp', layer: el, go: () => { PTAB = 'oy'; try { sessionStorage.setItem('sp-ptab', 'oy'); } catch (e) {} again(); el.scrollTop = 0; } };
@@ -1176,7 +1189,8 @@ export function renderPortal(D, role, at, onOut, onRefresh, onAvatar, lib) {
     const g = ev.target.closest('[data-go]'); if (g) { const v = g.dataset.go; if (v !== PTAB) { PTAB = v; try { sessionStorage.setItem('sp-ptab', v); } catch (e) {} again(); } el.scrollTop = 0; return; }
     const x = ev.target.closest('[data-ex]'); if (x) { const v = x.dataset.ex; sel = v === 'p' ? Math.max(0, sel - 1) : v === 'n' ? Math.min(ex.length - 1, sel + 1) : +v; drawEx(); return; }
     const b = ev.target.closest('[data-pp]'); if (!b) return;
-    if (b.dataset.pp === 'av') return openAv(av, async spec => { await onAvatar(spec); try { localStorage.setItem('sp-portal-av', JSON.stringify({ av: spec, at: Date.now() })); } catch (e) {} again(); });
+    if (b.dataset.pp === 'av') return openAv(av, avSave, D.ak);
+    if (b.dataset.pp === 'ak') { if (!onAvatar) return; const on = window.SPAvatar.is3(av) && av.ak === b.dataset.k; return tak(on ? '' : b.dataset.k); }
     if (b.dataset.pp && b.dataset.pp.indexOf('lb') === 0) return;
     if (b.dataset.pp === 'pk') { if (pkHref) location.href = pkHref; return; }
     if (b.dataset.pp === 'nt') { const bd = b.querySelector('.pp-bdg'); if (bd) bd.remove(); return nbOpen(D, role); }
